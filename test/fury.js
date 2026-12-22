@@ -177,14 +177,14 @@ go(s, 1.6); s.cd.ww = s.t; s.rage = 40; assert.ok(E.press(s, 'ww').ok && s.stanc
 console.log('the stance dance ok');
 
 // the list played by itself never slips by its own judging, and lands near the sim
-const SIM = { core: [941, 934], ham: [970, 949], full: [1031, 1011] }, got = {};
+const SIM = { core: [939, 931], ham: [966, 946], full: [1026, 1007] }, got = {};      // client 1.0.125, 22 Dec 2026, Reckless Swings on a 1.5 s global cooldown
 for (const level of ['core', 'ham', 'full']) {
   for (let i = 0; i < 12; i++) { const b = E.bot({ level, dur: 180, seed: 900 + i }); const bad = b.log.filter(x => !x.ok); assert.strictEqual(bad.length, 0, level + ': ' + JSON.stringify(bad[0])); assert.ok(b.over); }
   got[level] = [180, 300].map(dur => E.par({ level, dur }, 60).dps);
   got[level].forEach((v, i) => assert.ok(Math.abs(v / SIM[level][i] - 1) < 0.05, level + ' ' + v.toFixed(0) + ' against the sim\'s ' + SIM[level][i]));
 }
 const r10 = v => Math.round(v / 10) * 10;
-console.log('the list scores, 3 and 5 minutes: core ' + got.core.map(r10).join(' and ') + ' (the sim: 941, 934), with Hamstring ' + got.ham.map(r10).join(' and ') + ' (970, 949), with the stance dance ' + got.full.map(r10).join(' and ') + ' (1031, 1011)');
+console.log('the list scores, 3 and 5 minutes: core ' + got.core.map(r10).join(' and ') + ' (the sim: 939, 931), with Hamstring ' + got.ham.map(r10).join(' and ') + ' (966, 946), with the stance dance ' + got.full.map(r10).join(' and ') + ' (1026, 1007)');
 const cost = (level, o) => 100 * (E.par(Object.assign({ level, dur: 180 }, o), 60).dps / got[level][0] - 1), f1 = v => (v < 0 ? '' : '+') + v.toFixed(0) + '%';
 const C = { hs: cost('core', { without: { hs: 1 } }), ex: cost('core', { without: { ex: 1 } }), ww: cost('core', { without: { ww: 1 } }), bt: cost('core', { without: { bt: 1 } }), rs: cost('core', { without: { rs: 1 } }),
             hs15: cost('core', { without: { hsAt: 15 } }), wf: cost('core', { wf: false }), op: cost('full', { without: { op: 1 } }), rend: cost('full', { without: { rend: 1 } }), ham: cost('full', { without: { ham: 1 } }) };

@@ -13,11 +13,11 @@ They're for World of Warcraft: Forever, free, and there's nothing to install. Yo
 | Trainer | Class and build | Built from |
 |---|---|---|
 | [Arcane Fire](https://spectroux.github.io/forever-rotation-trainers/arcane-fire.html) | Mage, 32/16/3 | Sim versions 1.0.45 to 1.0.74, 13 to 16 December 2026 |
-| [Fire](https://spectroux.github.io/forever-rotation-trainers/fire.html) | Mage, 16/32/3 | Sim version 1.0.92, 18 December 2026 |
+| [Fire](https://spectroux.github.io/forever-rotation-trainers/fire.html) | Mage, 16/32/3 | Sim version 1.0.125, 22 December 2026 |
 | [Frost](https://spectroux.github.io/forever-rotation-trainers/frost.html) | Mage, 18/0/33 | Sim version 1.0.92, 18 December 2026 |
 | [Affliction](https://spectroux.github.io/forever-rotation-trainers/affliction.html) | Warlock, 35/11/5 with Wrack | Sim version 1.0.92, 18 December 2026 |
 
-The three mage trainers use damage figures from before the mage changes of 23 December 2026.
+Fire and Arcane Fire use the damage figures from the mage changes of 23 December 2026. Those changes left Frost's spells alone.
 
 ## What they do
 

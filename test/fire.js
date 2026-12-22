@@ -54,8 +54,8 @@ s = fight({ bar: 1, guard: true }); E.press(s, 'am'); go(s, 1.6); assert.ok(!E.p
 s = fight({ bar: 1 }); E.press(s, 'am'); go(s, 1.6); E.press(s, 'scorch'); assert.strictEqual(s.cast.id, 'scorch'); assert.strictEqual(s.st.clips, 1);
 s = fight({ bar: 1 }); E.press(s, 'am'); go(s, 2.2); assert.ok(E.press(s, 'scorch').queued); go(s, 0.5); assert.strictEqual(s.st.clips, 0);
 
-// Combustion: crit chance up with each fire hit, gone after four crits with the tier set (three without), its cooldown from then
-for (const [gear, n] of [['tier', 4], ['pre', 3]]) {
+// Combustion: crit chance up with each fire hit, gone after three crits (four with five pieces of the tier set), its cooldown from then
+for (const [gear, n] of [['tier', 4], ['raid', 3], ['pre', 3]]) {
   s = E.create({ mode: 'raid', gear, dur: 300, race: 'none', seed: 1 }); E.advance(s, 1); s.r = () => 0.02; s.P.miss = 0; s.fvN = 5; s.fvEnd = 99;
   E.press(s, 'comb'); assert.ok(lastLog(s).ok); let c = 0;
   while (s.combN > 0 && c < 9) { E.press(s, 'scorch'); go(s, 1.6); c++; }
@@ -83,9 +83,11 @@ s = E.create({ mode: 'raid', dur: 60, race: 'none', seed: 1 }); assert.strictEqu
 E.advance(s, -6); assert.strictEqual(E.advise(s).id, 'pyro'); E.press(s, 'pyro'); E.advance(s, -0.3); assert.strictEqual(E.advise(s).id, 'fb'); E.press(s, 'fb'); E.advance(s, 0.1);
 assert.ok(s.pulled && s.log.length === 2 && s.log.every(e => e.ok)); assert.strictEqual(s.st.pyros.length, 0, 'the one before the pull is not held against its stacks');
 
-// The list's own play makes no slip, and casts what the sim casts: the Fire preset, client 1.0.92, 18 Dec 2026
-const SIM = [['human', 'tier', 'full', 180, 1015.3, [17.9, 16.6, 29.5, 15.1, 8.8, 6.2]], ['human', 'tier', 'full', 300, 1007.1, [29.7, 27.7, 47.8, 24.2, 14.5, 10.4]], ['human', 'tier', 'little', 180, 967.1, [15.9, 19.3, 27.9, 14.4, 8.4, 5.8]],
-             ['human', 'pre', 'full', 180, 941.9, [18.2, 17.6, 29.9, 14.9, 8.9, 6.3]], ['human', 'pre', 'full', 480, 919.9, [47.8, 48, 75.6, 36.9, 23.4, 16.8]], ['skyborne', 'tier', 'full', 180, 1013.1, [18.1, 18.5, 29.3, 15.1, 8.6, 6.1]]];
+// The list's own play makes no slip, and casts what the sim casts: the Fire preset, client 1.0.125, 22 Dec 2026, with the damage hotfix.
+// tier is the preset's raid gear of 18 Dec, run on the new client
+const SIM = [['human', 'raid', 'full', 180, 1114.2, [17.7, 16.6, 29.4, 15.5, 8.7, 6.1]], ['human', 'raid', 'full', 300, 1101.2, [29, 29.2, 47.1, 24.5, 14.4, 10.2]], ['human', 'raid', 'little', 180, 1054.3, [15.3, 20.2, 27.3, 14.6, 8.3, 5.6]],
+             ['human', 'pre', 'full', 180, 999.8, [18.3, 17.5, 29.9, 15, 8.9, 6.3]], ['human', 'pre', 'full', 480, 977.7, [48.1, 46.9, 76, 37.1, 23.4, 16.9]], ['skyborne', 'raid', 'full', 180, 1113.5, [17.9, 18.4, 29.1, 15.4, 8.5, 6.1]],
+             ['human', 'tier', 'full', 180, 1075.3, [18, 16.6, 29.6, 15.2, 8.8, 6.2]]];
 const IDS = ['fball', 'scorch', 'fb', 'pyro', 'ab', 'am'];
 for (const [race, gear, group, dur, dps, want] of SIM) {
   const n = 150, c = {}; let t = 0;
@@ -117,6 +119,6 @@ function play(choose, setup) {
 }
 const skip = k => x => E.advise(x, null, false, k).id, list = x => E.advise(x).id, base = play(list), cost = (f, setup) => 100 * (play(f, setup) / base - 1);
 const pyro = cost(skip({ pyro: true })), blast = cost(skip({ fb: true }), x => { x.cd.fb = 1e9; }), simple = cost(skip({ ab: true, am: true, fball: true })), comb = cost(list, x => { x.cd.comb = 1e9; });
-console.log(`No Pyroblast ${pyro.toFixed(1)}% (sim -19), no Fire Blast ${blast.toFixed(1)}% (sim -18), three buttons ${simple.toFixed(1)}% (sim -4.0), no Combustion ${comb.toFixed(1)}% (sim -2.7)`);
+console.log(`No Pyroblast ${pyro.toFixed(1)}% (sim -18), no Fire Blast ${blast.toFixed(1)}% (sim -17), three buttons ${simple.toFixed(1)}% (sim -4.1), no Combustion ${comb.toFixed(1)}% (sim -1.7)`);
 assert.ok(pyro < -14 && pyro > -24); assert.ok(blast < -12 && blast > -24); assert.ok(simple < -1.5 && simple > -7); assert.ok(comb < -1 && comb > -5);
 console.log('all fire trainer checks passed');

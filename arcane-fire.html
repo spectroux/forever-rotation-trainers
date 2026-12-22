@@ -159,7 +159,7 @@
   <main>
     <h1>Arcane Fire trainer</h1>
     <p class="sub">Practice the Arcane Fire rotation (32/16/3) for WoW Forever on a training target that never dies. Every cast is checked against the priority list from WoWSims Forever's Arcane Fire preset, and each fight ends with what cost you damage.</p>
-    <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever versions 1.0.45 to 1.0.74, 13 to 16 December 2026. Its damage figures are from before the mage changes of 23 December 2026.</p>
+    <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever versions 1.0.45 to 1.0.74, 13 to 16 December 2026. Its damage figures include the mage changes of 23 December 2026.</p>
 
     <div class="panel">
       <div class="controls">
@@ -312,12 +312,12 @@ var Engine = (function () {
       // 835.0 with Blessing of Wisdom only, so either is judged fine there (lowBand), and so is waiting for Fire Blast up to a second
       NO_AB_LOW = false;
   var SPELLS = {
-    ab:     { name: 'Arcane Blast',     ab: 'AB',   school: 'arcane', cast: 1.5, cost: 182, lo: 231, hi: 267, coef: 0.43 },
-    am:     { name: 'Arcane Missiles',  ab: 'AM',   school: 'arcane', channel: 5, cost: 655, lo: 213, hi: 213, coef: 0.2 },
-    aw:     { name: 'Arcane Wrath',     ab: 'AW',   school: 'arcane', cast: 3, cost: 395, cd: 6, lo: 439, hi: 529, coef: 1 },
-    fb:     { name: 'Fire Blast',       ab: 'FB',   school: 'fire',   cast: 0, cost: 340, cd: 6, lo: 417, hi: 489, coef: 0.43 },
-    pyro:   { name: 'Pyroblast',        ab: 'Pyro', school: 'fire',   cast: 6, cost: 440, lo: 547, hi: 674, coef: 1, dot: 212 },
-    scorch: { name: 'Scorch',           ab: 'Sc',   school: 'fire',   cast: 1.5, cost: 150, lo: 170, hi: 200, coef: 0.43 },
+    ab:     { name: 'Arcane Blast',     ab: 'AB',   school: 'arcane', cast: 1.5, cost: 182, lo: 262, hi: 302, coef: 0.43 },
+    am:     { name: 'Arcane Missiles',  ab: 'AM',   school: 'arcane', channel: 5, cost: 655, lo: 240, hi: 240, coef: 0.2 },
+    aw:     { name: 'Arcane Wrath',     ab: 'AW',   school: 'arcane', cast: 3, cost: 395, cd: 6, lo: 516, hi: 624, coef: 1 },
+    fb:     { name: 'Fire Blast',       ab: 'FB',   school: 'fire',   cast: 0, cost: 340, cd: 6, lo: 452, hi: 532, coef: 0.43 },
+    pyro:   { name: 'Pyroblast',        ab: 'Pyro', school: 'fire',   cast: 6, cost: 440, lo: 604, hi: 745, coef: 1, dot: 212 },
+    scorch: { name: 'Scorch',           ab: 'Sc',   school: 'fire',   cast: 1.5, cost: 150, lo: 190, hi: 223, coef: 0.43 },
     evo:    { name: 'Evocation',        ab: 'Evo',  school: 'util',   channel: 8, cost: 0, cd: 480 },
     ap:     { name: 'Arcane Power',     ab: 'AP',   school: 'util',   off: true, cd: 180 },
     pom:    { name: 'Presence of Mind', ab: 'PoM',  school: 'util',   off: true, cd: 180 },
@@ -352,6 +352,8 @@ var Engine = (function () {
   // Prayer of Spirit) 905 / 888 / 825; Judgement and Blessing of Wisdom and Mana Spring 894 / 828 / 740; Blessing of Wisdom
   // alone, as in a 10-man on 14 Dec, 829 / 675 / 576. Here, with the robe's use as the sim has it, the list scores within
   // about 2.5% of each (910 / 893 / 838, 912 / 833 / 749, 850 / 685 / 581).
+  // The damage hotfix of 22 Dec 2026 (client 1.0.125) raised the spells in SPELLS and nothing here. On a raid-geared mage the list then sims
+  // 966 / 951 / 886, 956 / 889 / 794 and 892 / 726 / 618, and scores 968 / 953 / 884, 964 / 883 / 789 and 907 / 726 / 611 here.
   var GROUP = {
     full:   { name: 'Every mana buff', regen: 93 },
     some:   { name: 'Wisdom and Mana Spring', regen: 74 },

@@ -197,7 +197,7 @@
         <div>
           <h1>Fury warrior trainer</h1>
           <div class="sub">Two weapons against a boss that never dies. Every press is set against the list the WoWSims Forever sim plays.</div>
-          <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 1.0.115, 21 December 2026.</p>
+          <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 1.0.115, 21 December 2026. Reckless Swings follows the hotfix of 22 December 2026.</p>
         </div>
         <div class="group"><button class="btn" id="rebind">Change keys</button><button class="btn go" id="start">Start (Enter)</button></div>
       </div>
@@ -316,7 +316,7 @@
         <tr><td>No Execute</td><td class="num">-9%</td><td class="num">-11%</td></tr>
         <tr><td>No Heroic Strike</td><td class="num">-9%</td><td class="num">-4%</td></tr>
         <tr><td>Heroic Strike from 15 rage</td><td class="num">-2%</td><td class="num">-4%</td></tr>
-        <tr><td>No Reckless Swings</td><td class="num">-2%</td><td class="num">-4%</td></tr>
+        <tr><td>No Reckless Swings (with the dance)</td><td class="num">-0.3%</td><td class="num">-4%</td></tr>
         <tr><td>No Hamstring (with the dance)</td><td class="num">-1%</td><td class="num">-2%</td></tr>
         <tr><td>No Overpower</td><td class="num">-4%</td><td class="num">-5%</td></tr>
         <tr><td>No Rend</td><td class="num">-2%</td><td class="num">-3%</td></tr>
@@ -324,7 +324,7 @@
         <tr><td>No stance dance at all</td><td class="num">-6%</td><td class="num">-9%</td></tr>
         <tr><td>No Windfury Totem</td><td class="num">-17%</td><td class="num">-18%</td></tr>
       </table>
-      <div class="small" style="margin-top:8px">Three-minute fights in the sim's pre-raid Fury set. Raid: every raid buff and consumable, a level 63 boss. Dungeon: the same gear with your own Battle Shout and a rage potion alone, a level 62 boss and no totem (its Hamstring and totem rows are with one). There the list does about half the damage (537 a second against 1,031), a quarter of swings crit where raid buffs make nearly half, and a Heroic Strike queued too early costs more than never queueing one. Bloodthirst or Whirlwind first, Execute or Whirlwind first, and Heroic Strike from 30 to 60 rage come out level in both.</div>
+      <div class="small" style="margin-top:8px">Three-minute fights in the sim's pre-raid Fury set. Raid: every raid buff and consumable, a level 63 boss. Dungeon: the same gear with your own Battle Shout and a rage potion alone, a level 62 boss and no totem (its Hamstring and totem rows are with one). There the list does about half the damage (537 a second against 1,026), a quarter of swings crit where raid buffs make nearly half, and a Heroic Strike queued too early costs more than never queueing one. Bloodthirst or Whirlwind first, Execute or Whirlwind first, and Heroic Strike from 30 to 60 rage come out level in both. The raid damage and the raid figure for Reckless Swings are from client 1.0.125, where it takes a full 1.5 second global cooldown; without the dance it is worth 2%. The dungeon figures are from before that change.</div>
     </div>
     <div class="panel small">
       The rotation, the rage rules and the figures are from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> (client 1.0.115, 21 December 2026; the rage and stance rules were read against its source again on 22 December). Damage here is a model set to land near the sim: read your score against the list's in this page, never against a log. Icons load from Wowhead; without them the tiles show letters. An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment. Every sound is made in the page as it plays; there are no recordings.
@@ -388,7 +388,9 @@ var Engine = (function () {
     zs: { name: 'Berserker Stance', ab: 'Zerk', gcd: 0, level: 2, kind: 'stance' },
     st: { name: 'Swap stance', ab: 'Swap', gcd: 0, level: 2, kind: 'stance' },        // one key: Battle Stance from Berserker, Berserker from Battle
     dw: { name: 'Death Wish', ab: 'DW', cost: 10, cd: 180, gcd: GCD, kind: 'cd' },
-    rs: { name: 'Reckless Swings', ab: 'RS', cost: 0, cd: 15, gcd: 1, kind: 'rage' },
+    // Reckless Swings had a 1 second global cooldown until the hotfix of 22 Dec 2026 (client 1.0.125). Simmed again with it, 3 / 5 minutes:
+    // core 939 / 931, with Hamstring 966 / 946, whole list 1,026 / 1,007. It is worth 1.8% without the dance and 0.3% with it.
+    rs: { name: 'Reckless Swings', ab: 'RS', cost: 0, cd: 15, gcd: GCD, kind: 'rage' },
     br: { name: 'Bloodrage', ab: 'BR', cost: 0, cd: 60, gcd: 0, kind: 'rage' },
     zr: { name: 'Berserker Rage', ab: 'BzR', cost: 0, cd: 30, gcd: GCD, stance: 'zerk', kind: 'rage' },
     pot: { name: 'Mighty Rage Potion', ab: 'Pot', cost: 0, cd: 120, gcd: 0, kind: 'rage' },
