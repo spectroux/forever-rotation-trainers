@@ -11,6 +11,11 @@ for (const f of pages) {
   if (f === 'index.html') continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
+  // A page that asks search engines to skip it is unlisted: it works at its own address and nothing here points to it.
+  if (/<meta name="robots" content="noindex">/.test(html)) {
+    for (const g of ['README.md', ...pages.filter((p) => p !== f)]) assert.ok(!read(g).includes(f), g + ' does not mention ' + f);
+    continue;
+  }
   assert.ok(home.includes('href="' + f + '"'), 'the front page lists ' + f);
   for (const [name, text] of [['the front page', home], ['the README', readme]]) assert.ok(text.includes(built[1]), name + ' gives the same version as ' + f);
 }

@@ -1,7 +1,7 @@
 // Runs every check at once and shows the output of each.
 const { execFile } = require('child_process'), path = require('path');
 const root = path.join(__dirname, '..');
-const jobs = ['arcane-fire', 'fire', 'frost', 'affliction'].map((n) => [n, [path.join(__dirname, n + '.js'), path.join(root, n + '.html')]]);
+const jobs = ['arcane-fire', 'fire', 'frost', 'affliction', 'fury'].map((n) => [n, [path.join(__dirname, n + '.js'), path.join(root, n + '.html')]]);
 jobs.push(['site', [path.join(__dirname, 'site.js')]]);
 Promise.all(jobs.map(([name, args]) => new Promise((done) => {
   execFile(process.execPath, args, (err, out, errOut) => {
