@@ -158,6 +158,7 @@ s = fight({ level: 'full', window: 4, rage: 35, macro: false }); assert.ok(!E.pr
 e = pressed({ level: 'full', window: 4, rage: 70 }, 'bs'); assert.ok(!e.ok && e.slip === 'bsrage', 'a swap at 70 rage throws 45 away');
 assert.ok(pressed({ level: 'full', window: 4, rage: 48 }, 'bs').ok, 'up to 50 is let through');
 e = pressed({ level: 'full', rage: 30, ww: 5, bt: 3, rend: 15 }, 'bs'); assert.ok(!e.ok && e.slip === 'bsnothing');
+assert.ok(pressed({ level: 'full', rage: 25, ww: 5, bt: 3, rend: 15 }, 'bs').ok && pressed({ level: 'full', rage: 25, ww: 5, bt: 3, rend: 15 }, 'op').ok, 'with no rage to lose, a swap for nothing is let go');
 e = pressed({ level: 'full', window: 4, rage: 20, stance: 'battle' }, 'zs'); assert.ok(!e.ok && e.slip === 'zsearly');
 s = fight({ level: 'full', rage: 30, ww: 5, bt: 3 }); E.press(s, 'rend'); s.rolls([0.5]); E.press(s, 'rend');
 assert.ok(E.rendUp(s) && s.rage === 15, 'Rend'); const before = s.total; s.sw.mh = s.sw.oh = s.t + 99; go(s, 21.5);
@@ -220,4 +221,17 @@ band(dHs, -6, -1, 'no Heroic Strike in a dungeon'); band(dHs15, -7, -2, 'Heroic 
 assert.ok(dHs > C.hs + 2, 'Heroic Strike is worth less when rage is short');
 console.log('dungeon, 3 minutes: core ' + r10(D.core) + ' (the sim: 485), with the stance dance ' + r10(D.full) + ' (534), and with a totem ' + r10(D.corewf) + ' (586) and ' + r10(D.fullwf) + ' (647)');
 console.log('In a dungeon: no Heroic Strike ' + f1(dHs) + ' (sim -3.8), Heroic Strike from 15 rage ' + f1(dHs15) + ' (sim -4.1), no Execute ' + f1(dEx) + ' (sim -10)');
+// what a slip cost: the state is kept at the press, pricing leaves the fight alone, and the prices land where they should
+const priced = (o, id, runs = 120) => { s = fight(o); s.snaps = true; const t = s.total; E.press(s, id); const x = lastLog(s); assert.ok(x.snap && !x.ok, id); const before = JSON.stringify([x.snap.rage, x.snap.cd, x.snap.sw]), p = E.price(x.snap, x.id, runs); assert.strictEqual(JSON.stringify([x.snap.rage, x.snap.cd, x.snap.sw]), before); assert.deepStrictEqual(E.price(x.snap, x.id, runs), p, 'the same price twice'); return p; };
+const P1 = priced({ level: 'full', rage: 95, ww: 5, bt: 3, rend: 15 }, 'op'), P2 = priced({ level: 'full', rage: 30, ww: 5, bt: 3, rend: 15 }, 'op');
+assert.ok(P1.cost > 400 && P1.cost > P2.cost + 300, 'a swap for nothing costs by the rage it throws away: ' + P1.cost.toFixed(0) + ' at 95 rage, ' + P2.cost.toFixed(0) + ' at 30');
+assert.ok(!E.bot({ level: 'full', dur: 180, seed: 2, snaps: true }).log.some(x => x.snap), 'only slips are kept');
+// the worth of a habit, measured again in fewer fights
+for (const mode of ['raid', 'dungeon']) {
+  const o = { mode, level: 'full', wf: mode === 'raid', dur: 180, shout: false }, many = w => E.par(Object.assign({ without: w }, o), 150), B0 = many({}), W = E.WORTH[mode], idle = p => p.st.btIdle + p.st.wwIdle + p.st.exIdle;
+  const L = many({ lag: 1 }), H = many({ hs: 1 }), O = many({ op: 1 }), lost = p => (B0.dps - p.dps) * 180 / B0.dps;
+  const seen = { idle: lost(L) / (idle(L) - idle(B0)), hs: lost(H) / B0.st.hsSwings, op: lost(O) / B0.st.opUsed };
+  for (const k in seen) assert.ok(Math.abs(seen[k] / W[k] - 1) < 0.35, mode + ' ' + k + ' ' + seen[k].toFixed(3) + ' against ' + W[k]);
+}
+console.log('what a slip costs ok');
 console.log('all fury trainer checks passed');
