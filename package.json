@@ -1,0 +1,6 @@
+{
+  "name": "forever-rotation-trainers",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node test/run.js" }
+}

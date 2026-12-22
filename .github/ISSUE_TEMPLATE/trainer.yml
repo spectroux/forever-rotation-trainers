@@ -1,0 +1,49 @@
+name: A trainer got something wrong
+description: A cast was judged wrongly, a spell behaves differently in game, or a page is broken.
+title: "Trainer: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. This page is public, so leave out anything personal.
+
+  - type: dropdown
+    id: trainer
+    attributes:
+      label: Which trainer
+      options:
+        - Arcane Fire
+        - Fire
+        - Frost
+        - Affliction
+        - Fury
+    validations:
+      required: true
+
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you pressed and what the trainer said. A screenshot helps if you have one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+      description: If it's about the rotation, say how the game behaves or link the sim result or log you're going by.
+    validations:
+      required: true
+
+  - type: input
+    id: settings
+    attributes:
+      label: Fight length and settings
+      placeholder: "3 minutes, raid, every buff"
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: "Firefox, Chrome, Edge or Safari"
