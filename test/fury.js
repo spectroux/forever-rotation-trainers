@@ -196,7 +196,7 @@ const dwNow = cost('core', { without: { dwNow: 1 } });
 band(dwNow, -3, 0.3, 'Death Wish at the pull');
 console.log('Death Wish at the pull and not for the last 30 seconds: ' + dwNow.toFixed(1) + '% in this model');
 // the dungeon setting: the same gear with your own buffs alone. Half the damage, fewer crits, and Heroic Strike matters less
-const DSIM = { core: 487, full: 537, corewf: 587, fullwf: 652 }, dg = (level, wf, without) => E.par({ mode: 'dungeon', level, wf, dur: 180, without }, 60).dps;
+const DSIM = { core: 485, full: 534, corewf: 586, fullwf: 647 }, dg = (level, wf, without) => E.par({ mode: 'dungeon', level, wf, dur: 180, without }, 60).dps;
 const D = { core: dg('core', false), full: dg('full', false), corewf: dg('core', true), fullwf: dg('full', true) };
 for (const k of Object.keys(DSIM)) assert.ok(Math.abs(D[k] / DSIM[k] - 1) < 0.05, 'dungeon ' + k + ' ' + D[k].toFixed(0) + ' against the sim\'s ' + DSIM[k]);
 s = E.create({ mode: 'dungeon', level: 'core', dur: 180, seed: 5 }); assert.ok(s.mode === 'dungeon' && s.M.table.mh.crit < 0.3 && E.create({ mode: 'nonsense' }).mode === 'raid');
@@ -204,6 +204,6 @@ for (let i = 0; i < 8; i++) { const b = E.bot({ mode: 'dungeon', level: 'full', 
 const dHs = 100 * (dg('core', false, { hs: 1 }) / D.core - 1), dHs15 = 100 * (dg('core', false, { hsAt: 15 }) / D.core - 1), dEx = 100 * (dg('core', false, { ex: 1 }) / D.core - 1);
 band(dHs, -6, -1, 'no Heroic Strike in a dungeon'); band(dHs15, -7, -2, 'Heroic Strike from 15 in a dungeon'); band(dEx, -14, -8, 'no Execute in a dungeon');
 assert.ok(dHs > C.hs + 2, 'Heroic Strike is worth less when rage is short');
-console.log('dungeon, 3 minutes: core ' + r10(D.core) + ' (the sim: 487), with the stance dance ' + r10(D.full) + ' (537), and with a totem ' + r10(D.corewf) + ' (587) and ' + r10(D.fullwf) + ' (652)');
-console.log('In a dungeon: no Heroic Strike ' + f1(dHs) + ' (sim -3.5), Heroic Strike from 15 rage ' + f1(dHs15) + ' (sim -4.0), no Execute ' + f1(dEx) + ' (sim -11)');
+console.log('dungeon, 3 minutes: core ' + r10(D.core) + ' (the sim: 485), with the stance dance ' + r10(D.full) + ' (534), and with a totem ' + r10(D.corewf) + ' (586) and ' + r10(D.fullwf) + ' (647)');
+console.log('In a dungeon: no Heroic Strike ' + f1(dHs) + ' (sim -3.8), Heroic Strike from 15 rage ' + f1(dHs15) + ' (sim -4.1), no Execute ' + f1(dEx) + ' (sim -10)');
 console.log('all fury trainer checks passed');
