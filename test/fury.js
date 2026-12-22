@@ -176,6 +176,20 @@ assert.ok(s.stance === 'battle' && s.dmg.op > 0 && s.rage === 20 && s.log.length
 go(s, 1.6); s.cd.ww = s.t; s.rage = 40; assert.ok(E.press(s, 'ww').ok && s.stance === 'zerk' && s.dmg.ww > 0, 'and Whirlwind\'s key swaps back and casts');
 console.log('the stance dance ok');
 
+// the page as it opens: another warrior keeps Battle Shout up, and the macros do the swapping
+assert.deepStrictEqual(E.rules('full', true, false).map(r => r[0]), E.rules('full').map(r => r[0]).filter(id => id !== 'shout'));
+s = E.create({ level: 'full', dur: 480, seed: 4, shout: false }); assert.ok(!E.press(s, 'shout').ok); E.advance(s, 400); assert.ok(s.shoutEnd > s.t && s.st.shoutGap === 0, 'Battle Shout never runs out');
+for (let i = 0; i < 6; i++) { const b = E.bot({ level: 'full', dur: 480, seed: 60 + i, shout: false }); assert.ok(b.log.every(x => x.ok && x.id !== 'shout'), 'and the list never asks for it'); }
+assert.ok(Math.abs(E.par({ level: 'full', dur: 180, shout: false }, 60).dps / 1026 - 1) < 0.05, 'the sim: 1,026 with another warrior\'s');
+// from Battle Stance, Whirlwind's key always leads back, on cooldown, in a global cooldown or short of rage, and is no slip when there is nothing to stay for
+for (const macro of ['two', 'one']) for (const o of [{ ww: 6 }, { rage: 5 }, { ww: 6, bt: 3, rage: 0 }]) for (const gcd of [0, 1.4]) {
+  s = fight(Object.assign({ level: 'full', stance: 'battle', rend: 15, macro }, o)); s.gcdEnd = s.t + gcd; E.press(s, 'ww');
+  assert.ok(s.stance === 'zerk' && s.log[0].id === 'zs' && s.log[0].by === 'ww' && s.log[0].ok, 'Whirlwind\'s key leads back: ' + JSON.stringify([macro, o, gcd]));
+}
+assert.ok(pressed({ level: 'full', stance: 'battle', rage: 40, bt: 3 }, 'ww').ok, 'Whirlwind ready: swapping back for it before Rend is no slip');
+s = fight({ level: 'full', rage: 60, ww: 5, bt: 3, rend: 15 }); E.press(s, 'op'); assert.ok(lastLog(s).id === 'bs' && lastLog(s).by === 'op' && lastLog(s).slip === 'bsnothing', 'a swap knows whose macro made it');
+console.log('the page\'s own setup ok');
+
 // the list played by itself never slips by its own judging, and lands near the sim
 const SIM = { core: [939, 931], ham: [966, 946], full: [1026, 1007] }, got = {};      // client 1.0.125, 22 Dec 2026, Reckless Swings on a 1.5 s global cooldown
 for (const level of ['core', 'ham', 'full']) {

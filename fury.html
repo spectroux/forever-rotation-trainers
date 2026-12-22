@@ -149,6 +149,7 @@
   .rowi { display: flex; justify-content: center; gap: 1px; margin-top: 1px; }
   #main .ic { width: 54px; height: 54px; } #utility .ic { width: 45px; height: 45px; } #third .ic { width: 40px; height: 40px; } #utility .ic .t, #third .ic .t { font-size: 14px; }
   .side { margin-top: 57px; }
+  #pStance small { font-size: 12px; font-weight: 400; color: var(--dim); margin-left: 4px; } #pStance small.dear { color: var(--bad); }
   .stanceRow { display: flex; align-items: center; gap: 7px; height: 36px; margin-bottom: 1px; font-size: 13px; font-weight: 700; color: #ff9d8e; text-shadow: 0 1px 2px #000; }
   #screen.battle .stanceRow { color: #ffd98a; } #stanceIcon { width: 36px; height: 36px; cursor: default; } #stanceIcon .g { font-size: 11px; }
   .unit { background: var(--frame); border: 1px solid #000; height: 54px; padding: 6px 9px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; position: relative; overflow: hidden; }
@@ -212,6 +213,8 @@
         <summary>More settings</summary>
         <div class="controls">
           <div class="group"><span>Stance macros</span><div class="seg" id="optMacro"></div></div>
+          <div class="group"><span>Swap stance key</span><div class="seg" id="optStance"></div></div>
+          <div class="group"><span>Battle Shout</span><div class="seg" id="optShout"></div></div>
           <div class="group"><span>Spell queue</span><div class="seg" id="optQueue"></div></div>
           <div class="group"><span>Stop on a slip</span><div class="seg" id="optCoach"></div></div>
           <div class="group"><span>Sound</span><div class="seg" id="optSound"></div></div>
@@ -221,7 +224,7 @@
           <div class="group"><span>Shake on a crit</span><div class="seg" id="optShake"></div></div>
         </div>
         <div class="controls"><div class="group"><span>Hear them</span><div class="seg" id="tryRow"></div></div></div>
-        <div class="small">Stance macros are on Overpower, Rend and Spearing Strike (to Battle Stance) and on Whirlwind and Berserker Rage (back to Berserker). "Swap, then cast" is <kbd>/cast [stance:1] Overpower; Battle Stance</kbd>: the first press swaps, the next casts. Published Forever macro guides say to plan on those two presses, so it is the setting to practice on. "One press" does both at once and is easier than the game. The Swap stance key goes to whichever stance you are not in.</div>
+        <div class="small">Stance macros are on Overpower, Rend and Spearing Strike (to Battle Stance) and on Whirlwind and Berserker Rage (back to Berserker). "Swap, then cast" is <kbd>/cast [stance:1] Overpower; Battle Stance</kbd>: the first press swaps, the next casts. Published Forever macro guides say to plan on those two presses, so it is the setting to practice on. "One press" does both at once and is easier than the game. With the Swap stance key off, the macros do all the swapping: Whirlwind's key takes you back to Berserker Stance even while Whirlwind is on cooldown. Turned on, the key goes to whichever stance you are not in, and the macros can be switched off. Battle Shout is another warrior's to keep up unless you set it to "Mine to renew", which puts it on your bars and on the list.</div>
       </details>
       <div class="stats">
         <div class="stat"><b id="sTime">0:00</b><span>fight</span></div>
@@ -294,7 +297,7 @@
         <li><b>Heroic Strike</b> takes the place of the next main-hand swing: 12 rage spent and none earned. Queue it from 40 rage; under that it starves Bloodthirst (30) and Whirlwind (25).</li>
         <li>The bar stops at <b>100</b>. Anything over is lost, so spend before it fills.</li>
         <li><b>Execute</b> costs 10 and then burns every point left for damage. Under 20% health nothing else is worth the rage.</li>
-        <li>A stance swap keeps <b>25</b>: 10 from Tactical Mastery and 15 from three points in Improved Tactical Mastery. The rest is gone. The Swap stance tile shows what a swap would cost you now. Swap at 40 or less.</li>
+        <li>A stance swap keeps <b>25</b>: 10 from Tactical Mastery and 15 from three points in Improved Tactical Mastery. The rest is gone. The number by your stance (or on the Swap stance tile) is what a swap would cost you now. Swap at 40 or less.</li>
         <li>Reckless Swings: 5 more from each of the next 4 swings. Bloodrage: 10 now, 10 over 10 seconds. The potion: 45 to 75.</li>
       </ul>
     </div>
@@ -324,7 +327,7 @@
         <tr><td>No stance dance at all</td><td class="num">-6%</td><td class="num">-9%</td></tr>
         <tr><td>No Windfury Totem</td><td class="num">-17%</td><td class="num">-17%</td></tr>
       </table>
-      <div class="small" style="margin-top:8px">Three-minute fights in the sim's pre-raid Fury set. Raid: every raid buff and consumable, a level 63 boss. Dungeon: the same gear with your own Battle Shout and a rage potion alone, a level 62 boss and no totem (its Hamstring and totem rows are with one). There the list does about half the damage (534 a second against 1,025), a quarter of swings crit where raid buffs make nearly half, and a Heroic Strike queued too early costs more than never queueing one. Bloodthirst or Whirlwind first, Execute or Whirlwind first, and Heroic Strike from 30 to 60 rage come out level in both, within about 1%. The strikes, Heroic Strike and Reckless Swings are measured on the core list, with no dance and no Hamstring; the other rows on the whole list, where Reckless Swings is worth less (0.3% in a raid, 1.4% in a dungeon). Every figure was run again on 22 December 2026, after the hotfix that gave Reckless Swings a full 1.5 second global cooldown.</div>
+      <div class="small" style="margin-top:8px">Three-minute fights in the sim's pre-raid Fury set. Raid: every raid buff and consumable, a level 63 boss. Dungeon: the same gear with your own Battle Shout and a rage potion alone, a level 62 boss and no totem (its Hamstring and totem rows are with one). There the list does about half the damage (534 a second against 1,025), a quarter of swings crit where raid buffs make nearly half, and a Heroic Strike queued too early costs more than never queueing one. Bloodthirst or Whirlwind first, Execute or Whirlwind first, and Heroic Strike from 30 to 60 rage come out level in both, within about 1%. The strikes, Heroic Strike and Reckless Swings are measured on the core list, with no dance and no Hamstring; the other rows on the whole list, where Reckless Swings is worth less (0.3% in a raid, 1.4% in a dungeon). The runs renew their own Battle Shout; with another warrior keeping it up, as this page has it unless you change it, the list scores the same to 0.1% over three minutes, and 1.5% more over five in a raid, with no global cooldown spent on it. Every figure was run again on 22 December 2026, after the hotfix that gave Reckless Swings a full 1.5 second global cooldown.</div>
     </div>
     <div class="panel small">
       The rotation, the rage rules and the figures are from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> (client 1.0.115, 21 December 2026; the rage and stance rules were read against its source again on 22 December). Damage here is a model set to land near the sim: read your score against the list's in this page, never against a log. Icons load from Wowhead; without them the tiles show letters. An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment. Every sound is made in the page as it plays; there are no recordings.
@@ -400,7 +403,7 @@ var Engine = (function () {
   var FILLER = { ham: 1, rs: 1, zr: 1, shout: 1 }, BATTLE = { op: 1, rend: 1, ss: 1 };
 
   // The list for a level, top first: [id, what it is for]
-  function rules(level, wf) {
+  function rules(level, wf, shout) {
     var L = LEVELS[level] == null ? 0 : LEVELS[level], out = [['dw', 'Death Wish for the last 30 seconds, and every 3 minutes back from there']];
     if (L >= 2) { out.push(['op', 'Overpower after a dodge: Battle Stance at 40 rage or less, Overpower']); out.push(['ss', 'Spearing Strike when Bloodthirst and Whirlwind are both a global cooldown away']); }
     out.push(['ww', 'Whirlwind']); out.push(['ex', 'Execute under 20% health']); out.push(['bt', 'Bloodthirst']);
@@ -408,7 +411,7 @@ var Engine = (function () {
     if (L >= 2) { out.push(['rend', 'Rend when it is off the target: Battle Stance at 40 rage or less, Rend']); out.push(['zs', 'Back to Berserker Stance']); }
     if (L >= 1 && wf !== false) out.push(['ham', 'Hamstring when Bloodthirst and Whirlwind are both a global cooldown away']);
     out.push(['pot', 'Rage potion at 30 rage or less']); out.push(['rs', 'Reckless Swings as it comes up']); out.push(['br', 'Bloodrage under 90 rage']);
-    out.push(['zr', 'Berserker Rage when Bloodthirst and Whirlwind are both a global cooldown away']); out.push(['shout', 'Battle Shout in its last 10 seconds']);
+    out.push(['zr', 'Berserker Rage when Bloodthirst and Whirlwind are both a global cooldown away']); if (shout !== false) out.push(['shout', 'Battle Shout in its last 10 seconds']);
     return out;
   }
 
@@ -429,11 +432,12 @@ var Engine = (function () {
     var s = {
       mode: MODES[opts.mode] ? opts.mode : 'raid', M: MODES[opts.mode] || MODES.raid,
       level: level, L: LEVELS[level], wf: opts.wf !== false, macro: opts.macro === false ? false : opts.macro === 'one' ? 'one' : 'two', queueWin: opts.queue === 0.2 ? 0.2 : 0.4,
+      shout: opts.shout !== false,      // false: another warrior keeps Battle Shout up, and it is off the list as the sim has it then
       dur: opts.dur || 180, t: -3, t0: 0, over: false, r: rng(opts.seed == null ? 1 : opts.seed), without: opts.without || {},
       // the opener is done for you, as the sim does it before the pull: Berserker Rage, Bloodrage, Battle Shout, Reckless Swings, a charge
       rage: 53, stance: 'zerk', gcdEnd: 0, cd: { br: 57, zr: 25.5, rs: 13.5 }, q: null, seq: null, seqAt: -99,
       sw: { mh: 0.05, oh: 0.8 }, hs: false, flurry: 0, rsN: 4, rsEnd: 6.5, dwEnd: -99, brLeft: 7, brNext: 1, amNext: 5,
-      opEnd: -99, opAt: -99, opOpen: false, rendEnd: -99, rendNext: 0, deepEnd: -99, deepNext: 0, shoutEnd: 177, execSaid: false,
+      opEnd: -99, opAt: -99, opOpen: false, rendEnd: -99, rendNext: 0, deepEnd: -99, deepNext: 0, shoutEnd: opts.shout === false ? Infinity : 177, execSaid: false,
       dmg: {}, total: 0, rageIn: {}, rageOut: {}, log: [], events: [],
       st: { cap: 0, stanceLost: 0, capSecs: 0, flurrySecs: 0, btIdle: 0, wwIdle: 0, exIdle: 0, hsSwings: 0, hsMissed: 0, hsLow: 0, hsDrop: 0, mhSwings: 0, wfProcs: 0,
             opWindows: 0, opUsed: 0, opLost: 0, rendSecs: 0, refused: 0, casts: 0, exRage: 0, exN: 0, dwAt: [], shoutGap: 0, crits: 0, dodges: 0, swaps: 0, potAt: [], weaveSecs: 0 }
@@ -592,18 +596,18 @@ var Engine = (function () {
     if (L >= 1 && s.wf && !w.ham && !w.wf && delay && !ex && rage >= SPELLS.ham.cost) return set('ham');
     if (!w.rs && rdy('rs')) return set('rs');
     if (!w.zr && delay && rdy('zr') && zerk) return set('zr');
-    if (delay && s.shoutEnd - g <= SHOUT_AT && rage >= SPELLS.shout.cost) return set('shout');
+    if (s.shout && delay && s.shoutEnd - g <= SHOUT_AT && rage >= SPELLS.shout.cost) return set('shout');
     return out;
   }
 
   // ---- is this press what the list would do, or as good? Returns { ok, want, rule, slip }
-  function judge(s, id) {
-    var v = judgeWith(s, id, 0);
+  function judge(s, id, by) {
+    var v = judgeWith(s, id, 0, by);
     // a dodge in the last moment: a press already on its way is set against what could be seen
-    if (!v.ok && v.rule === 'op' && s.t - s.opAt < SEEN) { var v2 = judgeWith(s, id, SEEN); if (v2.ok) return v2; }
+    if (!v.ok && v.rule === 'op' && s.t - s.opAt < SEEN) { var v2 = judgeWith(s, id, SEEN, by); if (v2.ok) return v2; }
     return v;
   }
-  function judgeWith(s, id, react) {
+  function judgeWith(s, id, react, by) {
     var a = advise(s, { react: react }), sp = SPELLS[id], rage = s.rage, zerk = s.stance === 'zerk', v = { ok: true, want: a.gcd, rule: a.rule };
     function slip(kind) { v.ok = false; v.slip = kind; return v; }
     if (id === 'hs') { v.want = 'hs'; v.rule = 'hs'; if (a.exec && !(a.delay && rage > 60)) return slip('hsexec'); if (rage < HS_FINE) return slip('hslow'); return v; }
@@ -614,6 +618,8 @@ var Engine = (function () {
       if ((a.opCan || a.rendCan || (a.ssCan && a.delay)) && rage <= WEAVE_FINE) { v.rule = a.opCan ? 'op' : a.rendCan ? 'rend' : 'ss'; return v; }
       return slip((a.opCan || a.rendCan) ? 'bsrage' : 'bsnothing');
     }
+    // Whirlwind's own key with Whirlwind ready is a strike taken, before Rend or Spearing Strike as good as after
+    if (id === 'zs' && by === 'ww' && a.gcd !== 'op' && cdLeft(s, 'ww', Math.max(s.t, s.gcdEnd)) <= 1e-9 && rage >= SPELLS.ww.cost) return v;
     if (id === 'zs') { return (a.gcd === 'op' || a.gcd === 'rend' || a.gcd === 'ss') ? slip('zsearly') : v; }
     if (id === a.gcd) return v;
     var core = { bt: 1, ww: 1, ex: 1 };
@@ -643,8 +649,9 @@ var Engine = (function () {
     return slip('other');
   }
 
-  function entry(s, id, v) {
+  function entry(s, id, v, by) {
     var e = { t: fightTime(s), id: id, ok: v.ok, want: v.want, rule: v.rule, slip: v.slip, rage: Math.round(s.rage), stance: s.stance };
+    if (by) e.by = by;
     s.log.push(e); return e;
   }
   function refuse(s, id, why) { s.st.refused++; note(s, 'refused', id, why); return { ok: false, why: why }; }
@@ -685,16 +692,17 @@ var Engine = (function () {
     return out;
   }
 
-  function press(s, id) {
+  function press(s, id, by) {      // by: the spell whose macro made a stance swap
     var sp = SPELLS[id];
     if (!sp || s.over) return { ok: false, quiet: true };
     if (s.t < s.t0) return { ok: false, quiet: true, why: 'the pull has not come yet' };
     if ((sp.level || 0) > s.L) return { ok: false, quiet: true, why: 'not in this rotation' };
+    if (id === 'shout' && !s.shout) return { ok: false, quiet: true, why: 'not in this rotation' };
     if (id === 'st') return press(s, s.stance === 'zerk' ? 'bs' : 'zs');
     // a stance macro: the key swaps stance first where the spell needs the other one. 'two' casts on the next press, as
     // /cast [stance:1] Overpower; Battle Stance does; 'one' swaps and casts in the same press.
     if (s.macro && sp.stance && sp.stance !== s.stance && s.L >= 2) {
-      var swap = press(s, sp.stance === 'battle' ? 'bs' : 'zs');
+      var swap = press(s, sp.stance === 'battle' ? 'bs' : 'zs', id);
       if (s.macro !== 'one' || !swap.ok) return swap;
     }
     var v;
@@ -716,7 +724,7 @@ var Engine = (function () {
       var to = id === 'bs' ? 'battle' : 'zerk';
       if (s.stance === to) return { ok: false, quiet: true, why: 'already in it' };
       if (cdLeft(s, 'stance') > 1e-9) return { ok: false, why: 'not ready yet' };
-      v = judge(s, id); entry(s, id, v);
+      v = judge(s, id, by); entry(s, id, v, by);
       var lost = Math.max(0, s.rage - KEEP);
       if (lost > 0) { s.rage = KEEP; s.st.stanceLost += lost; s.rageOut.stance = (s.rageOut.stance || 0) + lost; }
       s.stance = to; s.cd.stance = s.t + STANCE_CD; s.st.swaps++;
@@ -808,7 +816,7 @@ var Engine = (function () {
   }
   var parKept = {};
   function par(opts, runs) {
-    var key = [opts.mode || 'raid', opts.level, opts.wf !== false, opts.dur, runs, JSON.stringify(opts.without || {})].join('|');
+    var key = [opts.mode || 'raid', opts.level, opts.wf !== false, opts.shout !== false, opts.dur, runs, JSON.stringify(opts.without || {})].join('|');
     if (parKept[key]) return parKept[key];
     var n = runs || 30, sum = 0, st = { cap: 0, stanceLost: 0, btIdle: 0, wwIdle: 0, exIdle: 0, hsSwings: 0, hsMissed: 0, wfProcs: 0, opUsed: 0, opWindows: 0, casts: 0, flurrySecs: 0, rendSecs: 0, capSecs: 0 }, counts = {};
     for (var i = 0; i < n; i++) {
@@ -834,7 +842,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   var opt = { mode: saved.mode === 'dungeon' ? 'dungeon' : 'raid', dur: saved.dur || 180, level: E.LEVELS[saved.level] == null ? 'full' : saved.level, wf: saved.wf !== false, hint: saved.hint || 'slip',
-              macro: saved.macro === false ? false : saved.macro === 'one' ? 'one' : 'two', queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, sound: saved.sound !== false, hits: saved.hits !== false, nums: saved.nums !== false,
+              stance: !!saved.stance, shout: !!saved.shout, macro: saved.macro === false ? false : saved.macro === 'one' ? 'one' : 'two', queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, sound: saved.sound !== false, hits: saved.hits !== false, nums: saved.nums !== false,
               shake: saved.shake == null ? !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : !!saved.shake, vol: [0.45, 1, 1.6].indexOf(saved.vol) < 0 ? 1 : saved.vol };
   var DEFAULT_KEYS = { bt: '1', ww: '2', ex: '3', hs: '4', ham: '5', op: 'q', rend: 'e', ss: 'r', st: 'z', dw: 'f', rs: 'g', br: 'c', zr: 'v', pot: 't', shout: 'b' };
   var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
@@ -850,12 +858,15 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var s = null, running = false, last = 0, rebinding = false, listenFor = null, shown = 0, seenEv = 0, par = null, paused = null, lastKeyT = 0, slipHint = false, IDLE_STOP = 25, STOP_LEAST = 5;
   var tile = {}, buffEl = {}, bannerTimer = null, errTimer = null, capTimer = null;
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: opt.mode, dur: opt.dur, level: opt.level, wf: opt.wf, hint: opt.hint, macro: opt.macro, queue: opt.queue, coach: opt.coach, sound: opt.sound, hits: opt.hits, nums: opt.nums, shake: opt.shake, vol: opt.vol, keys: keys })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: opt.mode, dur: opt.dur, level: opt.level, wf: opt.wf, hint: opt.hint, stance: opt.stance, shout: opt.shout, macro: opt.macro, queue: opt.queue, coach: opt.coach, sound: opt.sound, hits: opt.hits, nums: opt.nums, shake: opt.shake, vol: opt.vol, keys: keys })); } catch (e) {} }
   function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
   function cdText(v) { return v >= 60 ? Math.ceil(v / 60) + 'm' : v >= 10 ? String(Math.ceil(v)) : v.toFixed(1); }
-  function inLevel(id) { return (S[id].level || 0) <= E.LEVELS[opt.level]; }
+  // with no stance key the macros are the only way to swap, so they can't be off
+  function macro() { return opt.stance ? opt.macro : opt.macro || 'two'; }
+  function setup() { return { mode: opt.mode, level: opt.level, wf: opt.wf, dur: opt.dur, macro: macro(), queue: opt.queue, shout: opt.shout }; }
+  function inLevel(id) { return (id !== 'st' || opt.stance) && (id !== 'shout' || opt.shout) && (S[id].level || 0) <= E.LEVELS[opt.level]; }
   function shownIds() { return E.ORDER.filter(inLevel); }
 
   // ---- sounds. Every one is built here from oscillators and noise as it plays: there are no recordings in the page.
@@ -943,7 +954,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
     seg($('optLevel'), [['core', 'Core'], ['ham', '+ Hamstring'], ['full', '+ Stance dance']], function () { return opt.level; }, function (v) { opt.level = v; });
     seg($('optWf'), [[true, 'On'], [false, 'Off']], function () { return opt.wf; }, function (v) { opt.wf = v; });
     seg($('optHint'), [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']], function () { return opt.hint; }, function (v) { opt.hint = v; });
-    seg($('optMacro'), [['two', 'Swap, then cast'], ['one', 'One press'], [false, 'Off']], function () { return opt.macro; }, function (v) { opt.macro = v; });
+    seg($('optMacro'), [['two', 'Swap, then cast'], ['one', 'One press']].concat(opt.stance ? [[false, 'Off']] : []), macro, function (v) { opt.macro = v; });
+    seg($('optStance'), [[false, 'Off'], [true, 'On']], function () { return opt.stance; }, function (v) { opt.stance = v; });
+    seg($('optShout'), [[false, 'Kept up for you'], [true, 'Mine to renew']], function () { return opt.shout; }, function (v) { opt.shout = v; });
     seg($('optQueue'), [[0.4, '400 ms'], [0.2, '200 ms']], function () { return opt.queue; }, function (v) { opt.queue = v; });
     seg($('optCoach'), [[false, 'Off'], [true, 'On']], function () { return opt.coach; }, function (v) { opt.coach = v; });
     seg($('optSound'), [[true, 'On'], [false, 'Off']], function () { return opt.sound; }, function (v) { opt.sound = v; });
@@ -956,7 +969,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function layout() {
     E.ORDER.forEach(function (id) { if (tile[id]) tile[id].el.classList.toggle('off', !inLevel(id)); });
     var ol = $('rules'); ol.innerHTML = '';
-    E.rules(opt.level, opt.wf).forEach(function (r) { var li = document.createElement('li'); li.id = 'rule-' + r[0]; li.textContent = r[1]; ol.appendChild(li); });
+    E.rules(opt.level, opt.wf, opt.shout).forEach(function (r) { var li = document.createElement('li'); li.id = 'rule-' + r[0]; li.textContent = r[1] + (r[0] === 'zs' && !opt.stance ? ', on Whirlwind\'s key' : ''); ol.appendChild(li); });
     $('listNote').textContent = opt.level === 'core' ? 'Core is the sim\'s list with the weaving left out: a place to learn the strikes. A raid warrior plays the whole list, Hamstring and stance dance included.'
       : opt.level === 'ham' ? 'Hamstring fills the global cooldowns nothing else wants, for the Windfury roll.'
       : 'The whole list. Battle Stance for Overpower, Rend and Spearing Strike, then straight back for Whirlwind.';
@@ -1057,7 +1070,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
   // ---- what a slip was, in words
   function wantName(id) { return id === 'wait' ? 'to wait for rage' : S[id].name; }
   function slipText(e) {
-    var n = S[e.id].name, w = wantName(e.want);
+    var n = S[e.id].name, w = wantName(e.want), by = e.by && S[e.by].name;
+    if (by && e.slip === 'bsrage') return by + '\'s key at ' + e.rage + ' rage: the swap keeps only 25. Spend down to 40 first.';
+    if (by && e.slip === 'bsnothing') return by + '\'s key ' + ({ op: 'with no dodge to answer', rend: 'with Rend still on or its rage short', ss: 'while it was on cooldown or a strike was due' }[e.by] || 'too soon') + ': it swaps stance all the same, and only 25 rage carries over.';
+    if (by && e.slip === 'zsearly') return by + '\'s key before ' + w + ': it swapped you out of the stance ' + w + ' needs.';
     switch (e.slip) {
       case 'hsexec': return 'Heroic Strike under 20% health: every point of rage is worth more in Execute.';
       case 'hslow': return 'Heroic Strike at ' + e.rage + ' rage: under 30 it takes the rage Bloodthirst and Whirlwind need. Queue it from 40.';
@@ -1093,10 +1109,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
   $('coachGo').onclick = resume;
 
   function say(text, cls) { var v = $('verdict'); v.textContent = text; v.className = cls || ''; }
+  function pressName(e) { return e.by ? S[e.id].name + ' (' + S[e.by].name + '\'s key)' : S[e.id].name; }
   function feed(e) {
     var li = document.createElement('li');
     li.className = e.ok ? 'ok' : 'bad';
-    li.innerHTML = '<time>' + clock(e.t) + '</time><span><b>' + S[e.id].name + '</b> at ' + e.rage + ' rage' + (e.ok ? '' : ': ' + slipText(e)) + '</span>';
+    li.innerHTML = '<time>' + clock(e.t) + '</time><span><b>' + pressName(e) + '</b> at ' + e.rage + ' rage' + (e.ok ? '' : ': ' + slipText(e)) + '</span>';
     var f = $('feed'); f.insertBefore(li, f.firstChild);
     while (f.children.length > 7) f.removeChild(f.lastChild);
   }
@@ -1104,8 +1121,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
     while (shown < s.log.length) {
       var e = s.log[shown++];
       feed(e);
-      if (e.ok) { say(S[e.id].name + ' ✓', 'ok'); slipHint = false; }
-      else { say(slipText(e), 'bad'); slipHint = true; pause({ title: S[e.id].name + ' was off the list', what: slipText(e), tip: TIP[e.slip] || '' }); }
+      if (e.ok) { say(pressName(e) + ' ✓', 'ok'); slipHint = false; }
+      else { say(slipText(e), 'bad'); slipHint = true; pause({ title: S[e.by || e.id].name + ' was off the list', what: slipText(e), tip: TIP[e.slip] || '' }); }
     }
   }
   function flash(id) { var el = tile[id].el; el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 90); }
@@ -1209,12 +1226,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   function start() {
     if (rebinding) return;
-    var o = { mode: opt.mode, level: opt.level, wf: opt.wf, dur: opt.dur, macro: opt.macro, queue: opt.queue };
+    var o = setup();
     par = E.par(o, 30);
     s = E.create(Object.assign({ seed: (Math.random() * 4294967296) >>> 0 }, o));
     running = true; wound = { mh: false, oh: false }; rageWas = s.rage; audio(); last = performance.now(); shown = 0; seenEv = 0; slipHint = false; paused = null; lastKeyT = 0;
     $('coach').className = ''; $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop (Esc)'; $('stop').className = 'btn on';
-    say('The opener is done for you: Bloodrage, Battle Shout, Reckless Swings and a charge. You arrive with 53 rage. Death Wish waits for ' + clock(Math.max(0, opt.dur - 30)) + '.', 'note');
+    say('The opener is done for you: Bloodrage, ' + (opt.shout ? 'Battle Shout, ' : '') + 'Reckless Swings and a charge. You arrive with 53 rage. Death Wish waits for ' + clock(Math.max(0, opt.dur - 30)) + '.', 'note');
     requestAnimationFrame(frame);
   }
   $('start').onclick = function () { if (running) finish(true, false); else start(); };
@@ -1252,7 +1269,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   // ---- drawing
   function usable(id) {
     var sp = S[id];
-    if (sp.stance && sp.stance !== s.stance && !(opt.macro && s.L >= 2)) return false;
+    if (sp.stance && sp.stance !== s.stance && !(s.macro && s.L >= 2)) return false;
     if (id === 'ex') return E.exec(s) && s.rage >= sp.cost;
     if (id === 'op') return E.opUp(s) && s.rage >= sp.cost;
     if (id === 'st') return true;
@@ -1265,7 +1282,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function wanted() {
     var a = E.advise(s), out = {};
     if (a.off.hs) out.hs = 1; if (a.off.br) out.br = 1; if (a.off.pot) out.pot = 1;
-    if (a.gcd === 'bs' || a.gcd === 'zs') { out.st = 1; if (a.gcd === 'bs' && S[a.rule]) out[a.rule] = 1; }
+    if (a.gcd === 'bs' || a.gcd === 'zs') { if (opt.stance) out.st = 1; if (a.gcd === 'bs' && S[a.rule]) out[a.rule] = 1; if (a.gcd === 'zs' && !opt.stance) out.ww = 1; }
     else if (a.gcd !== 'wait' && E.gcdLeft(s) <= opt.queue) out[a.gcd] = 1;
     return { a: a, ids: out };
   }
@@ -1295,14 +1312,15 @@ if (typeof module !== 'undefined') module.exports = Engine;
     $('rage').classList.toggle('queued', s.hs);
     var held = $('rageHeld'); held.style.left = Math.max(0, s.rage - S.hs.cost) + '%'; held.style.width = (s.hs ? Math.min(s.rage, S.hs.cost) : 0) + '%';
     $('screen').classList.toggle('battle', s.stance === 'battle');
-    $('pStance').textContent = s.stance === 'zerk' ? 'Berserker Stance' : 'Battle Stance';
+    var toll = opt.stance || s.L < 2 ? 0 : Math.max(0, Math.floor(s.rage - E.KEEP));      // the Swap stance tile's number, when there is no tile
+    $('pStance').innerHTML = (s.stance === 'zerk' ? 'Berserker Stance' : 'Battle Stance') + (toll ? ' <small' + (toll > 15 ? ' class="dear"' : '') + '>a swap loses ' + toll + '</small>' : '');
     var sa = stanceArt[s.stance === 'zerk' ? 'zs' : 'bs']; $('stanceIcon').style.backgroundImage = sa || ''; $('stanceIcon').classList.toggle('art', !!sa); $('stanceIcon').firstElementChild.textContent = s.stance === 'zerk' ? 'Zerk' : 'Bat';
     // buffs
     setBuff('flurry', s.flurry > 0, '', s.flurry);
     setBuff('dw', s.t < s.dwEnd, Math.ceil(s.dwEnd - s.t));
     setBuff('rs', s.rsN > 0 && s.t < s.rsEnd, '', s.rsN);
     setBuff('br', s.brLeft > 0, s.brLeft);
-    var sh = s.shoutEnd - s.t; setBuff('shout', sh > 0, sh >= 60 ? Math.ceil(sh / 60) + 'm' : Math.ceil(sh), null, sh <= 10);
+    var sh = s.shoutEnd - s.t; setBuff('shout', sh > 0, sh > 1e6 ? '' : sh >= 60 ? Math.ceil(sh / 60) + 'm' : Math.ceil(sh), null, sh <= 10);
     setBuff('wf', s.wf);
     setBuff('rend', E.rendUp(s), Math.ceil(s.rendEnd - s.t));
     setBuff('deep', s.deepEnd > s.t, Math.ceil(s.deepEnd - s.t));
@@ -1325,8 +1343,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var nx = '';
     if (w) {
       var a = w.a;
-      nx = a.gcd === 'wait' ? (w.ids.hs ? 'Next: queue Heroic Strike.' : 'Next: nothing to cast yet. Let the swings bring rage.') : 'Next: ' + (a.gcd === 'bs' ? 'Battle Stance, then ' + S[a.rule].name : S[a.gcd].name) + (w.ids.hs ? ', with Heroic Strike queued' : '');
-      E.rules(opt.level, opt.wf).forEach(function (r) { var li = $('rule-' + r[0]); if (li) li.className = (r[0] === a.rule || (r[0] === 'hs' && w.ids.hs)) ? 'now' : ''; });
+      nx = a.gcd === 'wait' ? (w.ids.hs ? 'Next: queue Heroic Strike.' : 'Next: nothing to cast yet. Let the swings bring rage.') : 'Next: ' + (a.gcd === 'bs' ? 'Battle Stance, then ' + S[a.rule].name : a.gcd === 'zs' && !opt.stance ? 'Whirlwind\'s key, back to Berserker Stance' : S[a.gcd].name) + (w.ids.hs ? ', with Heroic Strike queued' : '');
+      E.rules(opt.level, opt.wf, opt.shout).forEach(function (r) { var li = $('rule-' + r[0]); if (li) li.className = (r[0] === a.rule || (r[0] === 'hs' && w.ids.hs)) ? 'now' : ''; });
     }
     $('next').textContent = nx;
   }
@@ -1344,12 +1362,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function tr(a, b, c) { return '<tr><td class="dim">' + a + '</td><td class="num">' + b + '</td>' + (c == null ? '' : '<td class="num dim">' + c + '</td>') + '</tr>'; }
   function summary(early, keep) {
     var ft = E.fightTime(s), dps = s.total / ft, st = s.st, share = ft / s.dur, P = par.st, pct = Math.round(100 * dps / par.dps), ok = 0, kinds = {};
-    s.log.forEach(function (e) { if (e.ok) ok++; else kinds[e.slip] = (kinds[e.slip] || { n: 0, e: e }), kinds[e.slip].n++; });
+    s.log.forEach(function (e) { if (e.ok) ok++; else { var k = e.slip + (e.by || e.id); (kinds[k] = kinds[k] || { n: 0, e: e }).n++; } });
     var slips = Object.keys(kinds).map(function (k) { return kinds[k]; }).sort(function (a, b) { return b.n - a.n; });
     var sec = function (v) { return v.toFixed(1) + ' s'; }, sc = function (v) { return v * share; };
     var rageIn = 0, rageOut = 0; Object.keys(s.rageIn).forEach(function (k) { rageIn += s.rageIn[k]; }); Object.keys(s.rageOut).forEach(function (k) { rageOut += s.rageOut[k]; });
     var h = '<h2>How it went' + (early ? ' (stopped at ' + clock(ft) + ')' : '') + '</h2>';
-    h += '<p style="font-size:16px;margin:0 0 10px">You did <b>' + num(dps) + '</b> damage a second: <b>' + pct + '%</b> of what the list scores here (' + num(par.dps) + ': ' + (s.mode === 'dungeon' ? 'dungeon gear and your own buffs' : 'raid buffs') + ', ' + LEVEL_NAME[opt.level].toLowerCase() + (opt.wf ? '' : ', no Windfury Totem') + ').</p>';
+    h += '<p style="font-size:16px;margin:0 0 10px">You did <b>' + num(dps) + '</b> damage a second: <b>' + pct + '%</b> of what the list scores here (' + num(par.dps) + ': ' + (s.mode === 'dungeon' ? 'dungeon gear and your own buffs' : 'raid buffs') + ', ' + LEVEL_NAME[opt.level].toLowerCase() + (opt.wf ? '' : ', no Windfury Totem') + (opt.shout ? ', renewing your own Battle Shout' : '') + ').</p>';
     h += '<div class="cols"><div><table><tr><th></th><th class="num">You</th><th class="num">The list</th></tr>';
     h += tr('Presses on the list', ok + ' of ' + s.log.length, '');
     h += tr('Rage spilt over 100', num(st.cap), num(sc(P.cap)));
@@ -1410,7 +1428,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
 
   build(); tryRow(); controls();
-  s = E.create({ mode: opt.mode, level: opt.level, wf: opt.wf, dur: opt.dur }); paint(); s = null;
+  s = E.create(setup()); paint(); s = null;
   say('Press Start, or Enter. Change keys first if these are not yours.', 'note');
   if (/[?&]debug\b/.test(location.search)) window.trainer = { E: E, state: function () { return s; }, opt: opt, press: doPress };
 })();
