@@ -7,7 +7,7 @@ Issues and pull requests are welcome. The most useful report is a cast the train
 | File | What it is |
 |---|---|
 | `index.html` | The front page. |
-| `arcane-fire.html`, `fire.html`, `frost.html`, `affliction.html`, `fury.html` | The trainers. Each is one file with two script blocks: the engine, which has no page code in it, and the page. |
+| `arcane-fire.html`, `fire.html`, `frost.html`, `affliction.html` | The trainers. Each is one file with two script blocks: the engine, which has no page code in it, and the page. |
 | `test/<trainer>.js` | Plays that trainer's engine and compares it with the sim. |
 | `test/site.js` | Checks links, credits and version lines on every page. |
 

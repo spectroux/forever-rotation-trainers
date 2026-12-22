@@ -16,13 +16,12 @@ They're for World of Warcraft: Forever, free, and there's nothing to install. Yo
 | [Fire](https://spectroux.github.io/forever-rotation-trainers/fire.html) | Mage, 16/32/3 | Sim version 1.0.92, 18 December 2026 |
 | [Frost](https://spectroux.github.io/forever-rotation-trainers/frost.html) | Mage, 18/0/33 | Sim version 1.0.92, 18 December 2026 |
 | [Affliction](https://spectroux.github.io/forever-rotation-trainers/affliction.html) | Warlock, 35/11/5 with Wrack | Sim version 1.0.92, 18 December 2026 |
-| [Fury](https://spectroux.github.io/forever-rotation-trainers/fury.html) | Warrior, two weapons | Sim version 1.0.115, 21 December 2026 |
 
 The three mage trainers use damage figures from before the mage changes of 23 December 2026.
 
 ## What they do
 
-- Play a fight of the length you pick, with procs, cooldowns, spell queueing and mana or rage.
+- Play a fight of the length you pick, with procs, cooldowns, spell queueing and mana.
 - Compare each press with the sim's list and say why the list wanted something else.
 - Accept either choice where the sim finds next to no difference.
 - Pause on a mistake and explain it, if you switch that on.

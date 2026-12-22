@@ -16,7 +16,6 @@ body:
         - Fire
         - Frost
         - Affliction
-        - Fury
     validations:
       required: true
 
