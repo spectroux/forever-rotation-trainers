@@ -1,0 +1,1640 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcane Fire trainer (preview)</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every cast is checked against the WoWSims Forever priority list.">
+<meta name="theme-color" content="#101116">
+<style>
+  :root {
+    --bg: #101116; --panel: #1a1c24; --panel2: #232632; --line: #2f3342; --ink: #e8e9ee; --dim: #9a9fb2; --faint: #6c7186;
+    --arcane: #9b7bff; --fire: #ff8a3d; --util: #5bb8c9; --ok: #58c98b; --bad: #ef6a6a; --amber: #f2b84b; --mana: #3f7fe0; --frame: rgba(8, 8, 10, .8);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  body { padding: 16px 22px 40px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  h2 { font-size: 13px; margin: 0 0 8px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .8px; }
+  .sub { color: var(--dim); margin: 2px 0 12px; }
+  .made { color: var(--dim); font-size: 12.5px; margin: -8px 0 12px; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; }
+  .group > span { color: var(--dim); font-size: 12px; }
+  details.more { border-top: 1px solid var(--line); padding: 7px 0 0; margin: 0 0 8px; }
+  details.more > summary { cursor: pointer; color: var(--dim); font-size: 12px; user-select: none; }
+  details.more > summary:hover { color: var(--ink); }
+  details.more[open] > summary { margin-bottom: 8px; }
+  details.more .controls { margin-bottom: 4px; }
+  #quietBox { flex-basis: 100%; } #optQuiet { flex-wrap: wrap; } #optQuiet button { white-space: nowrap; border-bottom: 1px solid var(--line); margin-bottom: -1px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--dim); border: 0; padding: 4px 9px; font: inherit; font-size: 13px; cursor: pointer; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--panel2); color: var(--ink); box-shadow: inset 0 -2px 0 var(--arcane); }
+  .btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 14px; font: inherit; cursor: pointer; }
+  .btn.go { background: var(--arcane); border-color: var(--arcane); color: #14151b; font-weight: 600; }
+  .btn:hover { filter: brightness(1.12); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 7px 10px; }
+  .stat b { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--dim); font-size: 12px; }
+
+  /* the screen: where the proc pictures stand round the character, as in game */
+  #screen { position: relative; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse at 50% 62%, #2a2c38 0%, #191a22 45%, #0d0e12 100%); padding-bottom: 16px; }
+  #world { position: relative; height: 300px; }
+  #plate { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 230px; }
+  #plate .nm { font-size: 13px; text-shadow: 0 1px 2px #000; margin-bottom: 2px; }
+  #plate .nm b { color: var(--amber); font-weight: 600; }
+  .ubar { position: relative; height: 22px; background: var(--frame); border: 1px solid #000; overflow: hidden; }
+  .ubar > i { position: absolute; left: 0; top: 0; bottom: 0; }
+  .ubar > em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; font-style: normal; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
+  .ubar > em.l { justify-content: flex-start; }
+  #plateBar > i, #tBar > i { background: #8e2a2a; }
+  #me { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: 70px; height: 150px; opacity: .55; }
+  #shadow { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 170px; height: 26px; background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); }
+  .pic { position: absolute; opacity: 0; transition: opacity .12s; pointer-events: none; }
+  .pic.on { opacity: 1; animation: pulse 1.1s ease-in-out infinite; }
+  #arcL { left: calc(50% - 205px); bottom: 10px; } #arcR { left: calc(50% + 125px); bottom: 10px; transform: scaleX(-1); }
+  #arcR.on { animation-name: pulseR; }
+  #flare { left: calc(50% - 72px); top: 62px; }
+  @keyframes pulse { 0%, 100% { opacity: .78; } 50% { opacity: 1; } }
+  @keyframes pulseR { 0%, 100% { opacity: .78; transform: scaleX(-1); } 50% { opacity: 1; transform: scaleX(-1); } }
+  #pull { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-size: 30px; font-weight: 700; color: var(--amber); text-shadow: 0 2px 6px #000; }
+  #pull small { display: block; font-size: 14px; font-weight: 400; color: var(--ink); }
+
+  #cluster { display: grid; grid-template-columns: 212px 275px 212px; gap: 14px; justify-content: center; align-items: start; }
+  #mid > * + * { margin-top: 1px; }
+  #buffs { display: flex; justify-content: center; gap: 2px; height: 36px; margin-bottom: 2px; }
+  .ic { position: relative; flex: none; background: #15161c; border: 1px solid #000; overflow: hidden; cursor: pointer; user-select: none; }
+  .ic .g { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; opacity: .95; }
+  .ic .t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+  .ic .n { position: absolute; right: 2px; bottom: 0; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000; }
+  .ic .k { position: absolute; left: 2px; top: 0; font-size: 9.5px; color: var(--dim); }
+  .ic.arcane { background: linear-gradient(160deg, #3a2f6e, #1d1838); } .ic.arcane .g { color: #cbbcff; }
+  .ic.fire { background: linear-gradient(160deg, #71351a, #33170c); } .ic.fire .g { color: #ffc79e; }
+  .ic.util { background: linear-gradient(160deg, #1f4a54, #102429); } .ic.util .g { color: #b4e6f0; }
+  .ic.cool { filter: saturate(.25) brightness(.6); } .ic.cool .g { opacity: .35; }
+  .ic .sw { position: absolute; inset: 0; pointer-events: none; }
+  .ic.held { filter: saturate(.15) brightness(.45); }
+  .ic.held::after { content: 'AB first'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; line-height: 1.1; font-weight: 700; color: #ffb347; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  #history { display: none; margin-top: 16px; } #history.on { display: block; }
+  #history td, #history th { font-size: 12.5px; } #history .up { color: #6fd08c; } #history .down { color: #e0736b; }
+  .ic.art { background-size: cover; background-position: center; } .ic.art .g { display: none; }
+  .ic.art.combo .g { display: flex; font-size: 10.5px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+  .ic.art.cool { filter: saturate(.15) brightness(.45); } .ic.art.poor { filter: saturate(.2) brightness(.5); }
+  .ic.poor { filter: saturate(.3) brightness(.55); }
+  .ic.hint { outline: 3px solid var(--ok); outline-offset: -1px; z-index: 2; }
+  .ic.gold { box-shadow: 0 0 0 2px #f6d365, 0 0 10px 2px rgba(246, 211, 101, .7); animation: pulse 0.9s ease-in-out infinite; z-index: 1; }
+  .ic.flash { filter: brightness(1.8); }
+  .ic.listen { outline: 3px solid var(--amber); outline-offset: -1px; }
+  .buff { width: 34px; height: 34px; display: none; } .buff.on { display: block; }
+  .buff .t { align-items: flex-start; padding-top: 0; font-size: 13px; }
+  .buff .g { align-items: flex-end; justify-content: flex-start; padding: 0 0 1px 3px; font-size: 9.5px; opacity: .8; }
+  #castbar { height: 20px; } #castbar > i { background: #c9cbd6; } #castbar.chan > i { background: var(--arcane); }
+  #castbar > em { color: #fff; }
+  #blast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; height: 13px; position: relative; background: var(--frame); border: 1px solid #000; padding: 1px; }
+  #blast div { background: #23242c; } #blast div.on { background: var(--arcane); }
+  #blast.cue div.on { background: var(--fire); }
+  #blast span { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; letter-spacing: 3px; color: #1a0d04; }
+  #blast.cue span { display: flex; }
+  #blast.wd span { display: flex; letter-spacing: 2px; }
+  #blast.w-pyro span { background: #731400; color: #ffb27a; } #blast.w-am span { background: #520d61; color: #ffb3ff; }
+  #blast.w-wrath span, #blast.w-blast span { text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 1px #000; }
+  #blast.w-wrath span { color: #e3d6ff; } #blast.w-blast span { color: #c4e4ff; }
+  #blast.lapse div.on { background: #23242c; }
+  #mana { height: 14px; } #mana > i { background: var(--mana); } #mana > em { justify-content: center; font-size: 11.5px; }
+  #mana.warn > i { background: var(--amber); } #mana.evo > i { background: #d9433b; }
+  #mana > b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .85); z-index: 1; }
+  #mana.refused { box-shadow: 0 0 0 2px #ff3030, 0 0 12px #ff3030; }
+  #uierr { position: absolute; top: 64px; left: 0; right: 0; text-align: center; color: #ff2a2a; font-size: 20px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 6px #000;
+           opacity: 0; transition: opacity .7s ease-in; pointer-events: none; z-index: 5; }
+  #uierr.on { opacity: 1; transition: none; }
+  .rowi { display: flex; justify-content: center; gap: 1px; }
+  #main .ic { width: 45px; height: 45px; } #utility .ic { width: 37px; height: 37px; } #utility .ic .t { font-size: 14px; }
+  .unit { background: var(--frame); border: 1px solid #000; }
+  .unit .top { display: flex; justify-content: space-between; padding: 2px 6px; font-size: 12.5px; font-weight: 600; }
+  .unit .top b { color: var(--amber); font-weight: 600; }
+  #pFrame { margin-top: 38px; } #tFrame { margin-top: 38px; }
+  #pBar > i { background: #2c7a4b; }
+  #consum { display: flex; gap: 1px; margin-top: 2px; } #consum .ic { width: 28px; height: 28px; } #consum .ic .g { font-size: 10.5px; } #consum .ic .t { font-size: 12px; }
+  #keys { display: flex; justify-content: center; gap: 4px; margin-top: 16px; }
+  #keys.off { display: none; }
+  #keys .ic { width: 44px; height: 44px; border-radius: 6px; border-color: var(--line); }
+  #keys .ic .k { left: auto; right: 3px; top: 1px; font-size: 10.5px; color: #dfe1ea; }
+  #keys .ic .g { font-size: 12px; }
+  #keys .ic .n { left: 0; right: 0; text-align: center; font-size: 10.5px; font-weight: 400; color: var(--dim); }
+  #keys .ic .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(4, 4, 6, .5); height: 0; }
+
+  #verdict { font-size: 16px; min-height: 26px; margin-top: 12px; }
+  #verdict.near { color: var(--dim); } #feed li.near b { color: var(--amber); font-weight: 600; }
+  #verdict.ok { color: var(--ok); } #verdict.bad { color: var(--bad); } #verdict.note { color: var(--amber); }
+  #next { min-height: 20px; color: var(--ok); font-size: 13px; }
+  #feed { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; color: var(--dim); max-height: 150px; overflow: hidden; }
+  #feed li { display: flex; gap: 8px; padding: 1px 0; }
+  #feed li time { width: 38px; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+  #feed li.bad b { color: var(--bad); font-weight: 600; } #feed li.ok b { color: var(--ok); font-weight: 600; }
+  ol.list { margin: 0; padding-left: 22px; }
+  ol.list li { padding: 3px 4px; border-radius: 4px; color: var(--dim); }
+  ol.list li.now { background: rgba(88, 201, 139, .14); color: var(--ink); }
+  .small { color: var(--dim); font-size: 12.5px; }
+  a { color: #b9a5ff; }
+  #coach { display: none; position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(600px, 94%); z-index: 30; background: rgba(9, 9, 13, .95); border: 1px solid #e0736b; border-radius: 10px; padding: 12px 16px 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .6); }
+  #coach.on { display: block; } #coach h3 { margin: 0 0 6px; font-size: 16px; color: #ffb4a8; } #coach p { margin: 0 0 6px; font-size: 13.5px; }
+  #coach ul { margin: 4px 0 8px; padding-left: 18px; } #coach li { font-size: 13.5px; margin-bottom: 4px; } #coach .k { color: var(--dim); font-size: 12px; }
+  #summary { display: none; margin-top: 16px; } #summary.on { display: block; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 4px 8px 4px 0; font-weight: 400; }
+  th { color: var(--faint); font-size: 12px; }
+  td.num { text-align: right; }
+  td .mini { display: block; height: 8px; background: var(--arcane); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .fix li { margin: 5px 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: inherit; font-size: 12px; }
+  @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <h1>Arcane Fire trainer (preview)</h1>
+    <p class="sub">Practice the Arcane Fire rotation (32/16/3) for WoW Forever on a training target that never dies. Every cast is checked against the priority list from WoWSims Forever's Arcane Fire preset, and each fight ends with what cost you damage.</p>
+    <p class="small" style="margin:6px 0;border-left:3px solid var(--amber);padding-left:9px"><b>Preview, to try out two changes.</b> Presses are graded by the damage they cost: ✓ fine, ~ slightly behind, ✗ a real mistake, and only the last is told off. Esc cancels the spell you are casting. Your keys and settings carry over; attempts here are kept apart.</p>
+    <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever versions 1.0.45 to 1.0.74, 13 to 16 December 2026. Its damage figures include the mage changes of 23 December 2026.</p>
+
+    <div class="panel">
+      <div class="controls">
+        <div class="group"><span>Fight</span><div class="seg" id="optDur"></div></div>
+        <div class="group"><span>Setting</span><div class="seg" id="optMode"></div></div>
+        <div class="group" id="groupBox"><span>Raid mana</span><div class="seg" id="optGroup"></div></div>
+        <div class="group"><span>Arcane Wrath</span><div class="seg" id="optBuild"></div></div>
+        <div class="group"><button class="btn go" id="start">Start (Enter)</button><button class="btn" id="rebind">Change keys</button></div>
+      </div>
+      <details class="more" data-sec="char"><summary>Race and Arcane Wrath</summary><div class="controls">
+        <div class="group"><span>Race</span><div class="seg" id="optRace"></div></div>
+        <div class="group" id="attunedBox"><span>Read Leyline</span><div class="seg" id="optAttuned"></div></div>
+        <div class="group"><span>Wrath before the stacks</span><div class="seg" id="optHold"></div></div>
+      </div></details>
+      <details class="more" data-sec="keys"><summary>Keys and macros</summary><div class="controls">
+        <div class="group"><span>Presses during Arcane Missiles</span><div class="seg" id="optGuard"></div></div>
+        <div class="group"><span>Arcane Power's key</span><div class="seg" id="optApFb"></div></div>
+        <div class="group"><span>Mana gem's key</span><div class="seg" id="optGemRobe"></div></div>
+        <div class="group" id="seqBox"><span>Evocation's key</span><div class="seg" id="optSeq"></div></div>
+        <div class="group"><span>Spell queue</span><div class="seg" id="optQueue"></div></div>
+      </div></details>
+      <details class="more" data-sec="coach"><summary>Coaching and the log</summary><div class="controls">
+        <div class="group"><span>Stop on a slip</span><div class="seg" id="optCoach"></div></div>
+        <div class="group" id="quietBox"><span>Only flag, no pause</span><div class="seg" id="optQuiet"></div></div>
+        <div class="group"><span>Show the next spell</span><div class="seg" id="optHint"></div></div>
+        <div class="group"><span>Keep in the log</span><div class="seg" id="optMinSave"></div></div>
+      </div></details>
+      <details class="more" data-sec="look"><summary>Sound and display</summary><div class="controls">
+        <div class="group"><span>Sounds</span><div class="seg" id="optSound"></div></div>
+        <div class="group"><span>Missile Barrage ping</span><div class="seg" id="optPing"></div></div>
+        <div class="group"><span>Key row</span><div class="seg" id="optKeys"></div></div>
+        <div class="group"><span>The bar names the spell</span><div class="seg" id="optWords"></div></div>
+        <div class="group"><span>ARCANE BLAST while building</span><div class="seg" id="optWordBlast"></div></div>
+      </div></details>
+
+      <div class="stats">
+        <div class="stat"><b id="sTime">0:00</b><span id="sTimeL">of 3:00</span></div>
+        <div class="stat"><b id="sDps">0</b><span>damage a second</span></div>
+        <div class="stat"><b id="sList">0 of 0</b><span>casts as good as the list</span></div>
+        <div class="stat"><b id="sBusy">100%</b><span>of the time casting</span></div>
+      </div>
+
+      <div id="screen">
+        <div id="coach"></div>
+        <div id="world">
+          <div id="plate"><div class="nm"><b>63</b> | Training target</div><div class="ubar" id="plateBar"><i></i><em id="plateText"></em></div></div>
+          <div id="shadow"></div>
+          <svg id="me" viewBox="0 0 70 150" aria-hidden="true"><circle cx="35" cy="22" r="15" fill="#3b3e4e"/><path d="M12 150 L22 48 Q35 38 48 48 L58 150 Z" fill="#323544"/></svg>
+          <svg class="pic" id="flare" width="144" height="72" viewBox="0 0 144 72" aria-hidden="true">
+            <defs><radialGradient id="gf" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#ffb347"/><stop offset=".75" stop-color="#ff5a1f" stop-opacity=".75"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient></defs>
+            <ellipse cx="72" cy="38" rx="70" ry="24" fill="url(#gf)"/><path d="M40 46 Q46 16 58 34 Q64 4 72 28 Q82 2 88 34 Q98 16 104 46 Q72 54 40 46 Z" fill="#ffd27a" opacity=".9"/>
+          </svg>
+          <svg class="pic" id="arcL" width="80" height="210" viewBox="0 0 80 210" aria-hidden="true">
+            <defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#ff8be8"/><stop offset="1" stop-color="#9b5cff" stop-opacity=".2"/></linearGradient></defs>
+            <path d="M70 6 Q-22 105 70 204 Q22 105 70 6 Z" fill="url(#ga)"/><path d="M52 40 Q14 105 52 170" fill="none" stroke="#ffd0f6" stroke-width="2" opacity=".8"/>
+            <path d="M6 105 L22 96 L22 114 Z" fill="#ffd0f6"/>
+          </svg>
+          <svg class="pic" id="arcR" width="80" height="210" viewBox="0 0 80 210" aria-hidden="true">
+            <path d="M70 6 Q-22 105 70 204 Q22 105 70 6 Z" fill="url(#ga)"/><path d="M52 40 Q14 105 52 170" fill="none" stroke="#ffd0f6" stroke-width="2" opacity=".8"/>
+            <path d="M6 105 L22 96 L22 114 Z" fill="#ffd0f6"/>
+          </svg>
+          <div id="pull"></div>
+          <div id="uierr"></div>
+        </div>
+
+        <div id="cluster">
+          <div>
+            <div class="unit" id="pFrame"><div class="top"><span>You</span><span>60</span></div><div class="ubar" id="pBar"><i style="width:100%"></i><em>100%</em></div></div>
+            <div id="consum"></div>
+          </div>
+          <div id="mid">
+            <div id="buffs"></div>
+            <div class="ubar" id="castbar"><i></i><em class="l" id="castName"></em><em id="castLeft"></em></div>
+            <div id="blast"><div></div><div></div><div></div><div></div><span>SCORCH</span></div>
+            <div class="ubar" id="mana"><i></i><b id="manaTick"></b><em id="manaText"></em></div>
+            <div class="rowi" id="main"></div>
+            <div class="rowi" id="utility"></div>
+          </div>
+          <div>
+            <div class="unit" id="tFrame"><div class="top"><span><b>63</b> | Training target</span></div><div class="ubar" id="tBar"><i></i><em id="tText"></em></div></div>
+          </div>
+        </div>
+
+        <div id="keys"></div>
+      </div>
+
+      <div id="verdict"></div>
+      <div id="next"></div>
+      <ul id="feed"></ul>
+    </div>
+
+    <div class="panel" id="summary"></div>
+    <div class="panel" id="history"></div>
+  </main>
+
+  <aside>
+    <div class="panel">
+      <h2>The list</h2>
+      <ol class="list" id="list"></ol>
+      <p class="small" style="margin:10px 0 0">Each time a cast or the global cooldown ends, go down the list and cast the first one that applies. Arcane Power, Presence of Mind, the gem and the potion are off the global cooldown: press them alongside.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>What you see and hear</h2>
+      <p class="small" style="margin:0 0 8px">The middle is laid out like a cooldown manager: buffs, cast bar, the Arcane Blast bar, mana, then the main and utility rows. The potion sits under the player frame. Tiles sweep through their cooldowns and the global cooldown.</p>
+      <p class="small" style="margin:0 0 8px">Missile Barrage puts an arc either side of the character. Heating Up at 3 puts a flame overhead with a sound. At full stacks with Arcane Wrath on cooldown the Arcane Blast bar turns orange with SCORCH and a second sound. With <i>The bar names the spell</i> on, the bar shows what to cast next: PYROBLAST, ARCANE MISSILES, ARCANE WRATH, ARCANE BLAST or SCORCH.</p>
+      <p class="small" style="margin:0"><kbd>Enter</kbd> starts. <kbd>Esc</kbd> cancels the spell you are casting, as in the game, with no mana spent; with nothing being cast it stops the fight, and so does the Stop button. <i>Change keys</i> matches the buttons to your own binds.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Settings worth knowing</h2>
+      <p class="small" style="margin:0 0 8px"><b>Arcane Wrath.</b> When the list casts it. After 4 stacks is the sim's own list and best in short, well-buffed fights. Stopping at 3, or casting it after 2, sims better in long fights or with little raid mana.</p>
+      <p class="small" style="margin:0 0 8px"><b>Raid mana.</b> How much mana the group feeds you. With less of it, Evocation, the gem and the potion come round sooner.</p>
+      <p class="small" style="margin:0 0 8px"><b>Race.</b> Read Leyline (Skyborne) is best read just before Evocation; Eureka! (Gnome) and Berserking (Troll) go out with Arcane Power. A race with nothing to press has no button.</p>
+      <p class="small" style="margin:0 0 8px"><b>Keys and macros.</b> <i>Held</i> plays a <code>[nochanneling:Arcane Missiles]</code> macro: a press during the missiles does nothing. Burst (Shift-R) is Presence of Mind, Arcane Power and Arcane Wrath in one press, Arcane Wrath alone before the pull. Evocation's key can be <code>/castsequence reset=combat Read Leyline, Evocation</code>. Set Spell queue to your in-game SpellQueueWindow (400 ms unless changed).</p>
+      <p class="small" style="margin:0"><b>Coaching.</b> Each press the list would not have made is played on many times against the list's own, on the spot, and graded by the damage between them. ✓ is fine: level, or under a fifth of a second of the list's damage (about 190 in a raid). ~ is slightly behind. ✗ is a real mistake: three quarters of a second or more (about 720), half a global cooldown thrown away. Only ✗ is told off: Stop on a slip pauses there and says how to avoid it. Only flag picks the kinds that are just noted under the screen. Show the next spell lights the list's pick.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>About the numbers</h2>
+      <p class="small" style="margin:0 0 8px">Cast times, costs, cooldowns and proc rules follow Forever's tooltips and the mage code of <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a>. Damage and mana are a simple model tuned to land near the sim's figures for a raid-geared mage, so read your score against the list's score here, not against logs.</p>
+      <p class="small" style="margin:0 0 8px">Like the sim, the list reacts to a proc 0.35 seconds after it appears, waits for Fire Blast when it is back within 0.2 seconds, and a press in the spell queue window is queued. A new spell during a channel cuts it short.</p>
+      <p class="small" style="margin:0">Icons load from Wowhead; offline the tiles show letters. Settings and attempts stay in this browser.</p>
+      <p class="small" style="margin:8px 0 0">An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment.</p>
+    </div>
+  </aside>
+</div>
+
+<script id="engine">
+// The model. No page code in this block: a test loads it by itself.
+var Engine = (function () {
+  // PRE_LEY: the sim's own list (client 1.0.45) reads the leyline before the pull as well. Simmed without that on 13 Dec 2026:
+  // level in a 3 minute raid fight (896 against 897), 2 better over 5 minutes and 9% better in a 2 minute dungeon fight, where
+  // it is then ready for Evocation. So the list here keeps it for Evocation; reading it before the pull is no slip.
+  // REACT: a proc is not on the list until it has been up this long, as the sim's list reads Missile Barrage and Heating Up
+  // (includeReactionTime; the preset draws 150 to 350 ms). The trainer takes the slow end, so you are never judged by a proc
+  // you could not have seen; and a press queued before a proc came is judged by what was up when you pressed.
+  var GCD = 1.5, QUEUE = 0.4, PREPULL = 5, PRE_LEY = false, REACT = 0.35,
+      // FB_WAIT: the sim's list casts Fire Blast whenever it is this close to ready, so it waits for it rather than begin another cast
+      FB_WAIT = 0.2,
+      // How long a wait for Fire Blast pays : while Arcane Blast is building or being spent, up to about a third of a
+      // second (13 Dec: waiting 0.2 or 0.3 s 897.5, 0.4 s 890.4, none 889.6 over 3 minutes); in place of a Scorch up to a second
+      // (16 Dec: 1 s 904.9 against 905.1, 1.5 s 901.2).
+      HOLD_AB = 0.3, HOLD_SCORCH = 1,
+      // Evocation and the mana bar (the sim on a raid-geared mage,
+      // client 1.0.74, 20,000 fights; full buffs 3 / 5 / 8 minutes, Blessing of Wisdom only 3): the sim's list goes at 10%,
+      // 905.1 / 888.3 / 826.1 / 828.6; a Missile Barrage first and Evocation at 8% 907.5 / 890.3 / 828.7 / 831.0; at 5%
+      // 908.9 / 891.7 / 830.7 / 832.7; at 15% 904.7 / 886.1 / 823.3, at 20% 902.9 / 883.0 / 820.3. 8% keeps nearly all of 5%'s gain
+      // with a moment to react. The bar is amber from MANA_WARN and red from EVO_AT, with a mark at EVO_AT.
+      EVO_AT = 0.08, MANA_WARN = 0.2,
+      BAR_FIRST = true,       // a Missile Barrage before Evocation: ahead at every length
+      // The list itself still builds Arcane Blast in the low band: starting none below 20% was 905.3 / 889.0 at full buffs but
+      // 835.0 with Blessing of Wisdom only, so either is judged fine there (lowBand), and so is waiting for Fire Blast up to a second
+      NO_AB_LOW = false;
+  var SPELLS = {
+    ab:     { name: 'Arcane Blast',     ab: 'AB',   school: 'arcane', cast: 1.5, cost: 182, lo: 262, hi: 302, coef: 0.43 },
+    am:     { name: 'Arcane Missiles',  ab: 'AM',   school: 'arcane', channel: 5, cost: 655, lo: 240, hi: 240, coef: 0.2 },
+    aw:     { name: 'Arcane Wrath',     ab: 'AW',   school: 'arcane', cast: 3, cost: 395, cd: 6, lo: 516, hi: 624, coef: 1 },
+    fb:     { name: 'Fire Blast',       ab: 'FB',   school: 'fire',   cast: 0, cost: 340, cd: 6, lo: 452, hi: 532, coef: 0.43 },
+    pyro:   { name: 'Pyroblast',        ab: 'Pyro', school: 'fire',   cast: 6, cost: 440, lo: 604, hi: 745, coef: 1, dot: 212 },
+    scorch: { name: 'Scorch',           ab: 'Sc',   school: 'fire',   cast: 1.5, cost: 150, lo: 190, hi: 223, coef: 0.43 },
+    evo:    { name: 'Evocation',        ab: 'Evo',  school: 'util',   channel: 8, cost: 0, cd: 480 },
+    ap:     { name: 'Arcane Power',     ab: 'AP',   school: 'util',   off: true, cd: 180 },
+    pom:    { name: 'Presence of Mind', ab: 'PoM',  school: 'util',   off: true, cd: 180 },
+    gem:    { name: 'Mana gem',         ab: 'Gem',  school: 'util',   off: true, item: true, cd: 120, mana: 1100 },
+    // Robe of the Archmage's use, Forever's tooltip: 375 to 625 mana, 5 minute cooldown (the middle of it here)
+    robe:   { name: 'Robe of the Archmage', ab: 'Robe', school: 'util', off: true, item: true, cd: 300, mana: 500 },
+    pot:    { name: 'Mana potion',      ab: 'Pot',  school: 'util',   off: true, item: true, cd: 120, mana: 1800 },
+    race:   { name: 'Racial',           ab: 'Race', school: 'util' }
+  };
+  var ORDER = ['ab', 'am', 'aw', 'fb', 'pyro', 'scorch', 'ap', 'pom', 'evo', 'gem', 'robe', 'pot', 'race'];
+  // What a race brings a mage, from the sim's racials.go and Forever's tooltips (13 Dec 2026). haste is cast speed, which
+  // shortens casts, Arcane Missiles and the global cooldown. Read Leyline is a half second cast on the global cooldown;
+  // Eureka! and Berserking are off it. Eureka! leaves Arcane Missiles and the burns as they are (the sim: direct damage only).
+  var RACES = {
+    skyborne:   { name: 'High Order Skyborne', haste: 1.02, racial: { name: 'Read Leyline', ab: 'Ley', icon: 'ley', kind: 'regen', cast: 0.5, cd: 120, dur: 15 } },
+    windshaper: { name: 'Windshaper Skyborne', haste: 1.02 },
+    gnome:      { name: 'Gnome', mana: 1.05, racial: { name: 'Eureka!', ab: 'Eur', icon: 'eureka', kind: 'eureka', off: true, cd: 120, dur: 8 } },
+    human:      { name: 'Human', crit: 0.01, spirit: 1.1 },
+    troll:      { name: 'Troll', racial: { name: 'Berserking', ab: 'Bsk', icon: 'berserk', kind: 'haste', off: true, cd: 180, dur: 15 } },
+    undead:     { name: 'Undead', grave: true },
+    none:       { name: 'Other' }
+  };
+  // Raid: flask, elixirs, Curse of the Elements, Judgement of Wisdom and the rest. Dungeon: your own buffs only.
+  // ley is the share of the mana income that a regeneration bonus multiplies (Spirit, MP5, totems and blessings; Judgement
+  // of Wisdom and procs are the rest) and spirit the share that comes from Spirit, both read off the sim's mana by source.
+  var MODES = {
+    raid:    { sp: 760, int: 400, maxMana: 7300, crit: 0.21, mult: 1.1 * 1.03, regen: 93, ley: 0.67, spirit: 0.46, health: 5200 },
+    dungeon: { sp: 480, int: 330, maxMana: 6100, crit: 0.17, mult: 1.03, regen: 30, ley: 0.8, spirit: 0.8, health: 3900 }
+  };
+  // What the raid gives you for mana, as mana a second in this model. Fitted on 16 Dec 2026 to the sim (client 1.0.67, a raid-geared mage,
+  // the list) at 3, 5 and 8 minutes: every buff (Judgement and Blessing of Wisdom, Mana Spring, Mana Tide, Dark Inspiration,
+  // Prayer of Spirit) 905 / 888 / 825; Judgement and Blessing of Wisdom and Mana Spring 894 / 828 / 740; Blessing of Wisdom
+  // alone, as in a 10-man on 14 Dec, 829 / 675 / 576. Here, with the robe's use as the sim has it, the list scores within
+  // about 2.5% of each (910 / 893 / 838, 912 / 833 / 749, 850 / 685 / 581).
+  // The damage hotfix of 22 Dec 2026 (client 1.0.125) raised the spells in SPELLS and nothing here. On a raid-geared mage the list then sims
+  // 966 / 951 / 886, 956 / 889 / 794 and 892 / 726 / 618, and scores 968 / 953 / 884, 964 / 883 / 789 and 907 / 726 / 611 here.
+  var GROUP = {
+    full:   { name: 'Every mana buff', regen: 93 },
+    some:   { name: 'Wisdom and Mana Spring', regen: 74 },
+    little: { name: 'Blessing of Wisdom only', regen: 46 }
+  };
+  // The plans, by the code kept in the settings and the log: [Arcane Blast stacks before Arcane Wrath, stacks Scorch takes over
+  // at]. 4 is the sim's own list (client 1.0.45), 2 the one that sims better where mana is short (13 Dec 2026). 34 and 33 are Arcane Wrath
+  // after 3 stacks, with Scorch from 4 or from 3. Simmed on 13 Dec, 3 / 5 / 8
+  // minutes: 34 898 / 883 / 821 against the list's 897 / 879 / 815; 33 894 / 880 / 851.
+  var PLANS = { 4: [4, 4], 34: [3, 4], 33: [3, 3], 2: [2, 4], 3: [2, 3] };
+  // For pricing a press, for fights of up to 2, 3, 5 and 8 minutes: the list's damage a second, and what a point of mana is worth in
+  // damage. Both from this model: 60 fights of the list, and 750 played on from three points of the fight with and without 800 mana.
+  var MANA_WORTH = {
+    full: { dps: [990, 960, 947, 883], mana: [2.4, 0.4, 3, 4] }, some: { dps: [964, 967, 880, 787], mana: [0.6, 0.4, 4.5, 5] },
+    little: { dps: [959, 891, 715, 603], mana: [0.4, 4.3, 6.5, 7] }, dungeon: { dps: [636, 542, 421, 342], mana: [3.5, 4, 6, 6] }
+  };
+  function planOf(p) { return PLANS[p] || PLANS[4]; }
+  function rules(build, race) {
+    var cap = planOf(build)[1], b = planOf(build)[0], R = (RACES[race] || RACES.skyborne).racial, out = [
+      ['pyro', 'Pyroblast at 3 stacks of Heating Up'],
+      ['fb', 'Fire Blast the moment it is ready, and wait for it if it is back within 0.2 seconds'],
+      ['am', 'Arcane Missiles when Missile Barrage is up'],
+      ['evo', 'Evocation at ' + Math.round(EVO_AT * 100) + '% mana or less' + (R && R.kind === 'regen' ? ', with ' + R.name + ' just before it when that is ready' : '')],
+      ['pomaw', 'Presence of Mind, then Arcane Wrath (once)'],
+      ['build', 'Arcane Blast to ' + b + ' stacks, and again as the old ones run out'],
+      ['aw', 'Arcane Wrath']
+    ];
+    if (b < cap) out.push(['finish', cap < 4 ? 'Arcane Blast on to 3 stacks, and never the fourth' : 'Arcane Blast on to 4 stacks']);
+    else if (cap < 4) out.push(['finish', 'Never the fourth Arcane Blast']);
+    out.push(['spare', 'Arcane Blast with spare mana near the end'], ['scorch', 'Scorch as the filler']);
+    return out;
+  }
+
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function create(opts) {
+    var M = MODES[opts.mode] || MODES.raid, race = RACES[opts.race] ? opts.race : 'skyborne', R = RACES[race], P = {};
+    for (var k in M) P[k] = M[k];
+    var group = GROUP[opts.group] ? opts.group : 'full';
+    if ((opts.mode || 'raid') === 'raid') P.regen = GROUP[group].regen;
+    if (R.mana) P.maxMana = Math.round(P.maxMana * R.mana);
+    if (R.crit) P.crit += R.crit;
+    if (R.spirit) { P.regen *= 1 + (R.spirit - 1) * P.spirit; P.evo = R.spirit; }
+    return {
+      P: P, mode: opts.mode || 'raid', group: group, dur: opts.dur || 180, plan: PLANS[opts.build] ? opts.build : 4, build: planOf(opts.build)[0], cap: planOf(opts.build)[1], r: rng(opts.seed == null ? 1 : opts.seed),
+      race: race, attuned: !!opts.attuned, raceEnd: -99, graveAt: -99, barAt: -99, heatAt: -99, decideAt: null, barMissed: false, guard: !!opts.guard, grade: !!opts.grade, lock: !!opts.lock, seq: !!opts.seq, seqStep: 0, queueWin: opts.queue || QUEUE,
+      t: -PREPULL, t0: 0, pulled: false, over: false,
+      mana: P.maxMana, cast: null, queue: null, gcdEnd: -99, cd: {},
+      chN: 0, chEnd: -99, heatN: 0, heatEnd: -99, barEnd: -99, ccEnd: -99, apEnd: -99, pom: false,
+      dmg: {}, casts: {}, total: 0, log: [], events: [],
+      st: { idle: 0, fbIdle: 0, heatIdle: 0, holds: [], clips: 0, barProcs: 0, barLost: 0, barLostFair: 0, pyroEarly: 0, abFull: 0, windows: [], manaMin: 1,
+            noMana: 0, spilt: 0, held: 0, guarded: 0, fbAt: [], apAt: [], pomAt: [], evoAt: [], gemAt: [], robeAt: [], potAt: [], raceAt: [] }
+    };
+  }
+
+  function charges(s) { return s.t < s.chEnd ? s.chN : 0; }
+  function heat(s) { return s.t < s.heatEnd ? s.heatN : 0; }
+  function barrage(s) { return s.t < s.barEnd; }
+  function clear(s) { return s.t < s.ccEnd; }
+  function power(s) { return s.t < s.apEnd; }
+  function ready(s, id) { return s.t >= (s.cd[id] == null ? -99 : s.cd[id]); }
+  function readyAt(s, id) { return s.cd[id] == null ? -99 : s.cd[id]; }
+  function left(s) { return s.t0 + s.dur - s.t; }
+  function fightTime(s) { return Math.max(0, s.t - s.t0); }
+  // what you could have seen when you chose: now, or when you pressed for a cast that was queued
+  function decided(s) { return s.decideAt == null ? s.t : s.decideAt; }
+  function seesBarrage(s) { return barrage(s) && decided(s) - s.barAt >= REACT - 1e-9; }
+  function seesHeat(s) { return heat(s) >= 3 && decided(s) - s.heatAt >= REACT - 1e-9; }
+  // True while the list would build Arcane Blast before it casts Arcane Wrath.
+  function wrathEarly(s) {
+    if (!s.pulled || s.pom || ready(s, 'pom') || s.mana < costOf(s, 'ab')) return false;
+    var n = charges(s);
+    return n < s.build || (n > 0 && s.chEnd - s.t < castTime(s, 'ab'));
+  }
+  // The word on the Arcane Blast bar, as an addon might draw it in a fight: PYROBLAST at 3 Heating Up, ARCANE
+  // MISSILES with Missile Barrage (both drawn by the game the moment the buff is up), ARCANE WRATH once the stacks are built
+  // (or Presence of Mind is ready) and it is ready, ARCANE BLAST while building or as the stacks run out, else SCORCH.
+  function barWord(s, blast) {
+    if (!s.pulled && s.t < 0) return null;
+    if (heat(s) >= 3) return 'pyro';
+    if (barrage(s)) return 'am';
+    var n = charges(s), ending = n > 0 && s.chEnd - s.t <= castTime(s, 'ab'), b = blast === false ? null : 'blast';
+    if (wrathEarly(s)) return b;
+    if (readyAt(s, 'aw') - s.t <= 0.2) return 'wrath';
+    if (n < s.cap || ending) return b;
+    return 'scorch';
+  }
+  function racial(s) { return RACES[s.race].racial || null; }
+  function raceUp(s, kind) { var r = racial(s); return !!r && r.kind === kind && s.t < s.raceEnd; }
+  function leyBonus(s) { return s.attuned ? 1 : 0.5; }
+  function speed(s) { return (RACES[s.race].haste || 1) * (raceUp(s, 'haste') ? 1.1 : 1); }
+  function ms(x) { return Math.round(x * 1000) / 1000; }
+  function gcdOf(s) { return Math.max(1, ms(GCD / speed(s))); }
+
+  function costOf(s, id) {
+    var sp = SPELLS[id], c = sp.cost || 0;
+    if (!c) return 0;
+    if (id === 'am' && barrage(s)) return 0;
+    if (clear(s)) return 0;
+    if (id === 'ab') c *= 1 + charges(s);
+    if (power(s)) c *= 1.3;
+    if (raceUp(s, 'eureka')) c *= 0.9;
+    return Math.round(c);
+  }
+  function castTime(s, id) {
+    var sp = SPELLS[id];
+    if (id === 'race') { var R = racial(s); return R && R.cast ? ms(R.cast / speed(s)) : 0; }
+    if (id === 'am') return ms(sp.channel * (barrage(s) ? 0.5 : 1) / speed(s));
+    if (sp.channel) return sp.channel;
+    if (!sp.cast) return 0;
+    if (s.pom) return 0;
+    return ms((id === 'pyro' ? sp.cast * (1 - 0.25 * heat(s)) : sp.cast) / speed(s));
+  }
+
+  // What the list casts now, for someone free to cast.
+  // strict: what the list wants with Arcane Wrath counted only once it is ready, for judging a press inside the queue window
+  function advise(s, strict) {
+    // cooldowns as they stood when you pressed: one that came back while a queued press waited was not yours to see
+    function rdy(id) { return readyAt(s, id) <= decided(s) + 1e-9; }
+    function can(id) { return rdy(id) && s.mana >= costOf(s, id); }
+    // Arcane Wrath back inside the spell queue window counts as ready, as the sim queues a spell whose cooldown ends inside it
+    // (CanQueue): at the cap it queues Arcane Wrath rather than start a Scorch 
+    var awIn = readyAt(s, 'aw') - decided(s), awSoon = awIn <= (strict ? 1e-9 : s.queueWin + 1e-9) && s.mana >= costOf(s, 'aw');
+    var awWhy = awIn > 1e-9 ? 'Arcane Wrath is back in ' + awIn.toFixed(2) + ' seconds, inside the spell queue' : 'Arcane Wrath is ready';
+    var R = racial(s), ley = !!R && R.kind === 'regen' && ready(s, 'race') && !raceUp(s, 'regen');
+    if (!s.pulled) {
+      var awc = castTime(s, 'aw');
+      if (ley && PRE_LEY && -s.t <= awc + gcdOf(s) + 0.06 && -s.t >= awc + 0.3) return { id: 'race', rule: '', why: R.name + ' before the pull, so that it is back two minutes in' };
+      return -s.t <= awc + 0.06 ? { id: 'aw', rule: '', why: 'hard-cast Arcane Wrath so that it lands on the pull' }
+                                : { id: 'wait', rule: '', why: 'wait: start Arcane Wrath 3 seconds before the pull' };
+    }
+    var pct = s.mana / s.P.maxMana;
+    var n = charges(s), ending = n > 0 && s.chEnd - s.t < castTime(s, 'ab');      // the next cast would land on fresh stacks
+    if (seesHeat(s) && can('pyro')) return { id: 'pyro', rule: 'pyro', why: 'Heating Up is at 3' };
+    if (can('fb')) return { id: 'fb', rule: 'fb', why: 'Fire Blast is ready' };
+    var fbIn = readyAt(s, 'fb') - decided(s);
+    if (fbIn <= FB_WAIT + 1e-9 && s.mana >= costOf(s, 'fb')) return { id: 'fb', rule: 'fb', wait: true, why: 'Fire Blast is back in ' + fbIn.toFixed(2) + ' seconds, so wait for it' };
+    // Read Leyline and Evocation are one sequence: once it is read, Evocation, though its half second may have lifted mana past the line
+    if (raceUp(s, 'regen') && rdy('evo') && pct <= 0.3) return { id: 'evo', rule: 'evo', why: R.name + ' is up: Evocation now' };
+    var atPct = Math.round(EVO_AT * 100) + '%';
+    if (BAR_FIRST && seesBarrage(s) && can('am')) return { id: 'am', rule: 'am', why: pct <= EVO_AT && rdy('evo') ? 'Missile Barrage is up: spend it, then Evocation' : 'Missile Barrage is up' };
+    if (pct <= EVO_AT && rdy('evo')) return ley ? { id: 'race', rule: 'evo', why: 'mana is at ' + atPct + ' or less: ' + R.name + ' first, then Evocation' }
+                                                  : { id: 'evo', rule: 'evo', why: 'mana is at ' + atPct + ' or less' };
+    if (seesBarrage(s) && can('am')) return { id: 'am', rule: 'am', why: 'Missile Barrage is up' };
+    var low = NO_AB_LOW && pct <= MANA_WARN && rdy('evo');
+    if (awSoon && (s.pom || rdy('pom'))) return { id: 'aw', rule: 'pomaw', pom: !s.pom, why: awWhy + ', and so is Presence of Mind' };
+    if (!low && (n < s.build || ending) && can('ab')) return { id: 'ab', rule: 'build', why: ending ? 'the stacks are about to run out, so start the next ones' : 'build Arcane Blast to ' + s.build + ' stacks' };
+    if (awSoon) return { id: 'aw', rule: 'aw', why: awWhy };
+    if (!low && n < s.cap && can('ab')) return { id: 'ab', rule: 'finish', why: 'Arcane Wrath is not ready, so on to ' + s.cap + ' stacks' };
+    if (!low && pct * 100 >= 20 + 1.3 * left(s) && can('ab')) return { id: 'ab', rule: 'spare', why: 'spare mana near the end' };
+    if (can('scorch')) return { id: 'scorch', rule: 'scorch', why: 'nothing else is ready, so the filler' };
+    if (ready(s, 'evo')) return ley ? { id: 'race', rule: 'evo', why: 'no mana for anything: ' + R.name + ' first, then Evocation' } : { id: 'evo', rule: 'evo', why: 'no mana for anything' };
+    return { id: 'wait', rule: '', why: 'no mana: use the gem or the potion' };
+  }
+
+  function note(s, kind, id) { s.events.push({ kind: kind, id: id, t: s.t }); }
+
+  function hit(s, id, amount, school) {
+    var P = s.P, crit = s.r() < P.crit + (school === 'arcane' ? 0.06 : (id === 'fb' || id === 'scorch' ? 0.04 : 0));
+    var d = amount * P.mult * (power(s) ? 1.3 : 1);
+    if (school !== 'dot' && id !== 'am' && raceUp(s, 'eureka')) d *= 1.1;
+    if (s.ev) {      // a fight played on to price a press: the crit's average in place of its luck, its procs still rolled
+      var pc = Math.min(1, P.crit + (school === 'arcane' ? 0.06 : (id === 'fb' || id === 'scorch' ? 0.04 : 0)));
+      d *= school === 'arcane' ? 1 + pc : 1 + pc * (school === 'fire' ? 1.1 : 0.5);
+    } else if (crit) {
+      d *= school === 'arcane' ? 2 : 1.5;
+      if (school === 'fire') { var ign = d * 0.4; s.dmg.ignite = (s.dmg.ignite || 0) + ign; s.total += ign; }
+    }
+    s.dmg[id] = (s.dmg[id] || 0) + d; s.total += d;
+    // Touch of the Grave: 30% of hits, once in 15 seconds, 4% of your health, with nothing added to it
+    if (RACES[s.race].grave && school !== 'dot' && s.t >= s.graveAt && s.r() < 0.3) {
+      s.graveAt = s.t + 15; var g = 0.04 * P.health; s.dmg.grave = (s.dmg.grave || 0) + g; s.total += g;
+    }
+    if (!s.pulled) { s.pulled = true; if (s.t < 0) s.t0 = s.t; }
+    return crit;
+  }
+  function spellPower(s, id) { return s.P.sp + charges(s) * 0.12 * s.P.int + (id === 'aw' ? 0.05 * s.P.maxMana : 0); }
+  function gainHeat(s, n) {
+    var was = heat(s);
+    s.heatN = Math.min(3, was + n); s.heatEnd = s.t + 20;
+    // heatFrom: when a Pyroblast could first have begun, the third stack seen (reaction time) and the global cooldown of the
+    // Fire Blast that brought it over. Only the time after that counts against you (16 Dec: the global cooldown was counted).
+    if (was < 3 && s.heatN >= 3) { s.heatAt = s.t; s.heatFrom = Math.max(s.t + REACT, s.gcdEnd); note(s, 'heat3'); }
+  }
+  function procs(s, id) {
+    var chance = id === 'ab' ? 0.4 : id === 'aw' ? 0.2 : 0;
+    if (chance && s.r() < chance) {
+      s.st.barProcs++;
+      // lost: fair to hold against you only if you began something else while the first one was there to be seen
+      if (barrage(s)) { s.st.barLost++; if (s.barMissed) s.st.barLostFair++; s.events.push({ kind: 'barlost', fair: s.barMissed, t: s.t }); }
+      else { s.barAt = s.t; s.barMissed = false; note(s, 'barrage'); }
+      s.barEnd = s.t + 15;
+    }
+    if (s.r() < 0.1) s.ccEnd = s.t + 15;
+  }
+
+  function land(s, id, instant) {
+    var sp = SPELLS[id];
+    s.rk = id;
+    if (id === 'race') { s.raceEnd = s.t + racial(s).dur; note(s, 'racial'); return; }
+    if (id === 'ab') {
+      if (charges(s) === 0) { s.chN = 0; s.chEnd = s.t + 18; s.st.windows.push(0); }
+      s.chN = Math.min(4, s.chN + 1);
+      s.st.windows[s.st.windows.length - 1] = s.chN;
+      if (s.chN === s.cap) note(s, 'full');
+    }
+    var crit = hit(s, id, sp.lo + s.r() * (sp.hi - sp.lo) + sp.coef * spellPower(s, id), sp.school);
+    if (id === 'pyro') {
+      hit(s, id, sp.dot + 0.7 * spellPower(s, id), 'dot');
+      if (!instant) { s.heatN = 0; s.heatEnd = -99; }
+    }
+    if (id === 'fb') gainHeat(s, crit ? 2 : 1);
+    if (id === 'scorch' && crit) gainHeat(s, 1);
+    if (id === 'aw') s.cd.aw = s.t + sp.cd;
+    procs(s, id);
+  }
+
+  function stopChannel(s) {
+    if (s.cast && s.cast.channel) { if (s.cast.left > 0) { s.st.clips++; note(s, 'clip', s.cast.id); } s.cast = null; }
+  }
+
+  // Evocation, or Read Leyline before it, a little above the list's line is no slip: a few points either way change little
+  // (15% was half a point under 10% over 3 minutes, 5% a point and a half over). Not over Pyroblast or Fire Blast, which come first.
+  var EVO_NEAR = 0.15;
+  function nearEvo(s, id, want) {
+    var R = racial(s);
+    if (!(id === 'evo' || (id === 'race' && R && R.kind === 'regen')) || want.rule === 'pyro' || want.rule === 'fb' || !ready(s, 'evo')) return false;
+    return s.mana / s.P.maxMana <= EVO_NEAR;
+  }
+
+  // Fire Blast with Heating Up at 3 is no slip, though Pyroblast comes first on the list: in the sim (16 Dec, client 1.0.71, a raid-geared mage,
+  // 20,000 fights) Fire Blast first whenever both are ready scores the same as the list (905.1 against 905.1 over 3 minutes,
+  // 887.2 against 888.3 over 5), so a Fire Blast queued behind a Scorch that then crits for the third stack costs nothing.
+  function fbOverPyro(s, id, want) { return id === 'fb' && want.rule === 'pyro'; }
+
+  // An Arcane Blast with Arcane Wrath ready is no slip once the stacks are at least what the plan builds to and short of where
+  // Scorch takes over: Arcane Wrath anywhere from there to the cap sims within about half a point (13 Dec: after 2, 3 or 4 stacks
+  // 895, 898, 897 over 3 minutes, 884, 883, 879 over 5). Arcane Wrath before the
+  // plan's stacks is still a slip, and so is an Arcane Blast at the cap.
+  // Arcane Wrath not yet ready but back inside the queue window: Arcane Wrath (queued) or what the list wants without it are both
+  // fine, the edge being fractions of a second.
+  function wrathSoon(s, id, want) {
+    if ((want.rule !== 'aw' && want.rule !== 'pomaw') || readyAt(s, 'aw') <= decided(s) + 1e-9) return false;
+    return advise(s, true).id === id;
+  }
+
+  // The low band (near Evocation, spending procs and Fire Blast and starting no new Arcane Blast, whose window
+  // would run into the channel): with Evocation ready and mana at MANA_WARN or under, an Arcane Blast and a Scorch or
+  // Arcane Wrath in its place are both fine. The sim had no Arcane Blast there level or ahead.
+  function lowBand(s, id, want) {
+    if (s.mana / s.P.maxMana > MANA_WARN || !ready(s, 'evo')) return false;
+    var cheap = { scorch: 1, aw: 1 };
+    return (want.id === 'ab' && cheap[id] === 1) || (id === 'ab' && cheap[want.id] === 1);
+  }
+
+  function wrathWindow(s, id, want) {
+    if (id !== 'ab' || (want.rule !== 'aw' && want.rule !== 'pomaw')) return false;
+    var n = charges(s);
+    return n >= s.build && n < s.cap;
+  }
+
+  // Begin a spell now. The caller has checked that nothing blocks it.
+  function begin(s, id) {
+    var sp = SPELLS[id];
+    if (!ready(s, id)) return { ok: false, why: 'not ready' };
+    var cost = costOf(s, id);
+    if (s.mana < cost) {
+      // refused as the game refuses it, at the start of the cast, a queued press too; the page shows it as the game does
+      s.st.noMana++; s.events.push({ kind: 'nomana', id: id, t: s.t });
+      return { ok: false, why: 'not enough mana' };
+    }
+    var want = advise(s), good = want.id === id || (!s.pulled && (id === 'aw' || id === 'race')) || nearEvo(s, id, want) || fbOverPyro(s, id, want) || wrathWindow(s, id, want) || wrathSoon(s, id, want) || lowBand(s, id, want);
+    var withBarrage = id === 'am' && barrage(s), ct = castTime(s, id), usedPom = id !== 'race' && s.pom && !sp.channel && sp.cast > 0;
+    var cut = s.cast && s.cast.channel && s.cast.left > 0, judged = s.grade && s.pulled && (!good || cut) ? grade(s, id, want) : null;
+    s.log.push({ t: s.t - s.t0, id: id, want: want.id, rule: want.rule, why: want.why, ok: judged ? judged.g === 0 : good, pulled: s.pulled, n: charges(s), h: heat(s), bar: seesBarrage(s),
+                 cut: cut ? s.cast.id : null, cost: judged ? judged.cost : 0, exact: good, g: judged ? judged.g : good ? 0 : 2 });
+    if (id !== 'am' && seesBarrage(s)) s.barMissed = true;
+    if (s.pulled) {
+      if (id === 'pyro' && heat(s) < 3 && !usedPom) s.st.pyroEarly++;
+      if (id === 'ab' && charges(s) >= s.cap && want.id !== 'ab') s.st.abFull++;
+    }
+    if (s.pulled) {
+      // the wait is from when you were free until Fire Blast came back: a slow press after that is Fire Blast sitting ready, apart
+      var since = s.freeSince == null ? s.t : s.freeSince, back = s.cd.fb == null ? -99 : s.cd.fb, held = Math.min(s.t, back) - since;
+      if (id === 'fb' && held > 0.02) {
+        var lim = charges(s) >= s.cap || (s.mana / s.P.maxMana <= MANA_WARN && ready(s, 'evo')) ? HOLD_SCORCH : HOLD_AB;
+        s.st.holds.push({ h: held, lim: lim, t: s.t - s.t0 });
+        if (held > lim) s.events.push({ kind: 'holdlong', id: 'fb', t: s.t, h: held, lim: lim });
+      }
+    }
+    s.freeSince = null;
+    stopChannel(s);
+    var cc = s.ccEnd;
+    if (cost === 0 && sp.cost && !withBarrage && clear(s)) s.ccEnd = -99;
+    if (sp.channel || ct === 0) s.mana -= cost;     // a hard cast pays as it lands (below), as the sim and the game do
+    s.casts[id] = (s.casts[id] || 0) + 1;
+    s.gcdEnd = s.t + gcdOf(s);
+    if (id === 'race') { s.cd.race = s.t + racial(s).cd; s.st.raceAt.push(s.t - s.t0); }
+    if (sp.channel) {
+      var gap = id === 'am' ? ct / 5 : 1, n = id === 'am' ? 5 : 8;
+      if (withBarrage) s.barEnd = -99;
+      if (id === 'evo') {
+        s.cd.evo = s.t + sp.cd; s.st.evoAt.push(s.t - s.t0);
+        var R = racial(s); if (R && R.kind === 'regen' && ready(s, 'race') && !raceUp(s, 'regen')) s.st.evoBare = (s.st.evoBare || 0) + 1;
+      }
+      s.cast = { id: id, channel: true, start: s.t, end: s.t + gap * n, gap: gap, next: s.t + gap, left: n };
+      if (id === 'am') procs(s, 'am');
+    } else if (ct === 0) {
+      if (usedPom) { s.pom = false; s.cd.pom = s.t + SPELLS.pom.cd; }
+      if (id === 'fb') { s.cd.fb = s.t + sp.cd; s.st.fbAt.push(s.t - s.t0); }
+      land(s, id, usedPom);
+    } else {
+      s.cast = { id: id, start: s.t, end: s.t + ct, free: cost === 0, cc: cc, log: s.log[s.log.length - 1] };
+    }
+    // a /castsequence of Read Leyline then Evocation moves on with each of them cast, and back to the start after the last
+    if (s.seq) { if (id === 'race') s.seqStep = 1; else if (id === 'evo') s.seqStep = 0; }
+    return { ok: true, good: good, want: want };
+  }
+
+  function useOff(s, id) {
+    var sp = SPELLS[id];
+    if (!ready(s, id) || (id === 'pom' && s.pom)) return { ok: false, why: 'not ready' };
+    if (id === 'race') { var R = racial(s); s.raceEnd = s.t + R.dur; s.cd.race = s.t + R.cd; s.st.raceAt.push(s.t - s.t0); note(s, 'racial'); return { ok: true, off: true }; }
+    if (id === 'ap') { s.apEnd = s.t + 15; s.cd.ap = s.t + sp.cd; s.st.apAt.push(s.t - s.t0); }
+    if (id === 'pom') { s.pom = true; s.st.pomAt.push(s.t - s.t0); }
+    if (sp.mana) {
+      var room = s.P.maxMana - s.mana;
+      if (room < sp.mana) s.st.spilt += sp.mana - room;
+      s.mana = Math.min(s.P.maxMana, s.mana + sp.mana);
+      s.cd[id] = s.t + sp.cd; s.st[id + 'At'].push(s.t - s.t0);
+    }
+    return { ok: true, off: true };
+  }
+
+  // Esc: a cast in progress stops, as in the game. Nothing is paid, the global cooldown it began ends with it, and anything queued
+  // behind it goes too. A channel stops where it is, with its global cooldown and its price kept. The time already spent is the cost.
+  function cancel(s) {
+    var c = s.cast;
+    if (s.over || !c) return { ok: false };
+    s.queue = null; s.offQ = null;
+    s.st.cancels = (s.st.cancels || 0) + 1;
+    if (c.channel) {
+      var j = s.grade && s.pulled && c.left > 0 ? price(s, null) : { cost: 0, g: 0 };
+      s.st.cancelCost = (s.st.cancelCost || 0) + j.cost;
+      s.cast = null; s.freeSince = null;
+      return { ok: true, id: c.id, channel: true, cost: j.cost, g: j.g };
+    }
+    s.st.cancelTime = (s.st.cancelTime || 0) + Math.max(0, s.t - Math.max(c.start, s.t0));
+    s.casts[c.id]--; s.ccEnd = c.cc; s.gcdEnd = Math.min(s.gcdEnd, s.t); s.cast = null; s.freeSince = null;
+    if (c.log) c.log.off = true;       // taken back, so it counts neither for nor against you
+    return { ok: true, id: c.id, spent: s.t - c.start };
+  }
+
+  // ---- what a press costs. From where the fight stands, the press and then the list are played on many times against the list
+  // alone, each pair on the same luck, and the difference in damage is the price. Damage counts in full for half the stretch and
+  // fades out over the rest, so that a big hit landing just inside or outside the end does not decide it. Only what is known at the
+  // press goes in: how the dice fell afterwards never does.
+  var LOOK = 30, RUNS = 50, RUNS_MAX = 250,
+      // Seconds of the list's own damage. FINE: 0.2, about a thousandth of a 3 minute fight and under what the sim can tell apart in a
+      // single press. MISTAKE: 0.75, half a global cooldown thrown away. The first leans on the sim, the second is a judgement.
+      FINE = 0.2, MISTAKE = 0.75;
+  function worthOf(s, what) { return MANA_WORTH[s.mode === 'dungeon' ? 'dungeon' : s.group][what][s.dur <= 120 ? 0 : s.dur <= 180 ? 1 : s.dur <= 300 ? 2 : 3]; }
+  function pace(s) { return worthOf(s, 'dps'); }
+  function copy(s, seed) {
+    var c = {}, k, dice = {};
+    for (k in s) c[k] = s[k];
+    c.cd = {}; for (k in s.cd) c.cd[k] = s.cd[k];
+    if (s.cast) { c.cast = {}; for (k in s.cast) c.cast[k] = s.cast[k]; c.cast.log = null; }
+    // each spell has dice of its own, so the third Arcane Blast rolls the same in both fights of a pair
+    c.r = function () { var id = c.rk || ''; if (!dice[id]) dice[id] = rng(seed + 7919 * (1 + ORDER.indexOf(id))); return dice[id](); };
+    c.ev = true; c.grade = false; c.queue = null; c.offQ = null; c.dmg = {}; c.casts = {}; c.total = 0; c.log = []; c.events = [];
+    c.st = { idle: 0, fbIdle: 0, heatIdle: 0, holds: [], windows: [0], fbAt: [], apAt: [], pomAt: [], evoAt: [], gemAt: [], robeAt: [], potAt: [], raceAt: [] };
+    return c;
+  }
+  function playOn(s, full, end) {
+    var sum = 0, was = s.total;
+    function count() { if (s.total !== was) { sum += (s.total - was) * (s.t <= full ? 1 : Math.max(0, (end - s.t) / (end - full))); was = s.total; } }
+    while (!s.over && s.t < end) {
+      if (!s.cast && s.t >= s.gcdEnd) {
+        offs(s);
+        var w = advise(s);
+        if (w.id !== 'wait') { if (w.pom) press(s, 'pom'); press(s, w.id); }
+        count();
+        if (!s.cast && s.gcdEnd <= s.t) { advance(s, s.t + 0.02); count(); continue; }
+      }
+      advance(s, Math.max(s.t + 0.001, s.cast ? (s.cast.channel ? s.cast.next : s.cast.end) : s.gcdEnd));
+      count();
+    }
+    return sum;
+  }
+  // the grade of a press the list would not have made: 0 fine, 1 slightly behind, 2 a real mistake
+  function grade(s, id, want) {
+    // Evocation (and the Read Leyline before it) before its time costs a cooldown of 8 minutes, further off than a press is played on
+    if (want.rule !== 'evo' && (id === 'evo' || (id === 'race' && !racial(s).off))) return { cost: 0, g: s.mana <= s.P.maxMana * MANA_WARN ? 1 : 2 };
+    return price(s, id);
+  }
+  // id: the spell pressed, or null for a channel stopped with nothing cast
+  function price(s, id) {
+    var want = advise(s), ch = s.cast && s.cast.channel && s.cast.left > 0, L = left(s), end = s.t + Math.min(LOOK, L), full = L < 12 ? end : s.t + (end - s.t) / 2;
+    var n = 0, sum = 0, sq = 0, unit = pace(s), lam = worthOf(s, 'mana') * Math.min(1, L / 60), mean = 0, se = 0;
+    while (n < RUNS_MAX) {
+      for (var i = 0; i < RUNS; i++, n++) {
+        var a = copy(s, 77 + n * 104729), b = copy(s, 77 + n * 104729), d = 0;
+        if (id) begin(a, id); else a.cast = null;
+        a.decideAt = null; d -= a.total; a.total = 0; d -= playOn(a, full, end);
+        if (!ch) {
+          if (want.id !== 'wait' && !want.wait) { if (want.pom) useOff(b, 'pom'); begin(b, want.id); }
+          else if (want.wait) { b.decideAt = null; advance(b, readyAt(b, want.id) + 1e-6); begin(b, want.id); }
+        }
+        b.decideAt = null; d += b.total; b.total = 0; d += playOn(b, full, end);
+        d += (b.mana - a.mana) * lam;
+        sum += d; sq += d * d;
+      }
+      mean = sum / n; se = Math.sqrt(Math.max(0, sq / n - mean * mean) / n);
+      // enough once it is clear which side of each line it falls
+      if (n >= 100 && Math.abs(mean - FINE * unit) > 2.5 * se && Math.abs(mean - MISTAKE * unit) > 2.5 * se) break;
+    }
+    // a close one goes your way
+    return { cost: Math.max(0, mean), se: se, n: n, g: mean - se > MISTAKE * unit ? 2 : mean - se > FINE * unit ? 1 : 0, secs: Math.max(0, mean) / unit };
+  }
+
+  // A key press. Returns { ok, queued, good, want, why }.
+  function press(s, id) {
+    if (s.over || !SPELLS[id]) return { ok: false, why: 'the fight is over' };
+    // Evocation's key as /castsequence reset=combat Read Leyline, Evocation: it waits on Read Leyline while that is its step
+    if (id === 'evo' && s.seq && racial(s) && racial(s).kind === 'regen' && s.seqStep === 0) {
+      if (!ready(s, 'race')) return { ok: false, why: 'the sequence waits on ' + racial(s).name + ', which is not ready' };
+      id = 'race';
+    }
+    if (id === 'race' && !racial(s)) return { ok: false, why: 'this race has nothing to press' };
+    if (id === 'race' ? racial(s).off : SPELLS[id].off) {
+      // a spell off the global cooldown (Arcane Power, Presence of Mind, a racial) cannot go out during a cast: pressed in the
+      // last of the queue window it waits and goes as the cast lands, ahead of whatever is queued; earlier it is refused.
+      // The gem, the robe and the potion are items, used at once.
+      if (!(SPELLS[id] || {}).item && s.cast && !s.cast.channel) {
+        if (!ready(s, id) || (id === 'pom' && s.pom)) return { ok: false, why: 'not ready' };
+        if (s.cast.end - s.t > s.queueWin) return { ok: false, why: 'still casting' };
+        s.offQ = s.offQ || {}; s.offQ[id] = true;
+        return { ok: true, queued: true, off: true };
+      }
+      return useOff(s, id);
+    }
+    // Arcane Missiles again while they channel: a missiles macro has [nochanneling], so the second press of a double tap
+    // does nothing, whatever the setting for other presses during the channel
+    if (id === 'am' && s.cast && s.cast.channel && s.cast.id === 'am') { s.st.amTwice = (s.st.amTwice || 0) + 1; return { ok: false, held: true, quiet: true, why: 'already channelling' }; }
+    // the same spell pressed again while it waits in the queue keeps its place and the time of the first press
+    if (s.queue && s.queue.id === id) return { ok: true, queued: true };
+    // guard: each spell sits in a macro with [nochanneling:Arcane Missiles], so a press during the missiles does nothing at all
+    if (s.guard && s.cast && s.cast.channel && s.cast.id === 'am') { s.st.guarded++; return { ok: false, held: true, why: 'the macro holds it until Arcane Missiles ends' }; }
+    if (s.lock && id === 'aw' && wrathEarly(s)) { s.st.held++; return { ok: false, held: true, why: 'held: Arcane Blast to ' + s.build + ' stacks first' }; }
+    var hard = s.cast && !s.cast.channel ? s.cast.end : -99, own = readyAt(s, id), busy = Math.max(s.gcdEnd, hard, own);
+    if (s.cast && s.cast.channel) {
+      var at = Math.max(s.cast.end, own);
+      if (at - s.t <= s.queueWin) { s.queue = { id: id, at: at, pressAt: s.t }; return { ok: true, queued: true }; }
+    } else if (s.t < busy) {
+      if (busy - s.t <= s.queueWin) { s.queue = { id: id, at: busy, pressAt: s.t }; return { ok: true, queued: true }; }
+      return { ok: false, why: s.t < hard ? 'still casting' : s.t < s.gcdEnd ? 'global cooldown' : 'not ready yet' };
+    }
+    return begin(s, id);
+  }
+
+  function step(s, to) {
+    var from = s.t, P = s.P;
+    if (to <= from) return;
+    var lit = raceUp(s, 'regen') ? Math.max(0, Math.min(to, s.raceEnd) - from) * leyBonus(s) * P.ley : 0;
+    s.mana = Math.min(P.maxMana, s.mana + P.regen * (to - from + lit));
+    if (!s.pulled && to >= 0) { s.pulled = true; s.t0 = 0; }
+    if (s.pulled) {
+      var a = Math.max(from, s.t0);
+      if (!s.cast) { var i0 = Math.max(a, s.gcdEnd); if (to > i0) s.st.idle += to - i0; if (s.freeSince == null && to >= s.gcdEnd) s.freeSince = i0; }
+      var busyFire = s.cast && (s.cast.id === 'fb' || s.cast.id === 'pyro');
+      var f0 = Math.max(a, s.cd.fb == null ? -99 : s.cd.fb); if (to > f0) s.st.fbIdle += to - f0;
+      if (heat(s) >= 3 && !busyFire) { var h0 = Math.max(a, s.heatFrom == null ? a : s.heatFrom); if (to > h0) s.st.heatIdle += to - h0; }
+    }
+    s.t = to;
+    s.st.manaMin = Math.min(s.st.manaMin, s.mana / P.maxMana);
+  }
+
+  function advance(s, to) {
+    while (!s.over) {
+      var next = Infinity, kind = '';
+      if (s.cast) { next = s.cast.channel ? s.cast.next : s.cast.end; kind = s.cast.channel ? 'tick' : 'land'; }
+      if (s.queue && s.queue.at < next) { next = s.queue.at; kind = 'queue'; }
+      var end = s.pulled || s.t >= 0 ? s.t0 + s.dur : Infinity, stop = Math.min(to, end);
+      if (next > stop) { step(s, stop); if (s.pulled && s.t >= s.t0 + s.dur) { s.over = true; s.cast = null; } return; }
+      step(s, next);
+      if (kind === 'land') {
+        var c = s.cast; s.cast = null;
+        // the price as it lands, before its own stack: an Arcane Blast landing after the old stacks have gone pays for none
+        var due = c.free ? 0 : costOf(s, c.id);
+        if (s.mana < due) { s.st.noMana++; note(s, 'fizzle', c.id); }
+        else { s.mana -= due; land(s, c.id, false); }
+        if (s.offQ) { var oq = s.offQ; s.offQ = null; for (var k in oq) useOff(s, k); }
+      }
+      else if (kind === 'tick') {
+        var ch = s.cast;
+        s.rk = ch.id;
+        if (ch.id === 'am') hit(s, 'am', SPELLS.am.lo + SPELLS.am.coef * spellPower(s, 'am'), 'arcane');
+        else s.mana = Math.min(s.P.maxMana, s.mana + 0.075 * s.P.maxMana * (s.P.evo || 1) * (raceUp(s, 'regen') ? 1 + leyBonus(s) : 1));
+        ch.left--; ch.next += ch.gap;
+        if (ch.left <= 0) s.cast = null;
+      } else { var q = s.queue; s.queue = null; s.decideAt = q.pressAt; begin(s, q.id); s.decideAt = null; }
+    }
+  }
+
+  // what the list's player uses off the global cooldown
+  function offs(s) {
+    if (!s.pulled) return;
+    if (ready(s, 'ap') && (barrage(s) || ready(s, 'aw'))) press(s, 'ap');
+    var R = racial(s); if (R && R.off && ready(s, 'race') && (barrage(s) || ready(s, 'aw'))) press(s, 'race');
+    if (ready(s, 'robe') && s.P.maxMana - s.mana >= 625) press(s, 'robe');
+    if (ready(s, 'gem') && s.P.maxMana - s.mana >= 1200) press(s, 'gem');
+    if (ready(s, 'pot') && s.P.maxMana - s.mana >= 2250) press(s, 'pot');
+  }
+  // The list played without a slip, for the figure to beat.
+  function bot(opts) {
+    var s = create(opts);
+    while (!s.over) {
+      if (!s.cast && s.t >= s.gcdEnd) {
+        offs(s);
+        var w = advise(s);
+        if (w.id !== 'wait') { if (w.pom) press(s, 'pom'); press(s, w.id); }
+      }
+      advance(s, s.t + 0.02);
+    }
+    return s;
+  }
+  function par(opts, runs) {
+    var sum = 0, sq = 0, n = runs || 60, fbIdle = 0, heatIdle = 0, idle = 0;
+    for (var i = 0; i < n; i++) {
+      var b = bot({ mode: opts.mode, group: opts.group, dur: opts.dur, build: opts.build, race: opts.race, attuned: opts.attuned, seed: 1000 + i * 7919 }), d = b.total / opts.dur;
+      sum += d; sq += d * d; fbIdle += b.st.fbIdle; heatIdle += b.st.heatIdle; idle += b.st.idle;
+    }
+    var mean = sum / n;
+    // the list's own idle Fire Blast and Heating Up, so that yours is set against what the rotation itself cannot avoid
+    return { mean: mean, sd: Math.sqrt(Math.max(0, sq / n - mean * mean)), fbIdle: fbIdle / n, heatIdle: heatIdle / n, idle: idle / n };
+  }
+
+  return { cancel: cancel, price: price, copy: copy, playOn: playOn, FINE: FINE, MISTAKE: MISTAKE, pace: pace, lowBand: lowBand, EVO_AT: EVO_AT, MANA_WARN: MANA_WARN, HOLD_AB: HOLD_AB, HOLD_SCORCH: HOLD_SCORCH, PLANS: PLANS, planOf: planOf, SPELLS: SPELLS, ORDER: ORDER, MODES: MODES, GROUP: GROUP, RACES: RACES, rules: rules, barWord: barWord, racial: racial, raceUp: raceUp, wrathEarly: wrathEarly, seesBarrage: seesBarrage, seesHeat: seesHeat, REACT: REACT, FB_WAIT: FB_WAIT, readyAt: readyAt, speed: speed, gcdOf: gcdOf, GCD: GCD, PREPULL: PREPULL, create: create, press: press, advance: advance,
+           advise: advise, bot: bot, par: par, charges: charges, heat: heat, barrage: barrage, clear: clear, power: power, ready: ready,
+           costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+
+<script>
+(function () {
+  var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
+  var KEY = 'arcaneFireTrainer.shared.v1';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  var opt = { dur: saved.dur || 180, mode: saved.mode || 'raid', build: E.PLANS[saved.build] ? saved.build : 4, race: E.RACES[saved.race] ? saved.race : 'skyborne', attuned: !!saved.attuned, hold: saved.hold || 'dim', group: E.GROUP[saved.group] ? saved.group : 'full', open: saved.open || {}, guard: !!saved.guard, apFb: saved.apFb !== false, gemRobe: saved.gemRobe !== false, words: saved.words !== false, wordBlast: saved.wordBlast !== false, seq: !!saved.seq, queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, histN: saved.histN || 10, quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', sound: saved.sound !== false, ping: saved.ping === true, keysBar: saved.keysBar !== false };
+  // One press for three, as a macro does it: Presence of Mind and Arcane Power (both off the global cooldown), then Arcane Wrath.
+  S.burst = { name: 'Presence of Mind, Arcane Power, then Arcane Wrath', ab: 'Burst', school: 'arcane' };
+  var ROW = E.ORDER.concat(['burst']);
+  var DEFAULT_KEYS = { ab: '1', am: '2', aw: '3', fb: '4', pyro: '5', scorch: '6', ap: 'q', pom: 'e', evo: 'r', gem: 'f', robe: '', pot: 'g', burst: 'shift+r', race: 't' };
+  var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
+  // Burst takes Shift-R; any other spell bound there loses that key.
+  if (!saved.keys || saved.keys.burst == null) E.ORDER.forEach(function (id) { if (keys[id] === keys.burst) keys[id] = ''; });
+  var s = null, running = false, last = 0, hintOn = false, rebinding = false, listenFor = null, parCache = {}, shown = 0, seenEv = 0;
+  // The rows, as a cooldown manager might hold them for Arcane Fire.
+  var MAIN = ['aw', 'fb', 'pom', 'ap'], UTILITY = ['evo', 'gem', 'robe', 'race'], CONSUM = ['pot'];
+  var BUFFS = [['heat', 'HU', 'fire'], ['bar', 'MB', 'arcane'], ['ch', 'AB', 'arcane'], ['ap', 'AP', 'util'], ['cc', 'CC', 'util'], ['pom', 'PoM', 'util'], ['race', 'Race', 'util']];
+
+  function groupView() { $('groupBox').style.display = opt.mode === 'raid' ? '' : 'none'; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, group: opt.group, open: opt.open, build: opt.build, race: opt.race, attuned: opt.attuned, hold: opt.hold, guard: opt.guard, apFb: opt.apFb, gemRobe: opt.gemRobe, words: opt.words, wordBlast: opt.wordBlast, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, sound: opt.sound, ping: opt.ping, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
+  function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  function num(n) { return Math.round(n).toLocaleString('en-GB'); }
+  function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function cdText(v) { return v >= 60 ? Math.ceil(v / 60) + 'm' : v >= 10 ? String(Math.ceil(v)) : v.toFixed(1); }
+
+  // ---- sounds, made in the page
+  var actx = null;
+  function knock() {
+    if (!opt.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var t0 = actx.currentTime, g = actx.createGain(), o = actx.createOscillator();
+      o.type = 'triangle'; o.frequency.setValueAtTime(230, t0); o.frequency.exponentialRampToValueAtTime(115, t0 + 0.17);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.22);
+    } catch (e) {}
+  }
+  // Missile Barrage's ping: two quick rising notes, A6 then E7
+  function ping() {
+    if (!opt.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [[1760, 0], [2640, 0.08]].forEach(function (n) {
+        var t0 = actx.currentTime + n[1], g = actx.createGain(), o = actx.createOscillator();
+        o.type = 'sine'; o.frequency.setValueAtTime(n[0], t0);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+        o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.12);
+      });
+    } catch (e) {}
+  }
+  function tones(list, type, gain) {
+    if (!opt.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      list.forEach(function (n) {
+        var t0 = actx.currentTime + n[1], g = actx.createGain(), o = actx.createOscillator();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(n[0], t0);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain || 0.22, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[2]);
+        o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  // Heating Up at 3: a struck, falling pair, the same as the Fire trainer's. The Scorch cue: two low notes.
+  var SOUND = { heat3: function () { tones([[880, 0, 0.1], [587, 0.06, 0.3], [294, 0.06, 0.35]], 'triangle', 0.3); }, cue: function () { tones([[262, 0, 0.25], [196, 0.16, 0.4]], 'sine', 0.3); }, barrage: function () { if (opt.ping) ping(); }, nomana: knock };
+  // A press refused for mana, shown as the game shows it: red words at the top, the mana bar ringed red, and a knock
+  var errTimer = null;
+  function refused(id) {
+    var e = $('uierr'), m = $('mana');
+    e.textContent = 'Not enough mana'; e.className = 'on'; m.classList.add('refused');
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function () { e.className = ''; m.classList.remove('refused'); }, 900);
+  }
+
+  // ---- controls
+  function seg(el, items, get, set) {
+    el.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.textContent = it[1]; b.className = get() === it[0] ? 'on' : '';
+      b.onclick = function () { if (running && !it[2]) return; set(it[0]); save(); seg(el, items, get, set); if (!running) idleView(); else paint(); };
+      el.appendChild(b);
+    });
+  }
+  // kinds of slip, by the list's rule (or what happened), for Only flag
+  var KINDS = [['aw', 'Arcane Wrath ready'], ['build', 'Arcane Blast stacks'], ['fb', 'Fire Blast'], ['pyro', 'Pyroblast'], ['am', 'Missile Barrage'],
+               ['evo', 'Evocation'], ['filler', 'Scorch and spare mana'], ['clip', 'Channel cut short'], ['idle', 'Nothing cast'], ['mana', 'No mana'], ['pull', 'Before the pull']];
+  var KIND_OF = { pyro: 'pyro', fb: 'fb', am: 'am', pomaw: 'aw', aw: 'aw', build: 'build', finish: 'build', evo: 'evo', scorch: 'filler', spare: 'filler', '': 'pull', pull: 'pull' };
+  function kindName(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][1]; return k; }
+  function quietView() {
+    var el = $('optQuiet'); el.innerHTML = '';
+    $('quietBox').style.display = opt.coach ? '' : 'none';
+    KINDS.forEach(function (k) {
+      var b = document.createElement('button');
+      b.textContent = k[1]; b.className = opt.quiet[k[0]] ? 'on' : '';
+      b.title = opt.quiet[k[0]] ? 'Flagged in the line under the screen, without a pause. Click to pause for it again.' : 'Click to flag it without pausing.';
+      b.onclick = function () { if (opt.quiet[k[0]]) delete opt.quiet[k[0]]; else opt.quiet[k[0]] = true; save(); quietView(); };
+      el.appendChild(b);
+    });
+  }
+  function controls() {
+    seg($('optDur'), [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], function () { return opt.dur; }, function (v) { opt.dur = v; });
+    seg($('optMode'), [['raid', 'Raid'], ['dungeon', 'Dungeon, own buffs']], function () { return opt.mode; }, function (v) { opt.mode = v; groupView(); });
+    seg($('optGroup'), [['full', 'Every buff (20-man)'], ['some', 'Wisdom and Mana Spring'], ['little', 'Blessing of Wisdom only (10-man)']], function () { return opt.group; }, function (v) { opt.group = v; });
+    groupView();
+    [].forEach.call(document.querySelectorAll('details.more'), function (d) {
+      d.open = !!opt.open[d.dataset.sec];
+      d.addEventListener('toggle', function () { opt.open[d.dataset.sec] = d.open; save(); });
+    });
+    seg($('optBuild'), [[4, 'After 4 stacks (the sim\'s list)'], [34, 'After 3 stacks'], [33, 'After 3, and stop at 3'], [2, 'After 2 stacks'], [3, 'After 2, and stop at 3']], function () { return opt.build; }, function (v) { opt.build = v; listView(); });
+    seg($('optHold'), [['off', 'Allowed'], ['dim', 'Dimmed'], ['lock', 'Locked']], function () { return opt.hold; }, function (v) { opt.hold = v; });
+    seg($('optCoach'), [[false, 'No', 1], [true, 'Pause and explain', 1]], function () { return opt.coach; }, function (v) { opt.coach = v; quietView(); });
+    quietView();
+    seg($('optMinSave'), [[0, 'Every fight'], [60, 'Fights of 1 min and over'], [120, '2 min and over']], function () { return opt.minSave; }, function (v) { opt.minSave = v; });
+    seg($('optGuard'), [[false, 'Cut it short'], [true, 'Held ([nochanneling] macro)']], function () { return opt.guard; }, function (v) { opt.guard = v; });
+    seg($('optGemRobe'), [[true, 'Gem and Robe of the Archmage'], [false, 'Gem alone']], function () { return opt.gemRobe; }, function (v) { opt.gemRobe = v; apTitle(); });
+    seg($('optApFb'), [[true, 'Arcane Power, then Fire Blast'], [false, 'Arcane Power alone']], function () { return opt.apFb; }, function (v) { opt.apFb = v; apTitle(); });
+    seg($('optRace'), Object.keys(E.RACES).map(function (k) { return [k, E.RACES[k].name.replace(' Skyborne', '')]; }), function () { return opt.race; }, function (v) { opt.race = v; raceView(); listView(); });
+    seg($('optSeq'), [[false, 'Evocation'], [true, 'Read Leyline, then Evocation']], function () { return opt.seq; }, function (v) { opt.seq = v; });
+    seg($('optQueue'), [[0.2, '200 ms'], [0.4, '400 ms (game default)']], function () { return opt.queue; }, function (v) { opt.queue = v; });
+    seg($('optAttuned'), [[false, '+50%'], [true, 'Attuned: +100%']], function () { return opt.attuned; }, function (v) { opt.attuned = v; });
+    seg($('optHint'), [['off', 'Never', 1], ['slip', 'After a slip', 1], ['always', 'Always', 1]], function () { return opt.hint; }, function (v) { opt.hint = v; hintOn = v === 'always'; });
+    seg($('optSound'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.sound; }, function (v) { opt.sound = v; if (v) SOUND.heat3(); });
+    seg($('optWords'), [[true, 'Yes'], [false, 'SCORCH only']], function () { return opt.words; }, function (v) { opt.words = v; });
+    seg($('optWordBlast'), [[true, 'Shown'], [false, 'Left out']], function () { return opt.wordBlast; }, function (v) { opt.wordBlast = v; });
+    seg($('optPing'), [[false, 'Off', 1], [true, 'On', 1]], function () { return opt.ping; }, function (v) { opt.ping = v; if (v) ping(); });
+    seg($('optKeys'), [[true, 'Shown', 1], [false, 'Hidden', 1]], function () { return opt.keysBar; }, function (v) { opt.keysBar = v; $('keys').className = v ? '' : 'off'; });
+  }
+
+  // ---- icons: the cooldown rows, and the key row under them
+  var icons = {}, keyBtn = {}, buffEl = {};
+  // Icons from Wowhead's image server, by the game's icon names; letters where they cannot be loaded.
+  var ICON_NAMES = { ab: 'spell_arcane_blast', am: 'spell_nature_starfall', aw: 'ability_mage_netherwindpresence', fb: 'spell_fire_fireball',
+    pyro: 'spell_fire_fireball02', scorch: 'spell_fire_soulburn', ap: 'spell_nature_lightning', pom: 'spell_nature_enchantarmor',
+    evo: 'spell_nature_purge', gem: 'inv_misc_gem_ruby_01', pot: 'inv_potion_76', robe: 'inv_chest_cloth_38', heat: 'spell_fire_firebolt',
+    bar: 'ability_mage_missilebarrage', ch: 'spell_arcane_blast', cc: 'spell_shadow_manaburn', ley: 'ability_mage_incantersabsorbtion',
+    eureka: 'inv_gnometoy', berserk: 'racial_troll_berserk' };
+  function art(el, key) {
+    if (!ICON_NAMES[key]) return;
+    var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + ICON_NAMES[key] + '.jpg';
+    el.artKey = key;
+    img.onload = function () { if (el.artKey !== key) return; el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); };
+    img.src = src;
+  }
+  // The racial's button, buff and name follow the race; a race with nothing to press has none of them.
+  function raceView() {
+    var R = E.RACES[opt.race].racial, sp = S.race;
+    sp.name = R ? R.name : 'Racial'; sp.ab = R ? R.ab : 'Race'; sp.cd = R ? R.cd : 0; sp.off = !!(R && R.off);
+    [icons.race, keyBtn.race, buffEl.race].forEach(function (o) {
+      if (!o) return;
+      o.el.style.display = R ? '' : 'none'; o.el.title = sp.name;
+      o.el.querySelector('.g').textContent = sp.ab;
+      o.el.classList.remove('art'); o.el.style.backgroundImage = '';
+      if (R) art(o.el, R.icon); else o.el.artKey = '';
+    });
+    $('attunedBox').style.display = $('seqBox').style.display = R && R.kind === 'regen' ? '' : 'none';
+  }
+  function makeIcon(id, row) {
+    var d = document.createElement('div');
+    d.className = 'ic ' + S[id].school + (id === 'burst' ? ' combo' : ''); d.title = S[id].name;
+    if (id !== 'race') art(d, id === 'burst' ? 'pom' : id);
+    d.innerHTML = '<span class="g">' + S[id].ab + '</span>' + (row ? '<span class="cd"></span>' : '<span class="sw"></span>') + '<span class="t"></span><span class="k"></span><span class="n"></span>';
+    d.onmousedown = function (ev) { if (ev.button !== 0) return; ev.preventDefault(); if (rebinding) listen(id); else doPress(id); };
+    return { el: d, t: d.querySelector('.t'), k: d.querySelector('.k'), n: d.querySelector('.n'), cd: d.querySelector('.cd'), sw: d.querySelector('.sw') };
+  }
+  // Arcane Power's button says when it carries Fire Blast
+  function apTitle() {
+    var t = S.ap.name + (opt.apFb ? ', then Fire Blast in the same press' : '');
+    [icons.ap, keyBtn.ap].forEach(function (o) { if (o) o.el.title = t; });
+    var g = S.gem.name + (opt.gemRobe ? ', and the robe when it is ready' : '');
+    [icons.gem, keyBtn.gem].forEach(function (o) { if (o) o.el.title = g; });
+  }
+  function build() {
+    [['main', MAIN], ['utility', UTILITY], ['consum', CONSUM]].forEach(function (r) {
+      var box = $(r[0]); box.innerHTML = '';
+      r[1].forEach(function (id) { icons[id] = makeIcon(id, false); box.appendChild(icons[id].el); });
+    });
+    var kb = $('keys'); kb.innerHTML = ''; kb.className = opt.keysBar ? '' : 'off';
+    ROW.forEach(function (id) { keyBtn[id] = makeIcon(id, true); kb.appendChild(keyBtn[id].el); });
+    apTitle();
+    var bf = $('buffs'); bf.innerHTML = '';
+    BUFFS.forEach(function (b) {
+      var d = document.createElement('div'); d.className = 'ic buff ' + b[2];
+      d.innerHTML = '<span class="g">' + b[1] + '</span><span class="t"></span><span class="n"></span>';
+      if (b[0] !== 'race') art(d, b[0]);
+      bf.appendChild(d); buffEl[b[0]] = { el: d, t: d.querySelector('.t'), n: d.querySelector('.n') };
+    });
+    raceView(); paintKeys();
+  }
+  function keyLabel(k) { return (k || '').replace('wheelup', 'W↑').replace('wheeldown', 'W↓').replace('mouse', 'M').replace('shift+', 'S-').replace('ctrl+', 'C-').replace('alt+', 'A-').toUpperCase(); }
+  function paintKeys() { ROW.forEach(function (id) { keyBtn[id].k.textContent = keyLabel(keys[id]); keyBtn[id].el.classList.toggle('listen', listenFor === id); }); }
+  function listen(id) { listenFor = id; paintKeys(); say('Press the key, mouse button or wheel direction for ' + S[id].name + ' (Esc to leave it).', 'note'); }
+  function bind(combo) {
+    if (!listenFor) return;
+    ROW.forEach(function (id) { if (keys[id] === combo) keys[id] = ''; });
+    keys[listenFor] = combo; say(S[listenFor].name + ' is on ' + keyLabel(combo) + '.', 'note');
+    listenFor = null; save(); paintKeys();
+  }
+  $('rebind').onclick = function () {
+    if (running) return;
+    rebinding = !rebinding; listenFor = null; paintKeys();
+    if (rebinding) { $('keys').className = ''; } else { $('keys').className = opt.keysBar ? '' : 'off'; }
+    $('rebind').textContent = rebinding ? 'Done' : 'Change keys';
+    say(rebinding ? 'Click a button in the key row, then press what you use for it in game.' : '', 'note');
+  };
+
+  function combo(ev, base) { return (ev.ctrlKey ? 'ctrl+' : '') + (ev.altKey ? 'alt+' : '') + (ev.shiftKey ? 'shift+' : '') + base; }
+  function baseOf(ev) {
+    var c = ev.code || '';
+    if (/^Digit\d$/.test(c)) return c.slice(5);
+    if (/^Numpad\d$/.test(c)) return 'n' + c.slice(6);
+    if (/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+    if (/^F\d+$/.test(c)) return c.toLowerCase();
+    var map = { Space: 'space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Tab: 'tab', CapsLock: 'caps' };
+    return map[c] || '';
+  }
+  function fire(c) {
+    if (listenFor) { bind(c); return true; }
+    for (var i = 0; i < ROW.length; i++) if (keys[ROW[i]] === c) { doPress(ROW[i]); return true; }
+    return false;
+  }
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (running && !paused && s.cast) stopCast(); else if (running && !paused && s.t - castSeen < ESC_GRACE) say('Esc: that cast had just ended. Press it again to stop the fight.', 'note'); else if (running) finish(true); return; }
+    if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
+    if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
+    if (ev.repeat) { if (running) ev.preventDefault(); return; }
+    var b = baseOf(ev); if (!b) return;
+    if (fire(combo(ev, b)) || running) ev.preventDefault();
+  });
+  window.addEventListener('wheel', function (ev) {
+    if (!running && !listenFor) return;
+    if (fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown')) || running) ev.preventDefault();
+  }, { passive: false });
+  window.addEventListener('mousedown', function (ev) {
+    if (ev.button < 3) return;
+    if (fire(combo(ev, 'mouse' + (ev.button + 1))) || running) ev.preventDefault();
+  });
+  window.addEventListener('mouseup', function (ev) { if (ev.button >= 3 && running) ev.preventDefault(); });
+
+  // ---- stop on a slip: the fight pauses, says what went wrong and how to keep from it
+  var paused = null, freeAt = null, lastKeyT = 0, IDLE_SLIP = 2, IDLE_STOP = 15;
+  function nameOf(id) { return id === 'wait' ? 'a wait' : S[id].name; }
+  function leyName() { var R = E.racial(s); return R && R.kind === 'regen' ? R.name : null; }
+  var TIPS = {
+    pyro: ['Heating Up at 3 turns Pyroblast into a 1.5 second cast, and it comes before everything else on the list.',
+           'Cue: the flame over your head and the strike sound.',
+           'Habit: after each Fire Blast, look for the flame before you press anything else.'],
+    fb: ['Fire Blast is instant, hits hard and builds Heating Up, so it goes out the moment it is ready. If it is back within 0.2 seconds as a cast ends, wait for it: the sim\'s list does.',
+         'Cue: Fire Blast\'s tile in the cooldown row. The number is its own cooldown, the dark sweep the global cooldown.',
+         'Habit: as each cast ends, look at Fire Blast first.'],
+    am: ['Missile Barrage makes Arcane Missiles free and twice as quick. It lasts 15 seconds, and one that arrives before you have used the last is lost.',
+         'Cue: the arcs either side of you and the gold edge on its buff (and the ping, if you switch it on).',
+         'Habit: Arcane Blast brings it 4 times in 10, so after each Arcane Blast lands, look at your sides.'],
+    pomaw: ['With Arcane Wrath and Presence of Mind both ready: Presence of Mind, then an instant Arcane Wrath. That is one press of Burst.',
+            'Cue: Presence of Mind\'s tile lit again.',
+            'Habit: on the first free cast after Presence of Mind comes back, Burst.'],
+    aw: ['At full stacks with Arcane Wrath ready, Arcane Wrath comes before Scorch or a fifth Arcane Blast: it is your biggest arcane hit, on a 6 second cooldown.',
+         'Cue: the bar orange with SCORCH and Arcane Wrath\'s tile lit.',
+         'Habit: when the bar turns orange, Arcane Wrath if it is lit, Scorch if it is not.'],
+    finish: ['Arcane Wrath is on cooldown, so finish the stacks to 4 with Arcane Blast.',
+             'Cue: the Arcane Blast bar still purple.'],
+    spare: ['Near the end, mana left over is wasted, so Arcane Blast takes Scorch\'s place while your mana is at least 20% plus 1.3% for every second left.',
+            'Cue: the mana bar and the clock: with 30 seconds left, about 60% mana; with 15, 40%.'],
+    scorch: ['Nothing better is ready, so Scorch, the cheap filler. A fifth Arcane Blast costs five times the first and adds no stack.',
+             'Cue: the bar orange with SCORCH and nothing lit.'],
+    pull: ['Before the pull, hard-cast Arcane Wrath 3 seconds out so that it lands as the fight starts; then Fire Blast.']
+  };
+  function evoTips() {
+    var L = leyName();
+    var at = Math.round(E.EVO_AT * 100) + '%';
+    return [(L ? 'At ' + at + ' mana or less: ' + L + ' (half a second), then Evocation. ' + L + ' makes the channel give half as much again.' : 'At ' + at + ' mana or less: Evocation.')
+              + ' A Missile Barrage first if one is up.',
+            'Cue: the mana bar turns red at ' + at + ' (amber from ' + Math.round(E.MANA_WARN * 100) + '%: spend procs and Fire Blast, no need for a new Arcane Blast build).',
+            L ? 'Habit: set Evocation\'s key to the sequence, so the pair is one key pressed twice.' : 'Habit: use the gem and the potion first, then Evocation.'];
+  }
+  function buildTips(e) {
+    if (/run out/.test(e.why || '')) return ['The stacks last 18 seconds from the first and cannot be refreshed. An Arcane Blast that lands after they end starts the next ones, and costs only the first stack\'s price: its mana is taken as it lands, once the old stacks have gone.',
+                                             'Cue: the bar turns back from orange to purple one cast before they end.',
+                                             'Habit: when the bar goes purple again, Arcane Blast straight away.'];
+    return ['Build Arcane Blast to ' + s.build + ' stacks first: each stack adds damage to everything, for 18 seconds from the first.',
+            'Cue: the Arcane Blast bar is purple, and Arcane Wrath is dimmed with AB first.',
+            'Habit: purple bar, Arcane Blast; orange bar, the rest of the list.'];
+  }
+  function rulesTips(e) {
+    var r = e.rule || 'pull';
+    if (r === 'finish' && s.cap < 4) return ['Arcane Wrath is on cooldown, so one more Arcane Blast to 3 stacks, and stop there: the fourth costs 728 mana for one more stack.', 'Cue: the Arcane Blast bar with two segments lit.'];
+    return r === 'evo' ? evoTips() : r === 'build' ? buildTips(e) : (TIPS[r] || []);
+  }
+  // what was pressed, said once, ahead of the list's own advice
+  function pressedTip(e) {
+    if (e.want === 'fb' && /wait for it/.test(e.why || '')) return 'An Arcane Blast or Scorch now would push Fire Blast back by a whole cast (about 1.35 seconds), and the Heating Up and Pyroblast behind it. Keep pressing Fire Blast through the end of the cast: it is queued until it is back. With 2% haste (Skyborne), Fire Blast and four casts come to 5.88 seconds, so this happens nearly every cycle.';
+    if (e.id === 'ab' && s.cap < 4 && e.n === 3) return 'This list stops at 3 stacks: the fourth Arcane Blast costs 728 mana for one more stack, which is what runs you dry in a long fight.';
+    if (e.id === 'ab' && e.n >= 4) return 'An Arcane Blast at 4 stacks costs five times the first and adds nothing to the stacks.';
+    if (e.id === 'pyro' && e.h < 3) return 'Pyroblast under 3 stacks of Heating Up is a slow cast (6 seconds with none): wait for the flame.';
+    if (e.id === 'fb' && e.want === 'pyro') return 'Fire Blast with Heating Up at 3 is fine: its stack is lost, but the sim scores Fire Blast first the same as Pyroblast first.';
+    if ((e.id === 'evo' || e.id === 'race') && e.rule !== 'evo') return 'Evocation is for ' + Math.round(E.EVO_AT * 100) + '% mana or less (the bar turns red). Any earlier and it refills a bar that is not empty, and its 8 minute cooldown starts too soon.';
+    if (e.id === 'aw' && e.rule === 'build') return 'Arcane Wrath waits for the stacks: its tile is dimmed until they are built.';
+    if (e.id === 'scorch' && e.rule === 'build' && /run out/.test(e.why || '')) return 'Scorch here spends a whole cast on the filler and leaves you with no stacks when it lands. The Arcane Blast would have started the next 18 seconds for 182 mana, not five times that.';
+    if (e.id === 'scorch' && e.rule === 'build') return 'Scorch is the filler for the orange bar. While the bar is purple, Arcane Blast.';
+    if (e.id === 'am' && !e.bar) return 'Arcane Missiles without Missile Barrage costs 655 mana and takes 5 seconds.';
+    if (e.bar && e.want === 'am') return 'Missile Barrage was up as you cast ' + S[e.id].name + '.';
+    return null;
+  }
+  function castAdvice(e) {
+    var t = rulesTips(e).slice(), p = pressedTip(e);
+    if (p) t.unshift(p);
+    return { kind: KIND_OF[e.rule || ''] || 'pull', title: S[e.id].name + (e.pulled ? ' at ' + clock(e.t) : ' before the pull') + ': the list wanted ' + nameOf(e.want),
+             what: 'Why: ' + e.why + '.' + (e.cost ? ' This press cost about ' + cost(e.cost) + ' damage.' : ''), tips: t };
+  }
+  function pause(info) {
+    if (!opt.coach || paused || !running || s.over) return;
+    if (info.kind && opt.quiet[info.kind]) {
+      var cue = info.tips.filter(function (t) { return /^Cue:/.test(t); })[0];
+      say('✗ ' + info.title + '. ' + (cue || info.what || ''), 'bad');
+      s.st.flagged = (s.st.flagged || 0) + 1;
+      return;
+    }
+    paused = info; s.st.pauses = (s.st.pauses || 0) + 1;
+    $('coach').innerHTML = '<h3>' + info.title + '</h3>' + (info.what ? '<p>' + info.what + '</p>' : '') +
+      '<ul>' + info.tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+      '<p class="k"><button class="btn" id="coachGo">Carry on</button> ' + (info.kind ? '<button class="btn" id="coachQuiet">Carry on, and only flag ' + kindName(info.kind).toLowerCase() + ' from now on</button> ' : '') + '&nbsp;Enter or Space carries on; Esc stops.</p>';
+    $('coach').className = 'on';
+    $('coachGo').onclick = resume;
+    if (info.kind) $('coachQuiet').onclick = function () { opt.quiet[info.kind] = true; save(); quietView(); resume(); };
+  }
+  function resume() {
+    if (!paused) return;
+    paused = null; $('coach').className = ''; last = performance.now(); freeAt = null; lastKeyT = s.t; hintOn = true;
+  }
+  function unpause() { paused = null; $('coach').className = ''; }
+  function idleAdvice() {
+    var w = E.advise(s);
+    return { kind: 'idle', title: 'Nothing cast for ' + IDLE_SLIP + ' seconds', what: 'You were free to cast. The list wanted ' + nameOf(w.id) + ': ' + w.why + '.',
+             tips: ['Keep the next spell on its way: a press in the last ' + Math.round(s.queueWin * 1000) + ' ms of a cast or the global cooldown is queued, so there is no gap.',
+                    'If nothing else is ready, Scorch: an empty global cooldown is the one thing worse than a weak spell.'] };
+  }
+  function clipAdvice(id) {
+    var am = id === 'am';
+    return { kind: 'clip', title: S[id].name + ' cut short', what: 'A new spell went out while ' + S[id].name + ' was channelling, so the rest of it was lost.',
+             tips: am ? ['Let the missiles finish: 2.5 seconds with Missile Barrage, 5 without.',
+                         'Set Presses during Arcane Missiles to Held to practice with a [nochanneling:Arcane Missiles] macro.',
+                         'Habit: press nothing until the cast bar empties; the next press is taken in its last ' + Math.round(s.queueWin * 1000) + ' ms.']
+                      : ['Evocation gives mana with every second of the channel: let it run to the end, or to a full bar.'] };
+  }
+  function barAdvice() {
+    return { kind: 'am', title: 'A Missile Barrage was lost', what: 'A second one came while the first was still unused, so one of them was wasted.', tips: TIPS.am.slice() };
+  }
+  // A fight nobody is playing is stopped and not kept.
+  function abandon() {
+    running = false; unpause(); $('start').textContent = 'Start (Enter)'; paint();
+    say('Stopped: no key pressed for ' + IDLE_STOP + ' seconds, so this fight is not kept in the log.', 'note');
+  }
+
+  // ---- the fight
+  function say(text, cls) { var v = $('verdict'); v.textContent = text; v.className = cls || ''; }
+  function feed(e) {
+    var li = document.createElement('li');
+    li.className = ['ok', 'near', 'bad'][e.g];
+    var want = e.want === 'wait' ? 'waiting' : S[e.want].name;
+    li.innerHTML = '<time>' + (e.pulled ? clock(e.t) : 'pull') + '</time><b>' + ['✓', '~', '✗'][e.g] + '</b><span>' + S[e.id].name + (e.g ? ': the list wanted ' + want + ' (' + e.why + ')' + (e.cost ? ', about ' + cost(e.cost) + ' damage' : '') : e.exact ? '' : ', level with ' + (e.want === 'wait' ? 'waiting' : S[e.want].name)) + '</span>';
+    var f = $('feed'); f.insertBefore(li, f.firstChild);
+    while (f.children.length > 7) f.removeChild(f.lastChild);
+  }
+  function cost(d) { return num(d >= 1000 ? Math.round(d / 100) * 100 : Math.max(10, Math.round(d / 10) * 10)); }
+  function judged(e) {
+    feed(e);
+    if (e.g === 1) say('~ ' + S[e.id].name + ', slightly behind ' + (e.want === 'wait' ? 'waiting' : S[e.want].name) + (e.cost ? ': about ' + cost(e.cost) + ' damage' : '') + '.', 'near');
+    else if (e.ok && !e.exact) say('✓ ' + S[e.id].name + '. The list had ' + (e.want === 'wait' ? 'a wait' : S[e.want].name) + ', and there is next to nothing in it.', 'ok');
+    else if (e.ok) say('✓ ' + S[e.id].name, 'ok');
+    else say('✗ ' + S[e.id].name + '. The list wanted ' + (e.want === 'wait' ? 'you to wait' : S[e.want].name) + ': ' + e.why + '.' + (e.cost ? ' About ' + cost(e.cost) + ' damage.' : ''), 'bad');
+    hintOn = opt.hint === 'always' || (opt.hint === 'slip' && e.g === 2);
+    if (e.g === 2 && !e.cut) pause(castAdvice(e));
+  }
+  // A queued cast is judged when it begins, inside advance, so the log is looked at after every step.
+  function showNew() { while (shown < s.log.length) { judged(s.log[shown]); shown++; } }
+  function flash(id) {
+    [icons[id], keyBtn[id]].forEach(function (o) { if (!o) return; o.el.classList.add('flash'); setTimeout(function () { o.el.classList.remove('flash'); }, 90); });
+  }
+  function doPress(id) {
+    if (!running || paused) return;
+    lastKeyT = s.t;
+    // as the macro with [combat]: before the pull it is Arcane Wrath alone, so the opening cast stays a hard cast
+    if (id === 'burst') { if (s.pulled) { E.press(s, 'pom'); E.press(s, 'ap'); flash('pom'); flash('ap'); } flash('burst'); id = 'aw'; }
+    // Arcane Power's key as the macro /cast !Arcane Power then /cast Fire Blast: Arcane Power when it is ready (off the global
+    // cooldown, and the ! keeps a press from taking the buff off), and Fire Blast in the same press. Pressed near the end of
+    // the opening Arcane Wrath both are queued and go as it lands
+    if (id === 'ap' && opt.apFb) { E.press(s, 'ap'); flash('ap'); id = 'fb'; }
+    // the mana key as Food & Drink Timer writes it: the gem, and the robe's use beside it whenever that is ready
+    if (id === 'gem' && opt.gemRobe && E.press(s, 'robe').ok) flash('robe');
+    var n = s.log.length, r = E.press(s, id);
+    flash(id);
+    if (s.log.length > n) showNew();
+    else if (!r.ok && r.why && !r.quiet && r.why !== 'not enough mana') {      // a refusal for mana is told by its event
+      say(S[id].name + ': ' + r.why + '.', 'note');
+      if (r.held && /stacks first/.test(r.why)) pause({ kind: 'build', title: 'Arcane Wrath before the stacks', what: 'The lock held it: the list builds Arcane Blast first.', tips: buildTips({ why: '' }) });
+    }
+  }
+  // ---- Esc. It stops the cast first, as in the game, and the fight only when nothing is being cast. A press that comes just after a
+  // cast has ended was meant for the cast, so for a moment it does neither.
+  var castSeen = -99, ESC_GRACE = 0.5;
+  function stopCast() {
+    lastKeyT = s.t; castSeen = s.t;
+    var r = E.cancel(s); if (!r.ok) return;
+    var n = S[r.id].name;
+    if (!r.channel) say(n + ' cancelled: no mana spent, ' + r.spent.toFixed(1) + ' s gone.', 'note');
+    else if (r.g === 2) say(n + ' stopped early: about ' + cost(r.cost) + ' damage lost.', 'bad');
+    else say(n + ' stopped early' + (r.g ? ': about ' + cost(r.cost) + ' damage lost.' : '.'), 'note');
+    paint();
+  }
+  function start() {
+    if (rebinding) return;
+    s = E.create({ mode: opt.mode, group: opt.group, dur: opt.dur, build: opt.build, race: opt.race, attuned: opt.attuned, guard: opt.guard, lock: opt.hold === 'lock', seq: opt.seq, queue: opt.queue, grade: true, seed: (Math.random() * 4294967296) >>> 0 });
+    running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0; cueWas = false;
+    unpause(); freeAt = null; lastKeyT = s.t; castSeen = -99;
+    $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop';
+    say('The list opens with a hard-cast Arcane Wrath, begun 3 seconds before the pull.', 'note');
+    requestAnimationFrame(frame);
+  }
+  var cueWas = false;
+  var WORD = { pyro: 'PYROBLAST', am: 'ARCANE MISSILES', wrath: 'ARCANE WRATH', blast: 'ARCANE BLAST' };
+  function cueNow() { return opt.words ? E.barWord(s, opt.wordBlast) === 'scorch' && s.chEnd - s.t > S.ab.cast : E.charges(s) >= s.cap && s.chEnd - s.t > S.ab.cast; }
+  function frame(now) {
+    if (!running) return;
+    if (paused) { last = now; requestAnimationFrame(frame); return; }
+    var dt = (now - last) / 1000; last = now;
+    if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
+    if (s.cast) castSeen = s.t;
+    E.advance(s, s.t + dt);
+    showNew();
+    while (seenEv < s.events.length) {
+      var ev = s.events[seenEv++];
+      if (SOUND[ev.kind]) SOUND[ev.kind]();
+      if (ev.kind === 'clip') { var by = s.log[s.log.length - 1]; if (!s.pulled || !by || by.g === 2) { say('You cut ' + S[ev.id].name + ' short.', 'bad'); pause(clipAdvice(ev.id)); } }
+      if (ev.kind === 'holdlong') say('Waited ' + ev.h.toFixed(1) + ' s for Fire Blast to come back: past ' + (ev.lim < 1 ? 'a third of a second, cast something and let it follow' : 'a second in place of a Scorch') + '.', 'note');
+      if (ev.kind === 'barlost' && ev.fair) pause(barAdvice());
+      if (ev.kind === 'nomana') {
+        refused(ev.id); say(S[ev.id].name + ': not enough mana.', 'bad');
+        pause({ kind: 'mana', title: 'Not enough mana for ' + S[ev.id].name, what: 'The press was refused, as the game refuses it.',
+                tips: ['The gem and the potion are off the global cooldown: use them once the whole amount fits in the bar.'].concat(evoTips().slice(0, 2)) });
+      }
+    }
+    if (s.pulled && !s.over) {
+      var free = !s.cast && s.t >= s.gcdEnd && !s.queue;
+      if (!free) freeAt = null;
+      else if (freeAt == null) freeAt = s.t;
+      else if (s.t - freeAt > IDLE_SLIP) { freeAt = null; pause(idleAdvice()); }
+    }
+    if (!paused && !s.over && s.t - lastKeyT > IDLE_STOP) { abandon(); return; }
+    var cue = cueNow(); if (cue && !cueWas) SOUND.cue(); cueWas = cue;
+    paint();
+    if (s.over) finish(false); else requestAnimationFrame(frame);
+  }
+
+  function paintIcon(o, id, row, also) {
+    var sp = S[id], cdLeft = Math.max(0, (s.cd[id] == null ? -99 : s.cd[id]) - s.t, also ? (s.cd[also] == null ? -99 : s.cd[also]) - s.t : 0), poor = !!sp.cost && s.mana < E.costOf(s, id);
+    if (row) {
+      var gcdLeft = sp.off ? 0 : Math.max(0, s.gcdEnd - s.t), wait = Math.max(cdLeft, gcdLeft), span = cdLeft >= gcdLeft ? Math.max(sp.cd || 1, cdLeft) : E.GCD;
+      o.cd.style.height = Math.min(100, 100 * wait / span) + '%';
+      o.t.textContent = cdLeft > 0.05 ? cdText(cdLeft) : '';
+      o.n.textContent = cdLeft > 0.05 ? '' : (sp.cost ? E.costOf(s, id) : '');
+      o.el.classList.toggle('poor', poor); o.el.classList.toggle('cool', cdLeft > 0.05);
+    } else {
+      o.t.textContent = cdLeft > 0.05 ? cdText(cdLeft) : '';
+      o.el.classList.toggle('cool', cdLeft > 0.05 || (id === 'pom' && s.pom));
+      // the clockwise sweep the game's cooldown rows draw: the cooldown, or on a spell that is otherwise ready, the global one
+      if (o.sw) {
+        var gl = sp.off || id === 'race' && (!E.racial(s) || E.racial(s).off) ? 0 : Math.max(0, s.gcdEnd - s.t);
+        var w = Math.max(cdLeft, gl), whole = cdLeft >= gl ? Math.max(sp.cd || 1, cdLeft) : E.gcdOf(s);
+        o.sw.style.background = w > 0.02 ? sweep(w / whole) : 'none';
+      }
+    }
+  }
+  function sweep(r) {
+    var a = (1 - Math.min(1, r)) * 360;
+    return 'conic-gradient(transparent 0deg ' + a + 'deg, rgba(255,255,255,.75) ' + a + 'deg ' + (a + 2) + 'deg, rgba(4,4,6,.66) ' + (a + 2) + 'deg 360deg)';
+  }
+  function buff(key, on, secs, count, gold) {
+    var b = buffEl[key];
+    b.el.classList.toggle('on', !!on); b.el.classList.toggle('gold', !!(on && gold));
+    if (on) { b.t.textContent = secs == null ? '' : Math.ceil(secs); b.n.textContent = count || ''; }
+  }
+
+  function paint() {
+    var P = s.P, ft = E.fightTime(s), pulled = s.pulled, leftT = Math.max(0, E.left(s));
+    $('sTime').textContent = pulled ? clock(ft) : '-' + Math.ceil(-s.t);
+    $('sTimeL').textContent = 'of ' + clock(s.dur);
+    $('sDps').textContent = pulled && ft > 1 ? num(s.total / ft) : '0';
+    var okN = 0; var kept = 0; s.log.forEach(function (e) { if (e.off) return; kept++; if (e.ok) okN++; });
+    $('sList').textContent = okN + ' of ' + kept;
+    $('sBusy').textContent = (ft > 1 ? Math.round(100 * (1 - s.st.idle / ft)) : 100) + '%';
+
+    var frac = pulled ? leftT / s.dur : 1, leftTxt = running || pulled ? clock(leftT) + ' left' : '';
+    $('plateBar').firstElementChild.style.width = 100 * frac + '%'; $('plateText').textContent = leftTxt;
+    $('tBar').firstElementChild.style.width = 100 * frac + '%'; $('tText').textContent = leftTxt;
+    $('pull').innerHTML = running && !pulled ? 'Pull in ' + Math.ceil(-s.t) + '<small>Arcane Wrath at 3</small>' : (!running && !pulled ? '<small>Press Start (Enter)</small>' : '');
+
+    var heat = E.heat(s), bar = E.barrage(s), n = E.charges(s);
+    $('flare').classList.toggle('on', heat >= 3);
+    $('arcL').classList.toggle('on', bar); $('arcR').classList.toggle('on', bar);
+    buff('heat', heat > 0, s.heatEnd - s.t, heat);
+    buff('bar', bar, s.barEnd - s.t, '', true);
+    buff('ch', n > 0, s.chEnd - s.t, n);
+    buff('ap', E.power(s), s.apEnd - s.t);
+    buff('cc', E.clear(s), s.ccEnd - s.t);
+    buff('pom', s.pom, null);
+    buff('race', s.t < s.raceEnd, s.raceEnd - s.t);
+
+    var cells = $('blast').children, wd = running && opt.words ? E.barWord(s, opt.wordBlast) : null;
+    for (var i = 0; i < 4; i++) cells[i].className = i < n ? 'on' : '';
+    if (wd && wd !== 'scorch') {
+      $('blast').className = 'wd w-' + wd + (n > 0 && s.chEnd - s.t <= S.ab.cast ? ' lapse' : '');
+      cells[4].textContent = WORD[wd];
+    } else {
+      $('blast').className = running && cueNow() ? 'cue' : (running && opt.words && n > 0 && s.chEnd - s.t <= S.ab.cast ? 'lapse' : '');
+      cells[4].textContent = 'SCORCH';
+    }
+
+    var c = s.cast, cb = $('castbar');
+    if (c) {
+      var f = (s.t - c.start) / (c.end - c.start);
+      cb.className = 'ubar' + (c.channel ? ' chan' : '');
+      cb.firstElementChild.style.width = 100 * (c.channel ? 1 - f : f) + '%';
+      $('castName').textContent = S[c.id].name; $('castLeft').textContent = Math.max(0, c.end - s.t).toFixed(1);
+    } else { cb.firstElementChild.style.width = '0%'; $('castName').textContent = ''; $('castLeft').textContent = ''; }
+    var mp = s.mana / P.maxMana, mb = $('mana');
+    mb.firstElementChild.style.width = 100 * mp + '%';
+    mb.classList.toggle('evo', s.pulled && mp <= E.EVO_AT); mb.classList.toggle('warn', s.pulled && mp > E.EVO_AT && mp <= E.MANA_WARN);
+    $('manaTick').style.left = 100 * E.EVO_AT + '%';
+    $('manaText').textContent = num(s.mana);
+
+    var free = !s.cast && s.t >= s.gcdEnd, soon = free || (s.cast && s.cast.end - s.t < 0.5) || (!s.cast && s.gcdEnd - s.t < 0.5);
+    var want = running && hintOn && soon ? E.advise(s) : null;
+    ROW.forEach(function (id) {
+      var lit = id === 'burst' ? !!(want && want.id === 'aw' && want.pom) : !!(want && (want.id === id || (want.pom && id === 'pom')));
+      if (id === 'burst') paintIcon(keyBtn[id], 'aw', true, 'pom'); else paintIcon(keyBtn[id], id, true);
+      keyBtn[id].el.classList.toggle('hint', lit);
+      if (icons[id]) { paintIcon(icons[id], id, false); icons[id].el.classList.toggle('hint', lit); }
+    });
+    var early = opt.hold !== 'off' && running && E.wrathEarly(s);
+    icons.aw.el.classList.toggle('held', early); keyBtn.aw.el.classList.toggle('held', early);
+    $('next').textContent = want && want.id !== 'wait' ? 'Next on the list: ' + (want.pom ? 'Presence of Mind, then ' : '') + S[want.id].name : '';
+    var rule = running && hintOn && s.pulled ? E.advise(s).rule : '', items = $('list').children;
+    for (var k = 0; k < items.length; k++) items[k].className = rule && items[k].getAttribute('data-rule') === rule ? 'now' : '';
+  }
+
+  function finish(early) {
+    unpause(); running = false; $('start').textContent = 'Start (Enter)'; paint();
+    if (early) { say('Stopped.', 'note'); if (!s.pulled || E.fightTime(s) < 15) return; s.dur = E.fightTime(s); }
+    else say('Done. The summary is below.', 'note');
+    summary(early);
+  }
+
+  // ---- every attempt is kept by the browser, so that the same slips can be seen across attempts
+  // LOG_KEEP attempts are kept; the newest LOG_FULL whole, older ones without the fix-first lines and the words of each slip
+  // (about a third the size), so that 2,000 sit well inside the browser's 5 MB for a page. Export keeps them all as a file.
+  var LOG_KEY = 'arcaneFireTrainer.preview.log.v1', LOG_KEEP = 2000, LOG_FULL = 300;
+  function attempts() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]') || []; } catch (e) { return []; } }
+  function compact(r) {
+    if (!r.fixes && !(r.slips || []).some(function (x) { return x.why || x.text; })) return r;
+    delete r.fixes;
+    (r.slips || []).forEach(function (x) { delete x.why; if (x.k !== 'held') delete x.text; });
+    return r;
+  }
+  function keepAttempt(rec) {
+    var a = attempts(); a.push(rec); a = a.slice(-LOG_KEEP);
+    for (var i = 0; i < a.length - LOG_FULL; i++) compact(a[i]);
+    // should the browser refuse it for room, the oldest tenth goes until it fits
+    for (var tries = 0; tries < 12 && a.length; tries++) {
+      try { localStorage.setItem(LOG_KEY, JSON.stringify(a)); return a.length; } catch (e) { a = a.slice(Math.ceil(a.length / 10)); }
+    }
+    return 0;
+  }
+  function slipText(x) {
+    if (x.text) return x.text;
+    var m = /^(\w+)>(\w+):/.exec(x.k || '');
+    if (!m || !S[m[1]]) return x.k;
+    return S[m[1]].name + ' when the list wanted ' + (m[2] === 'wait' ? 'a wait' : S[m[2]] ? S[m[2]].name : m[2]);
+  }
+  function record(par, dps, okN, busy, fbGap, avgStacks, fixes, early) {
+    var st = s.st, ft = s.dur, slips = {};
+    s.log.forEach(function (e) {
+      if (e.g !== 2 || e.off) return;
+      var k = e.id + '>' + e.want + ':' + (e.rule || 'pull');
+      var o = slips[k] || (slips[k] = { k: k, n: 0, why: e.why });
+      o.n++;
+    });
+    if (st.held) slips.held = { k: 'held', n: st.held, text: 'Arcane Wrath pressed before the stacks (the lock held it)', why: 'Arcane Blast to ' + s.build + ' stacks first' };
+    var list = Object.keys(slips).map(function (k) { return slips[k]; }).sort(function (a, b) { return b.n - a.n; });
+    return { at: Date.now(), dur: Math.round(ft), early: !!early, pauses: st.pauses || 0, flagged: st.flagged || 0, mode: s.mode, group: s.mode === 'raid' ? s.group : undefined, build: s.plan, race: s.race, attuned: s.attuned, guard: s.guard, hold: opt.hold,
+      dps: Math.round(dps), par: Math.round(par.mean), pct: Math.round(100 * dps / par.mean), ok: okN, n: s.log.filter(function (e) { return !e.off; }).length, busy: Math.round(busy),
+      fbGap: Math.round(fbGap * 10) / 10, stacks: Math.round(avgStacks * 10) / 10, slips: list, fixes: fixes.slice(0, 4).map(function (f) { return f[1]; }),
+      st: { idle: Math.round(st.idle), fbIdle: Math.round(st.fbIdle), heatIdle: Math.round(st.heatIdle), barProcs: st.barProcs, barLost: st.barLostFair, overwritten: st.barLost - st.barLostFair, clips: st.clips,
+            pyroEarly: st.pyroEarly, abFull: st.abFull, evoBare: st.evoBare || 0, noMana: st.noMana, manaMin: Math.round(100 * st.manaMin),
+            holds: st.holds.length, holdsLong: st.holds.filter(function (x) { return x.h > x.lim; }).length,
+            holdOver: Math.round(10 * st.holds.reduce(function (a, x) { return a + Math.max(0, x.h - x.lim); }, 0)) / 10 } };
+  }
+  function avg(list, f) { return list.length ? list.reduce(function (a, r) { return a + f(r); }, 0) / list.length : null; }
+  function historyView() {
+    var all = attempts(), el = $('history');
+    if (!all.length) { el.className = 'panel'; el.innerHTML = ''; return; }
+    var span = opt.histN || 10, last = span === 'all' ? all : all.slice(-span), a5 = all.slice(-5), b5 = all.slice(-10, -5), slips = {};
+    last.forEach(function (r) {
+      (r.slips || []).forEach(function (x) { var o = slips[x.k] || (slips[x.k] = { text: slipText(x), why: x.why, n: 0, runs: 0 }); if (!o.why && x.why) o.why = x.why; o.n += x.n; o.runs++; });
+    });
+    var top = Object.keys(slips).map(function (k) { return slips[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 10);
+    var mins = last.reduce(function (t, r) { return t + r.dur; }, 0) / 60;
+    function per(r, v) { return 60 * v / Math.max(1, r.dur); }
+    var habits = [
+      ['Of the list\'s damage', function (r) { return r.pct; }, '%', 1],
+      ['Casts on the list', function (r) { return r.n ? 100 * r.ok / r.n : 100; }, '%', 1],
+      ['Time casting', function (r) { return r.busy; }, '%', 1],
+      ['Fire Blast ready and unused, seconds a minute', function (r) { return per(r, r.st.fbIdle); }, '', -1],
+      ['Heating Up at 3 and waiting, seconds a minute', function (r) { return per(r, r.st.heatIdle); }, '', -1],
+      ['Held too long for Fire Blast, seconds a minute', function (r) { return per(r, r.st.holdOver || 0); }, '', -1],
+      ['Missile Barrages lost, a fight', function (r) { return r.st.barLost; }, '', -1],
+      ['Channels cut short, a fight', function (r) { return r.st.clips; }, '', -1],
+      ['Arcane Blast stacks reached', function (r) { return r.stacks; }, '', 1]
+    ];
+    function show(v, unit) { return v == null ? '' : (Math.round(v * 10) / 10) + unit; }
+    var h = '<h2>Your attempts</h2><p class="small" style="margin:0 0 10px">' + pl(all.length, 'attempt') + ' kept by this browser for this page (the newest ' + num(LOG_KEEP) + '). ' +
+      'Export saves them as a file, to keep or to have looked over.</p><p style="margin:0 0 10px"><span class="small" style="color:var(--dim)">Look over </span><span class="seg" id="histN"></span></p><div class="cols"><div><h2>Slips to work on, ' + (span === 'all' ? 'all ' : 'last ') + pl(last.length, 'attempt') + '</h2>' +
+      (top.length ? '<table><tr><th>Slip</th><th>Times</th><th>A minute</th><th>In</th></tr>' + top.map(function (x) {
+        return '<tr><td>' + x.text + (x.why ? '<br><span class="small">' + x.why + '</span>' : '') + '</td><td class="num">' + x.n + '</td><td class="num">' + (mins ? (Math.round(10 * x.n / mins) / 10) : '') + '</td><td class="num">' + x.runs + ' of ' + last.length + '</td></tr>';
+      }).join('') + '</table>' : '<p>No cast off the list in them.</p>') +
+      '<h2 style="margin-top:14px">Habits</h2><table><tr><th></th><th>Last ' + a5.length + '</th><th>The ' + (b5.length || 5) + ' before</th><th>' + (span === 'all' ? 'All' : 'Last ' + last.length) + '</th></tr>' + habits.map(function (hb) {
+        var now = avg(a5, hb[1]), was = avg(b5, hb[1]), over = avg(last, hb[1]), cls = was == null || Math.abs(now - was) < 0.05 ? '' : ((now - was) * hb[3] > 0 ? 'up' : 'down');
+        return '<tr><td style="color:var(--dim)">' + hb[0] + '</td><td class="num ' + cls + '">' + show(now, hb[2]) + '</td><td class="num">' + show(was, hb[2]) + '</td><td class="num">' + show(over, hb[2]) + '</td></tr>';
+      }).join('') + '</table></div><div><h2>The last ' + pl(Math.min(12, all.length), 'attempt') + '</h2><table><tr><th>When</th><th>Fight</th><th>DPS</th><th>Of the list</th><th>On the list</th><th>Most often</th></tr>' +
+      all.slice(-12).reverse().map(function (r) {
+        var when = new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        return '<tr><td style="white-space:nowrap">' + when + '</td><td>' + clock(r.dur) + (r.early ? ' (stopped)' : '') + (r.pauses ? ' (paused ' + pl(r.pauses, 'time') + ')' : '') + (r.flagged ? ' (' + r.flagged + ' flagged)' : '') + ' ' + r.mode + (r.group && r.group !== 'full' ? ' (' + E.GROUP[r.group].name + ')' : '') + ', ' + ('Wrath after ' + E.planOf(r.build)[0] + (E.planOf(r.build)[1] < 4 ? ', stop at 3' : '')) + '</td><td class="num">' + num(r.dps) +
+          '</td><td class="num">' + r.pct + '%</td><td class="num">' + r.ok + ' of ' + r.n + '</td><td>' + (r.slips && r.slips[0] ? slipText(r.slips[0]) + ' (' + r.slips[0].n + ')' : '') + '</td></tr>';
+      }).join('') + '</table><p style="margin-top:10px"><button class="btn" id="logExport">Export</button> <button class="btn" id="logClear">Clear the log</button></p></div></div>';
+    el.innerHTML = h; el.className = 'panel on';
+    seg($('histN'), [[10, 'Last 10'], [50, 'Last 50'], [200, 'Last 200'], ['all', 'All', 1]].map(function (x) { x[2] = 1; return x; }), function () { return opt.histN || 10; }, function (v) { opt.histN = v; historyView(); });
+    $('logExport').onclick = function () {
+      var a = document.createElement('a'), d = new Date();
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(attempts(), null, 1)], { type: 'application/json' }));
+      a.download = 'arcane_fire_attempts_' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    $('logClear').onclick = function () {
+      if (this.textContent !== 'Clear: sure?') { this.textContent = 'Clear: sure?'; return; }
+      try { localStorage.removeItem(LOG_KEY); } catch (e) {}
+      historyView();
+    };
+  }
+
+  function summary(early) {
+    var st = s.st, ft = s.dur, dps = s.total / ft, key = [opt.mode, s.group, s.plan, s.race, s.attuned, Math.round(ft)].join(':');
+    var par = parCache[key] || (parCache[key] = E.par({ mode: opt.mode, group: s.group, dur: Math.round(ft), build: s.plan, race: s.race, attuned: s.attuned }, 60));
+    var played = s.log.filter(function (e) { return !e.off; }), okN = played.filter(function (e) { return e.ok; }).length, busy = 100 * (1 - st.idle / ft);
+    var wins = st.windows, avgStacks = wins.length ? wins.reduce(function (a, b) { return a + b; }, 0) / wins.length : 0;
+    var gaps = []; for (var i = 1; i < st.fbAt.length; i++) gaps.push(st.fbAt[i] - st.fbAt[i - 1]);
+    var fbGap = gaps.length ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length : 0;
+    var pyros = s.casts.pyro || 0, share = dps / par.mean;
+
+    var fixes = [];
+    function fix(weight, text) { if (weight > 0) fixes.push([weight, text]); }
+    // Idle time is set against the list's own play, which waits too (for Fire Blast and for procs to show): the sim's own play
+    // idles about 2% of a fight in gaps of 0.1 to 0.4 seconds (16 Dec). Flagged only past 2 seconds a minute more than the list.
+    var scale = ft / Math.round(ft), idleMore = st.idle - par.idle * scale;
+    var idleSay = Math.round(st.idle), idleParSay = Math.round(par.idle * scale);      // the words add up: more is the one less the other
+    fix((idleMore / ft) * 60 - 2, 'You were not casting for ' + idleSay + ' seconds in all, ' + Math.max(0, idleSay - idleParSay) + ' more than the list\'s own play (' + idleParSay + ': it waits for Fire Blast and for procs to show too). Press the next spell in the last moments of each cast so it queues, and Scorch if nothing else is ready.');
+    var fbMore = st.fbIdle - par.fbIdle * scale, heatMore = st.heatIdle - par.heatIdle * scale;
+    fix((fbMore / ft) * 60 - 1, 'Fire Blast sat ready for ' + Math.round(st.fbIdle) + ' seconds in all, ' + Math.max(0, Math.round(st.fbIdle) - Math.round(par.fbIdle * scale)) + ' more than the list\'s own play (a cast every ' + (fbGap ? fbGap.toFixed(1) : '-') + ' seconds). It is second on the list and worth about a tenth of your damage.');
+    fix(st.pyroEarly * 4, 'Pyroblast went out under 3 stacks of Heating Up ' + pl(st.pyroEarly, 'time') + '. Wait for the flame and the strike: it is a 1.5 second cast then.');
+    // Waits for Fire Blast (16 Dec): each time you were free before it came back and cast it next, how long, against what pays
+    var holds = st.holds, holdT = 0, holdMax = 0, longN = 0, over = 0;
+    holds.forEach(function (x) { holdT += x.h; holdMax = Math.max(holdMax, x.h); if (x.h > x.lim) { longN++; over += x.h - x.lim; } });
+    fix((over / ft) * 60 - 0.5, 'You held for Fire Blast too long ' + pl(longN, 'time') + ', ' + over.toFixed(1) + ' seconds past what pays in all (the longest ' + holdMax.toFixed(1) + ' s). Wait for it up to about a third of a second while Arcane Blast is building or being spent, or up to a second in place of a Scorch; past that, cast and let Fire Blast follow.');
+    // Heating Up from when a Pyroblast could first have begun (the stack seen, the Fire Blast's global cooldown over), per Pyroblast
+    var heatEach = heatMore / Math.max(1, pyros);
+    fix((heatEach - 0.5) * 6, 'Pyroblast waited ' + (st.heatIdle / Math.max(1, pyros)).toFixed(1) + ' seconds on average once Heating Up was at 3 and you were free to cast it (' + pl(pyros, 'Pyroblast') + ', ' + Math.round(st.heatIdle) + ' seconds in all; the list\'s own play ' + Math.round(par.heatIdle * scale) + '). It is first on the list: cast it next once the flame shows. A Fire Blast first is fine.');
+    fix(st.barLostFair * 4 + st.clips * 3, (st.barLostFair ? pl(st.barLostFair, 'Missile Barrage') + (st.barLostFair === 1 ? ' was' : ' were') + ' lost: you cast something else while it was up, and a second one came before you used it. ' : '') + (st.clips ? 'You cut a channel short ' + pl(st.clips, 'time') + '.' + (s.guard ? '' : ' If your macros carry [nochanneling], set Presses during Arcane Missiles to Held, as a macro: then a press during the missiles does nothing, as in game.') : ''));
+    fix(wins.length && avgStacks < 3 ? (3.2 - avgStacks) * 3 : 0, 'Your Arcane Blast windows reached ' + avgStacks.toFixed(1) + ' stacks on average. Build to 3 or 4 at the start of each 18 seconds.');
+    fix(st.abFull * 2, 'Arcane Blast at ' + (s.cap < 4 ? '3 stacks or more ' : '4 stacks ') + pl(st.abFull, 'time') + ' when the list wanted something cheaper. While the bar says SCORCH it costs ' + (s.cap < 4 ? 'four or five times' : 'five times') + ' as much.');
+    fix(st.noMana > 2 ? 3 + st.noMana / 2 : 0, 'You ran out of mana (' + st.noMana + ' presses refused). The gem and the potion are off the global cooldown, and Evocation is on the list at ' + Math.round(E.EVO_AT * 100) + '%, where the mana bar turns red.');
+    fix(st.spilt > 300 ? 2 : 0, Math.round(st.spilt) + ' mana from the gem or potion did not fit in the bar. Use them once the whole amount fits.');
+    fix(st.evoBare ? 6 : 0, 'Evocation went out with Read Leyline ready. Read it first (half a second): the channel then gives ' + (s.attuned ? 'twice' : 'half as much again') + '.');
+    fix(!st.apAt.length && ft >= 60 ? 5 : 0, 'Arcane Power was never used. The list fires it with the first Missile Barrage or when Arcane Wrath is ready, about 6 seconds in.');
+    fix(!st.pomAt.length && ft >= 60 ? 2 : 0, 'Presence of Mind was never used. The list puts it on an Arcane Wrath.');
+    fix(st.held ? 3 + st.held : 0, 'Arcane Wrath was pressed ' + pl(st.held, 'time') + ' before the stacks were built, and the lock held it. Arcane Blast to ' + s.build + ' first.');
+    fixes.sort(function (a, b) { return b[0] - a[0]; });
+    var kept = ft >= opt.minSave;
+    if (kept) keepAttempt(record(par, dps, okN, busy, fbGap, avgStacks, fixes, early)); historyView();
+
+    var rows = E.ORDER.concat(['ignite', 'grave']).filter(function (id) { return s.dmg[id]; }).sort(function (a, b) { return s.dmg[b] - s.dmg[a]; });
+    var top = rows.length ? s.dmg[rows[0]] : 1;
+    var h = '<h2>How it went</h2><div class="stats">' +
+      '<div class="stat"><b>' + num(dps) + '</b><span>your damage a second</span></div>' +
+      '<div class="stat"><b>' + Math.round(100 * share) + '%</b><span>of what the list scores here (' + num(par.mean) + ', give or take ' + num(par.sd) + ')</span></div>' +
+      '<div class="stat"><b>' + okN + ' of ' + played.length + '</b><span>casts as good as the list</span></div>' +
+      '<div class="stat"><b>' + Math.round(busy) + '%</b><span>of the time casting (the list\'s own play ' + Math.round(100 * (1 - par.idle / Math.round(ft))) + '%)</span></div></div>';
+    h += '<div class="cols"><div><h2>Fix first</h2>' + (fixes.length ? '<ol class="fix">' + fixes.slice(0, 4).map(function (f) { return '<li>' + f[1] + '</li>'; }).join('') + '</ol>' : '<p>Nothing stands out. Try a longer fight, or the dungeon setting where mana is tight.</p>') +
+      '<h2 style="margin-top:14px">Habits</h2><table>' +
+      tr('Fire Blast', pl(s.casts.fb || 0, 'cast') + (fbGap ? ', one every ' + fbGap.toFixed(1) + ' s' : '')) +
+      tr('Waiting for Fire Blast', holds.length ? pl(holds.length, 'wait') + ', ' + holdT.toFixed(1) + ' s in all, the longest ' + holdMax.toFixed(1) + ' s; ' + (longN ? longN + ' too long' : 'none too long') + ' (over ' + E.HOLD_AB + ' s while building, over ' + E.HOLD_SCORCH + ' s in place of a Scorch)' : 'none') +
+      tr('Pyroblast', pl(pyros, 'cast') + ', ' + st.pyroEarly + ' under 3 stacks') +
+      tr('Arcane Blast windows', wins.length ? 'stacks reached: ' + wins.join(', ') : 'none') +
+      tr('Missile Barrage', st.barProcs + ' came up, ' + st.barLostFair + ' lost' + (st.barLost > st.barLostFair ? ' (and ' + (st.barLost - st.barLostFair) + ' overwritten before you could use it, which is nobody\'s fault)' : '')) +
+      tr('Cooldowns', 'Arcane Power ' + times(st.apAt) + '; Presence of Mind ' + times(st.pomAt) + (E.racial(s) ? '; ' + E.racial(s).name + ' ' + times(st.raceAt) : '')) +
+      tr('Mana', 'lowest ' + Math.round(100 * st.manaMin) + '%; gem ' + times(st.gemAt) + '; robe ' + times(st.robeAt) + '; potion ' + times(st.potAt) + '; Evocation ' + times(st.evoAt)) +
+      '</table></div><div><h2>Damage by spell</h2><table><tr><th>Spell</th><th>Casts</th><th>Share</th><th style="width:40%"></th></tr>' +
+      rows.map(function (id) {
+        return '<tr><td>' + (id === 'ignite' ? 'Ignite' : id === 'grave' ? 'Touch of the Grave' : S[id].name) + '</td><td class="num">' + (s.casts[id] || '') + '</td><td class="num">' + Math.round(100 * s.dmg[id] / s.total) + '%</td><td><span class="mini" style="width:' + (100 * s.dmg[id] / top) + '%"></span></td></tr>';
+      }).join('') + '</table><p class="small">The sim\'s own split for this build: Arcane Missiles 24%, Arcane Blast 20%, Fire Blast 17%, Arcane Wrath 16%, Pyroblast 16%, Ignite 5%.</p></div></div>';
+    if (!kept) h += '<p class="small">Not kept in the log: it ran ' + clock(ft) + ', under the ' + clock(opt.minSave) + ' set in Keep in the log.</p>';
+    var el = $('summary'); el.innerHTML = h; el.className = 'panel on';
+  }
+  function tr(a, b) { return '<tr><td style="color:var(--dim);white-space:nowrap">' + a + '</td><td>' + b + '</td></tr>'; }
+  function times(list) { return list.length ? 'at ' + list.map(function (t) { return t < 0 ? 'the pull' : clock(t); }).join(', ') : 'not used'; }
+
+  function idleView() {
+    if (running) return;
+    s = E.create({ mode: opt.mode, dur: opt.dur, build: opt.build, race: opt.race, attuned: opt.attuned, seed: 1 }); paint();
+    $('sTime').textContent = '0:00';
+  }
+
+  $('start').onclick = function () { if (running) finish(true); else start(); };
+  function listView() { $('list').innerHTML = E.rules(opt.build, opt.race).map(function (r) { return '<li data-rule="' + r[0] + '">' + r[1] + '</li>'; }).join(''); }
+  listView(); historyView();
+  controls(); build(); idleView();
+  if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; } };   // for checking the pictures
+})();
+</script>
+</body>
+</html>
