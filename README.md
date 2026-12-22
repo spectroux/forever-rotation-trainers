@@ -1,6 +1,6 @@
 # Rotation trainers
 
-Practise a raid rotation in your browser, on a target that never dies. Every cast is checked against the priority list from [WoWSims Forever](https://github.com/wowsims/forever), and each fight ends with what cost you damage.
+Practice a raid rotation in your browser, on a target that never dies. Every cast is checked against the priority list from [WoWSims Forever](https://github.com/wowsims/forever), and each fight ends with what cost you damage.
 
 **[Open the trainers](https://spectroux.github.io/forever-rotation-trainers/)**
 
