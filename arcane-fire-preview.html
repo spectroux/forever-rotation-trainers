@@ -153,6 +153,18 @@
   .fix li { margin: 5px 0; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
   kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: inherit; font-size: 12px; }
+
+  /* theatre: the first panel fills the window, and the scene is scaled to fit by theatre() below */
+  #tbar { display: none; }
+  body.theatre { overflow: hidden; } body.theatre #play { position: fixed; inset: 0; z-index: 100; margin: 0; padding: 10px 14px 12px; border: 0; border-radius: 0; background: #0c0d11; display: flex; flex-direction: column; }
+  body.theatre #play > .controls, body.theatre #play > details.more, body.theatre #feed { display: none; }
+  body.theatre #tbar { display: flex; gap: 8px; position: absolute; right: 14px; top: 12px; z-index: 2; } #tMore { display: none; } body.theatre.fought #tMore { display: block; }
+  body.theatre .stats { display: flex; gap: 8px; margin: 0 0 8px; flex: none; } body.theatre .stat { display: flex; align-items: baseline; gap: 7px; padding: 6px 12px; }
+  body.theatre #screen { flex: 1; min-height: 0; padding: 0; } body.theatre #scene { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+  body.theatre #verdict { flex: none; font-size: 24px; line-height: 1.3; min-height: 32px; margin-top: 8px; text-align: center; } body.theatre #next { flex: none; font-size: 18px; min-height: 26px; text-align: center; }
+  body.theatre #coach { top: 24px; } body.theatre #coach h3 { font-size: 21px; } body.theatre #coach p, body.theatre #coach li { font-size: 16px; }
+  @media (max-width: 1100px) { body.theatre .stat span { display: none; } }
+  @media (max-width: 700px) { body.theatre #tbar { top: auto; bottom: 10px; left: 14px; justify-content: center; } body.theatre #play { padding-bottom: 54px; } body.theatre #verdict { font-size: 17px; } }
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -161,16 +173,17 @@
   <main>
     <h1>Arcane Fire trainer (preview)</h1>
     <p class="sub">Practice the Arcane Fire rotation (32/16/3) for WoW Forever on a training target that never dies. Every cast is checked against the priority list from WoWSims Forever's Arcane Fire preset, and each fight ends with what cost you damage.</p>
-    <p class="small" style="margin:6px 0;border-left:3px solid var(--amber);padding-left:9px"><b>Preview, to try out two changes.</b> Presses are graded by the damage they cost: ✓ fine, ~ slightly behind, ✗ a real mistake, and only the last is told off. Esc cancels the spell you are casting. Your keys and settings carry over; attempts here are kept apart.</p>
+    <p class="small" style="margin:6px 0;border-left:3px solid var(--amber);padding-left:9px"><b>Preview, to try out three changes.</b> Presses are graded by the damage they cost: ✓ fine, ~ slightly behind, ✗ a real mistake, and only the last is told off. Esc cancels the spell you are casting. Theatre fills the window with the fight. Your keys and settings carry over; attempts here are kept apart.</p>
     <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever versions 1.0.45 to 1.0.74, 13 to 16 December 2026. Its damage figures include the mage changes of 23 December 2026.</p>
 
-    <div class="panel">
+    <div class="panel" id="play">
+      <div id="tbar"><button class="btn go" id="tStart">Start (Enter)</button><button class="btn" id="tMore">See the breakdown</button><button class="btn" id="tLeave">Leave theatre</button></div>
       <div class="controls">
         <div class="group"><span>Fight</span><div class="seg" id="optDur"></div></div>
         <div class="group"><span>Setting</span><div class="seg" id="optMode"></div></div>
         <div class="group" id="groupBox"><span>Raid mana</span><div class="seg" id="optGroup"></div></div>
         <div class="group"><span>Arcane Wrath</span><div class="seg" id="optBuild"></div></div>
-        <div class="group"><button class="btn go" id="start">Start (Enter)</button><button class="btn" id="rebind">Change keys</button></div>
+        <div class="group"><button class="btn go" id="start">Start (Enter)</button><button class="btn" id="theatre" title="Fill the window with the fight">Theatre</button><button class="btn" id="rebind">Change keys</button></div>
       </div>
       <details class="more" data-sec="char"><summary>Race and Arcane Wrath</summary><div class="controls">
         <div class="group"><span>Race</span><div class="seg" id="optRace"></div></div>
@@ -207,7 +220,7 @@
 
       <div id="screen">
         <div id="coach"></div>
-        <div id="world">
+        <div id="scene"><div id="world">
           <div id="plate"><div class="nm"><b>63</b> | Training target</div><div class="ubar" id="plateBar"><i></i><em id="plateText"></em></div></div>
           <div id="shadow"></div>
           <svg id="me" viewBox="0 0 70 150" aria-hidden="true"><circle cx="35" cy="22" r="15" fill="#3b3e4e"/><path d="M12 150 L22 48 Q35 38 48 48 L58 150 Z" fill="#323544"/></svg>
@@ -246,7 +259,7 @@
           </div>
         </div>
 
-        <div id="keys"></div>
+        <div id="keys"></div></div>
       </div>
 
       <div id="verdict"></div>
@@ -269,6 +282,12 @@
       <p class="small" style="margin:0 0 8px">The middle is laid out like a cooldown manager: buffs, cast bar, the Arcane Blast bar, mana, then the main and utility rows. The potion sits under the player frame. Tiles sweep through their cooldowns and the global cooldown.</p>
       <p class="small" style="margin:0 0 8px">Missile Barrage puts an arc either side of the character. Heating Up at 3 puts a flame overhead with a sound. At full stacks with Arcane Wrath on cooldown the Arcane Blast bar turns orange with SCORCH and a second sound. With <i>The bar names the spell</i> on, the bar shows what to cast next: PYROBLAST, ARCANE MISSILES, ARCANE WRATH, ARCANE BLAST or SCORCH.</p>
       <p class="small" style="margin:0"><kbd>Enter</kbd> starts. <kbd>Esc</kbd> cancels the spell you are casting, as in the game, with no mana spent; with nothing being cast it stops the fight, and so does the Stop button. <i>Change keys</i> matches the buttons to your own binds.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Theatre mode</h2>
+      <p class="small" style="margin:0 0 8px">The Theatre button, or its key, fills the window with the fight. The key again, or the button at the top right, brings the page back. The choice is remembered.</p>
+      <p class="small" style="margin:0 0 8px">Esc never leaves theatre, as it cancels your cast. For the whole screen, press <kbd>F11</kbd> as well.</p>
+      <p class="small" style="margin:0">To move it to another key, press <i>Change keys</i> and click the Theatre button. It starts on T, or on Y where T is already one of your spells.</p>
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>Settings worth knowing</h2>
@@ -1100,12 +1119,37 @@ if (typeof module !== 'undefined') module.exports = Engine;
     raceView(); paintKeys();
   }
   function keyLabel(k) { return (k || '').replace('wheelup', 'W↑').replace('wheeldown', 'W↓').replace('mouse', 'M').replace('shift+', 'S-').replace('ctrl+', 'C-').replace('alt+', 'A-').toUpperCase(); }
-  function paintKeys() { ROW.forEach(function (id) { keyBtn[id].k.textContent = keyLabel(keys[id]); keyBtn[id].el.classList.toggle('listen', listenFor === id); }); }
-  function listen(id) { listenFor = id; paintKeys(); say('Press the key, mouse button or wheel direction for ' + S[id].name + ' (Esc to leave it).', 'note'); }
+  // ---- theatre: the fight fills the window. Esc never leaves it, because Esc cancels a cast.
+  var THEATRE = 'arcaneFireTrainer.preview.theatre.v1', stage = {};
+  try { stage = JSON.parse(localStorage.getItem(THEATRE) || '{}') || {}; } catch (e) { stage = {}; }
+  if (stage.key == null) stage.key = ['t', 'y', 'u'].filter(function (c) { return !ROW.some(function (id) { return keys[id] === c; }); })[0] || '';
+  function keepStage() { try { localStorage.setItem(THEATRE, JSON.stringify(stage)); } catch (e) {} }
+  function theatre(on) { if (on !== !!stage.on) { stage.on = on; keepStage(); } document.body.classList.toggle('theatre', on); fit(); }
+  var sceneH = 0;
+  function fit() {
+    var sc = $('scene'); sc.style.width = sc.style.transform = '';
+    if (!stage.on) return;
+    var w = 740, box = $('screen'), k; sc.style.width = w + 'px'; sceneH = sc.offsetHeight;
+    k = Math.min(box.clientWidth / w, box.clientHeight / (sceneH + 10));
+    sc.style.transform = 'scale(' + k.toFixed(4) + ') translate(-50%, -50%)';
+  }
+  window.addEventListener('resize', fit);
+  $('theatre').onclick = function () { this.blur(); if (rebinding) listen('#theatre'); else theatre(true); };
+  $('tLeave').onclick = function () { this.blur(); theatre(false); };
+  $('tStart').onclick = function () { this.blur(); $('start').onclick(); };
+  $('tMore').onclick = function () { theatre(false); $('summary').scrollIntoView(); };
+  function startText(t) { $('start').textContent = $('tStart').textContent = t; }
+  function called(id) { return id === '#theatre' ? 'Theatre mode' : S[id].name; }
+  function paintKeys() {
+    var t = stage.key ? ' (' + keyLabel(stage.key) + ')' : ''; $('theatre').textContent = 'Theatre' + t; $('tLeave').textContent = 'Leave theatre' + t;
+    ROW.forEach(function (id) { keyBtn[id].k.textContent = keyLabel(keys[id]); keyBtn[id].el.classList.toggle('listen', listenFor === id); });
+  }
+  function listen(id) { listenFor = id; paintKeys(); say('Press the key, mouse button or wheel direction for ' + called(id) + ' (Esc to leave it).', 'note'); }
   function bind(combo) {
     if (!listenFor) return;
     ROW.forEach(function (id) { if (keys[id] === combo) keys[id] = ''; });
-    keys[listenFor] = combo; say(S[listenFor].name + ' is on ' + keyLabel(combo) + '.', 'note');
+    if (listenFor === '#theatre') stage.key = combo; else { if (stage.key === combo) stage.key = ''; keys[listenFor] = combo; }
+    keepStage(); say(called(listenFor) + ' is on ' + keyLabel(combo) + '.', 'note');
     listenFor = null; save(); paintKeys();
   }
   $('rebind').onclick = function () {
@@ -1129,6 +1173,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function fire(c) {
     if (listenFor) { bind(c); return true; }
     for (var i = 0; i < ROW.length; i++) if (keys[ROW[i]] === c) { doPress(ROW[i]); return true; }
+    if (stage.key && c === stage.key) { theatre(!stage.on); return true; }
     return false;
   }
   window.addEventListener('keydown', function (ev) {
@@ -1259,7 +1304,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   // A fight nobody is playing is stopped and not kept.
   function abandon() {
-    running = false; unpause(); $('start').textContent = 'Start (Enter)'; paint();
+    running = false; unpause(); startText('Start (Enter)'); paint();
     say('Stopped: no key pressed for ' + IDLE_STOP + ' seconds, so this fight is not kept in the log.', 'note');
   }
 
@@ -1324,7 +1369,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     s = E.create({ mode: opt.mode, group: opt.group, dur: opt.dur, build: opt.build, race: opt.race, attuned: opt.attuned, guard: opt.guard, lock: opt.hold === 'lock', seq: opt.seq, queue: opt.queue, grade: true, seed: (Math.random() * 4294967296) >>> 0 });
     running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0; cueWas = false;
     unpause(); freeAt = null; lastKeyT = s.t; castSeen = -99;
-    $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop';
+    $('feed').innerHTML = ''; $('summary').className = 'panel'; startText('Stop'); document.body.classList.remove('fought');
     say('The list opens with a hard-cast Arcane Wrath, begun 3 seconds before the pull.', 'note');
     requestAnimationFrame(frame);
   }
@@ -1359,7 +1404,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     }
     if (!paused && !s.over && s.t - lastKeyT > IDLE_STOP) { abandon(); return; }
     var cue = cueNow(); if (cue && !cueWas) SOUND.cue(); cueWas = cue;
-    paint();
+    paint(); if (stage.on && $('scene').offsetHeight !== sceneH) fit();
     if (s.over) finish(false); else requestAnimationFrame(frame);
   }
 
@@ -1456,7 +1501,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
 
   function finish(early) {
-    unpause(); running = false; $('start').textContent = 'Start (Enter)'; paint();
+    unpause(); running = false; startText('Start (Enter)'); paint();
     if (early) { say('Stopped.', 'note'); if (!s.pulled || E.fightTime(s) < 15) return; s.dur = E.fightTime(s); }
     else say('Done. The summary is below.', 'note');
     summary(early);
@@ -1618,7 +1663,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
         return '<tr><td>' + (id === 'ignite' ? 'Ignite' : id === 'grave' ? 'Touch of the Grave' : S[id].name) + '</td><td class="num">' + (s.casts[id] || '') + '</td><td class="num">' + Math.round(100 * s.dmg[id] / s.total) + '%</td><td><span class="mini" style="width:' + (100 * s.dmg[id] / top) + '%"></span></td></tr>';
       }).join('') + '</table><p class="small">The sim\'s own split for this build: Arcane Missiles 24%, Arcane Blast 20%, Fire Blast 17%, Arcane Wrath 16%, Pyroblast 16%, Ignite 5%.</p></div></div>';
     if (!kept) h += '<p class="small">Not kept in the log: it ran ' + clock(ft) + ', under the ' + clock(opt.minSave) + ' set in Keep in the log.</p>';
-    var el = $('summary'); el.innerHTML = h; el.className = 'panel on';
+    var el = $('summary'); el.innerHTML = h; el.className = 'panel on'; document.body.classList.add('fought');
   }
   function tr(a, b) { return '<tr><td style="color:var(--dim);white-space:nowrap">' + a + '</td><td>' + b + '</td></tr>'; }
   function times(list) { return list.length ? 'at ' + list.map(function (t) { return t < 0 ? 'the pull' : clock(t); }).join(', ') : 'not used'; }
@@ -1632,7 +1677,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   $('start').onclick = function () { if (running) finish(true); else start(); };
   function listView() { $('list').innerHTML = E.rules(opt.build, opt.race).map(function (r) { return '<li data-rule="' + r[0] + '">' + r[1] + '</li>'; }).join(''); }
   listView(); historyView();
-  controls(); build(); idleView();
+  controls(); build(); idleView(); theatre(!!stage.on);
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; } };   // for checking the pictures
 })();
 </script>
