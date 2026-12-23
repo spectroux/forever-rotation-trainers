@@ -98,7 +98,7 @@
   }, true);
 
   // ---- the strip along the top of every page: where to send feedback, then spectroux's other places
-  var links = make('nav', 'links', '<div class="in"><p><span class="long">any feedback or reports?</span><span class="short">feedback?</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
+  var hasGuide = !!$('.guide'), links = make('nav', 'links', '<div class="in"><p><span class="long">' + (hasGuide ? 'raid guide, feedback or reports?' : 'any feedback or reports?') + '</span><span class="short">' + (hasGuide ? 'raid guide?' : 'feedback?') + '</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
     away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux', 'github') + '</p></div>');
   links.setAttribute('aria-label', 'Feedback and links'); document.body.insertBefore(links, document.body.firstChild);
   links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
@@ -146,7 +146,8 @@
 
   function section(title, cls2, nodes) { var s = make('section', cls2, title ? '<h2>' + title + '</h2>' : ''); nodes.forEach(function (n) { s.appendChild(n); }); rest.appendChild(s); return s; }
   var notes = all('aside .panel');
-  $('h2', notes[0]).textContent = 'the list'; section('', 'order', [notes.shift()]);
+  var guide = $('.guide'); if (guide) { guide.classList.add('fades'); rest.appendChild(guide); }      // the mage pages: the list and opener at a glance, and where the full guide is
+  $('h2', notes[0]).textContent = guide ? 'the list, in full' : 'the list'; section('', 'order', [notes.shift()]);
   section('', 'notes fades', notes);
   document.body.insertBefore(rest, wrap);
   var foot = make('footer', 'foot'), footIn = make('div', 'in'); footIn.appendChild(madeBy); foot.appendChild(footIn); document.body.insertBefore(foot, wrap); wrap.remove();
