@@ -373,6 +373,31 @@ function costOfAb2(st) { return E.costOf(st, 'ab') + 150; }
 E.press(s, 'ab'); go(s, s.cast.end - s.t - 0.1); assert.ok(E.press(s, 'ab').queued, 'queued with mana for it at the press');
 go(s, 0.3); assert.ok(s.events.some(e => e.kind === 'nomana'), 'refused as it begins, once the first has paid, and told');
 console.log('Evocation at 8% with Missile Barrage first, the low band, and refusals told');
+// 23 Dec: Rank 1 Fireball or Scorch as the filler. Asked for nothing, the model keeps Scorch; the page starts on Rank 1 Fireball (the preview page has Scorch alone)
+if (E.FILLERS) {
+  s = pull(fresh({ filler: 'fball', race: 'windshaper' })); s.cd.fb = 999; s.cd.aw = 999; s.chN = 4; s.chEnd = s.t + 12;
+  assert.strictEqual(E.advise(s).id, 'fball'); assert.strictEqual(E.advise(s).rule, 'scorch'); assert.strictEqual(E.barWord(s), 'fball');
+  assert.strictEqual(E.costOf(s, 'fball'), 30); assert.ok(E.castTime(s, 'fball') < E.gcdOf(s), 'the global cooldown outlasts the cast');
+  assert.ok(E.press(s, 'fball').good); assert.strictEqual(E.press(s, 'fball').ok, false, 'no second one until the global cooldown is nearly over');
+  assert.strictEqual(E.rules(4, 'gnome', 'fball').pop()[1], 'Rank 1 Fireball as the filler'); assert.strictEqual(E.rules(4, 'gnome').pop()[1], 'Scorch as the filler');
+  // a crit gives one Heating Up, and about one cast in five brings Missile Barrage; Scorch brings none
+  {
+    const seen = { fball: [0, 0], scorch: [0, 0] };
+    for (const id of ['fball', 'scorch']) for (let i = 0; i < 1500; i++) {
+      s = pull(fresh({ filler: id, seed: i + 1 })); s.cd.fb = 999; s.barEnd = -99; s.heatN = 0; s.heatEnd = -99; E.press(s, id); go(s, 1.6);
+      if (E.barrage(s)) seen[id][0]++; if (E.heat(s) === 1) seen[id][1]++;
+    }
+    assert.ok(Math.abs(seen.fball[0] / 1500 - 0.2) < 0.04 && seen.scorch[0] === 0, 'Missile Barrage: ' + JSON.stringify(seen));
+    assert.ok(seen.fball[1] > 200 && seen.scorch[1] > 200, 'Heating Up from crits: ' + JSON.stringify(seen));
+  }
+  // against the sim: level over 2 minutes with every mana buff, well ahead over 8, and further ahead with little mana
+  {
+    const P = (filler, dur, group) => E.par({ mode: 'raid', group, dur, build: 33, race: 'windshaper', filler }, 120).mean;
+    assert.ok(Math.abs(P('fball', 126, 'full') / P('scorch', 126, 'full') - 1) < 0.03);
+    assert.ok(P('fball', 480, 'full') > 1.02 * P('scorch', 480, 'full')); assert.ok(P('fball', 300, 'little') > 1.1 * P('scorch', 300, 'little'));
+  }
+  console.log('Rank 1 Fireball or Scorch as the filler');
+}
 const b = E.bot({ mode: 'raid', dur: 180, seed: 5 });
 console.log('opener:', b.log.slice(0, 6).map(e => e.id).join(' '));
 console.log('all trainer checks passed');
