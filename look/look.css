@@ -19,6 +19,18 @@ h1, h2 { margin: 0; color: inherit; text-transform: none; letter-spacing: 0; }
 .in { width: min(1180px, 100%); margin: 0 auto; padding-inline: max(18px, env(safe-area-inset-left)); }
 .say { font-weight: 600; letter-spacing: -.025em; }
 
+/* ---- the strip along the top */
+.links { background: #000; color: #ececec; font-size: 16px; transition: opacity .2s; }
+.links .in { display: flex; justify-content: space-between; gap: 16px; }
+.links p { margin: 0; white-space: nowrap; }
+.links a { display: inline-block; padding: 9px 0; }
+.links a:hover { color: var(--k); }
+.links p:first-child a { color: var(--k); font-weight: 700; }
+.links p:first-child a:hover { color: #fff; }
+.places { display: flex; gap: 22px; } .places a { text-decoration: none; } .places a:hover { text-decoration: underline; }
+.links .short { display: none; }
+.fighting .links { opacity: .25; } .theatre .links { visibility: hidden; }
+
 /* ---- the picker */
 .picker { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px 64px; align-items: center; padding-block: 26px 48px; }
 .picker > * { min-width: 0; }
@@ -201,6 +213,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .choice { gap: 14px; }
   .lead { gap: 10px; } .find { flex: 1 1 100%; }
   .brand { font-size: 18px; gap: 10px; } .brand img, .home img { width: 46px; }
+  .links { font-size: 15px; } .links .long { display: none; } .links .short { display: inline; } .places { gap: 14px; }
   .setup { gap: 8px 20px; padding-block: 12px; } .setup .controls { gap: 8px 16px; }
   .group > :is(span, label[for]) { font-size: 16px; } .seg button { padding-inline: 10px; }
   .gos { gap: 6px; } .gos .btn { flex: 1 1 auto; padding-inline: 6px; font-size: 15px; }
@@ -216,3 +229,4 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .notes table { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .prop, .hat [role=radio], .fades, .top-bar > .in { transition: none; } }
+@media (max-width: 380px) { .links { font-size: 14px; } .links .in, .places { gap: 11px; } }

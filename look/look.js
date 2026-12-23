@@ -98,6 +98,13 @@
     e.preventDefault(); e.stopPropagation(); if (mine && !open()) drawer(true); $('#find').focus();
   }, true);
 
+  // ---- the strip along the top of every page: where to send feedback, then spectroux's other places
+  function away(url, text) { return '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>'; }
+  var links = make('nav', 'links', '<div class="in"><p><span class="long">any feedback or reports?</span><span class="short">feedback?</span> ' + away('https://discord.gg/5vVY5JHUvr', 'join the discord') + '</p><p class="places">' +
+    away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux/forever-rotation-trainers', 'github') + '</p></div>');
+  links.setAttribute('aria-label', 'Feedback and links'); document.body.insertBefore(links, document.body.firstChild);
+  links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
+
   // ---- the front page
   if (!mine) {
     var top = $('#picker');
@@ -152,7 +159,7 @@
   function watch() {
     var on = /^Stop/.test(start.textContent) || sim && stop.classList.contains('on'); document.body.classList.toggle('binding', rebind.textContent === 'Done');
     if (on === fighting) return;
-    fighting = on; document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = on;
+    fighting = on; document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = links.inert = on;
     if (!sim) (on ? screen : go).insertBefore(start, on ? null : go.firstChild);      // this button is also how you stop
     if (!on) { document.body.classList.add('played'); return; }
     var box = stage.getBoundingClientRect(); if (!document.body.classList.contains('theatre') && (box.top < 0 || box.bottom > innerHeight)) stage.scrollIntoView();
