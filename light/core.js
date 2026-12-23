@@ -1,0 +1,202 @@
+// A small fight model for the rotation trainers: plain tables and arithmetic, so that it ports to Lua 5.1 line by line.
+// No browser calls, no closures kept in state, no integer maths past 2^53. A spec is a table of numbers and one list function.
+// The full WoWSims sim stays the reference: tools/light-check.mjs compares the two.
+var LIGHT = (function () {
+  var QUEUE = 0.4;                       // the spell queue window, as in the sim
+  var M31 = 2147483647;
+
+  // The same luck on both sides of a comparison: the nth roll of a kind is the same number whatever else was pressed.
+  function roll(s, kind) {
+    var n = (s.rolls[kind] || 0) + 1; s.rolls[kind] = n;
+    var x = (s.luck % M31 + kind * 7919 + n * 104729 + 12345) % M31, i;
+    for (i = 0; i < 3; i++) x = (x * 48271) % M31;
+    return x / M31;
+  }
+  function copy(o) {
+    if (o === null || typeof o !== 'object') return o;
+    var r = o instanceof Array ? [] : {}, k;
+    for (k in o) r[k] = copy(o[k]);
+    return r;
+  }
+
+  function haste(M, s) {
+    var h = 1, k;
+    for (k in M.haste) if ((s.aura[k] || 0) > s.t) h = h * M.haste[k];
+    return h;
+  }
+  function up(s, name) { return (s.aura[name] || 0) > s.t; }
+
+  function begin(M, seed, dur) {
+    var s = { t: 0, dur: dur || M.dur, luck: seed, rolls: {}, dmg: 0, mana: M.mana, gcd: 0, cast: null, queued: null,
+      cd: {}, aura: {}, auraFrom: {}, dot: {}, pend: [], hist: [], ev: [], over: false, casts: {}, last: -9, auto: null, used: {} };
+    var k;
+    for (k in M.start.aura) { s.aura[k] = M.start.aura[k]; s.auraFrom[k] = 0; }
+    if (M.auto) s.auto = { last: 0, next: M.auto.first, dur: M.auto.speed };
+    return s;
+  }
+
+  function hurt(M, s, d, key, at, tick) {
+    var p = { at: at, key: key, id: d.id, n: 0, crit: false, miss: false, tick: tick };
+    if (d.miss && roll(s, d.kind * 3 + 1) < d.miss) p.miss = true;
+    else {
+      p.crit = roll(s, d.kind * 3 + 2) < d.critP;
+      p.n = (p.crit ? d.crit : d.hit) * (1 + (roll(s, d.kind * 3 + 3) - 0.5) * (d.spread || 0));
+    }
+    s.pend[s.pend.length] = p;
+  }
+
+  // What a press does once its cast is over.
+  function land(M, s, key) {
+    var sp = M.spells[key], r = sp.pick ? sp.pick(s) : sp;
+    if (r.dmg) hurt(M, s, r.dmg, key, s.t + (M.travel || 0), false);
+    if (r.dot) s.dot[key] = { end: s.t + r.dot.dur, next: s.t + r.dot.every, r: r.dot };
+    if (sp.aura) { s.aura[sp.aura.name] = s.t + sp.aura.dur; s.auraFrom[sp.aura.name] = s.t; }
+    if (sp.also && roll(s, 91) < sp.also.chance) hurt(M, s, sp.also, sp.also.key, s.t + (M.travel || 0), false);      // an extra hit some presses bring
+  }
+
+  function ready(M, s, key) {           // when the button can next go, cost aside
+    var sp = M.spells[key], at = s.cd[key] || 0;
+    if (sp.gcd > 0) { if (s.gcd > at) at = s.gcd; if (s.cast && s.cast.end > at) at = s.cast.end; }
+    return at;
+  }
+  function cost(M, s, key) { var sp = M.spells[key]; return sp.pick ? sp.pick(s).cost : sp.cost; }
+
+  function fire(M, s, key, off) {
+    var sp = M.spells[key], c = cost(M, s, key), h;
+    if (c > s.mana) return 'cost';
+    if (M.autos) M.autos(M, s);          // trinkets, potions and runes go by themselves
+    s.mana = s.mana - c;
+    s.hist[s.hist.length] = { At: Math.round(s.t * 1e9), Key: key, Ready: Math.round(Math.min(s.t, s.free) * 1e9), Off: sp.gcd === 0 };
+    s.ev[s.ev.length] = { t: s.t, k: 'press', key: key, id: sp.id };
+    s.casts[key] = (s.casts[key] || 0) + 1;
+    if (sp.cd > 0) s.cd[key] = s.t + sp.cd;      // a cast with `cdAfter` starts its cooldown when it lands, below
+    if (sp.gcd > 0) { s.gcd = s.t + sp.gcd; s.free = s.gcd; }
+    if (sp.cast > 0) {
+      h = sp.hasted ? haste(M, s) : 1;
+      s.cast = { key: key, id: sp.id, s: s.t, e: s.t + sp.cast / h };
+      if (sp.cdAfter) s.cd[key] = s.cast.e + sp.cd;
+      if (s.cast.e > s.gcd) s.free = s.cast.e;
+    } else land(M, s, key);
+    return 'cast';
+  }
+
+  function press(M, s, key) {
+    var sp = M.spells[key], wait;
+    if (s.over) return 'over';
+    if (key === 'cancel') {
+      s.queued = null;
+      if (!s.cast) return 'nothing';
+      s.hist[s.hist.length] = { At: Math.round(s.t * 1e9), Key: 'cancel', Ready: Math.round(s.t * 1e9), Off: true };
+      s.cast = null; s.free = s.gcd > s.t ? s.gcd : s.t;
+      return 'cancelled';
+    }
+    if (!sp) return 'unknown';
+    wait = ready(M, s, key) - s.t;
+    if (wait > 1e-9) {
+      if (wait <= QUEUE) { s.queued = key; return 'queued'; }
+      return (s.cd[key] || 0) > s.t + QUEUE ? 'cooldown' : 'busy';
+    }
+    s.queued = null;
+    return fire(M, s, key);
+  }
+
+  // Runs the clock to `to`, playing whatever falls due on the way. With `list` set the list presses too, and `seen` hears each press.
+  function advance(M, s, to, list, seen) {
+    var t, i, k, d, p, what, key, h, at, guard = 0;
+    if (to > s.dur) to = s.dur;
+    while (!s.over && guard < 100000) {
+      guard = guard + 1;
+      t = to; what = 0;
+      if (s.cast && s.cast.e <= t) { t = s.cast.e; what = 1; }
+      if (s.auto && s.auto.next < t) { t = s.auto.next; what = 2; }
+      for (k in s.dot) if (s.dot[k].next < t) { t = s.dot[k].next; what = 3; key = k; }
+      for (i = 0; i < s.pend.length; i++) if (s.pend[i].at < t) { t = s.pend[i].at; what = 4; d = i; }
+      if (s.queued) { at = ready(M, s, s.queued); if (at < t) { t = at; what = 5; } }
+      if (list) { at = M.list(M, s, true); if (at !== null && at < t) { t = at < s.t ? s.t : at; what = 6; } }
+      if (t > s.t) { s.mana = s.mana + M.manaRate * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; s.t = t; }
+      if (what === 0) break;
+      if (what === 1) { key = s.cast.key; s.cast = null; land(M, s, key); }
+      else if (what === 2) {
+        hurt(M, s, M.auto.dmg, 'auto', s.t + (M.travel || 0), false);
+        if (M.auto.proc && roll(s, 90) < M.auto.proc.chance) { s.aura[M.auto.proc.name] = s.t + M.auto.proc.dur; s.auraFrom[M.auto.proc.name] = s.t; }
+        h = haste(M, s); s.auto.last = s.t; s.auto.dur = M.auto.speed / h; s.auto.next = s.t + s.auto.dur;
+      } else if (what === 3) {
+        d = s.dot[key];
+        hurt(M, s, d.r.dmg, key, s.t, true);
+        d.next = d.next + d.r.every;
+        if (d.next > d.end + 1e-6) delete s.dot[key];
+      } else if (what === 4) {
+        p = s.pend[d]; s.pend.splice(d, 1);
+        s.dmg = s.dmg + p.n;
+        if (M.gain && !p.miss && !p.tick) s.mana = Math.min(M.mana, s.mana + M.gain);
+        s.ev[s.ev.length] = { t: s.t, k: 'dmg', key: p.key, id: p.key === 'auto' ? 0 : M.spells[p.key] ? M.spells[p.key].id : (p.id || 0), other: p.key === 'auto' ? 4 : 0, n: p.n, c: p.crit, m: p.miss ? 'miss' : '', dot: p.tick };
+      } else if (what === 5) { key = s.queued; s.queued = null; fire(M, s, key); }
+      else if (what === 6) {
+        key = M.list(M, s, false);
+        if (key) { if (seen) seen(key, s.t, M.spells[key].gcd === 0); if (fire(M, s, key) !== 'cast') break; }
+      }
+    }
+    if (s.t >= s.dur - 1e-9) s.over = true;
+    return s;
+  }
+
+  function replay(M, seed, dur, hist, n, to) {
+    var s = begin(M, seed, dur), i;
+    for (i = 0; i < n && i < hist.length; i++) {
+      if (hist[i].At / 1e9 > to) break;
+      advance(M, s, hist[i].At / 1e9);
+      if (hist[i].Key === 'cancel') press(M, s, 'cancel'); else fire(M, s, hist[i].Key);
+    }
+    advance(M, s, to);
+    s.ev = [];
+    return s;
+  }
+
+  // What press k cost: the list's damage from the moment the player was free, less the damage with the press and the list after it.
+  function grade(M, seed, dur, hist, k, runs, horizon) {
+    var p = hist[k], from = p.Off ? p.At : Math.min(p.At, p.Ready), i, a, b, d, sum = 0, sq = 0, wants = {}, wantAt = 0, same = 0, failed = 0, first, n, key, best = 0, g;
+    while (k > 0 && hist[k - 1].At > from) from = hist[k - 1].At;
+    from = from / 1e9;
+    var end = from + horizon, base = replay(M, seed, dur, hist, k, from);
+    for (i = 0; i < runs; i++) {
+      a = copy(base); a.luck = seed * 7919 + k * 104729 + i; a.rolls = {};
+      b = copy(a);
+      first = true;
+      advance(M, a, end, true, function (key, at) { if (first) { first = false; wants[key] = (wants[key] || 0) + 1; wantAt = wantAt + at; if (key === p.Key) same = same + 1; } });
+      advance(M, b, p.At / 1e9);
+      if (p.Key === 'cancel') press(M, b, 'cancel'); else if (fire(M, b, p.Key) !== 'cast') failed = failed + 1;
+      advance(M, b, end, true);
+      d = (a.dmg - base.dmg) - (b.dmg - base.dmg);
+      sum = sum + d; sq = sq + d * d;
+    }
+    n = runs;
+    g = { cost: sum / n, n: runs, share: same / n, from: from, wantAt: wantAt / n, failed: failed, want: '' };
+    g.err = Math.sqrt(Math.max(0, sq / n - g.cost * g.cost) / n);
+    for (key in wants) if (wants[key] > best || (wants[key] === best && key < g.want)) { best = wants[key]; g.want = key; }
+    return g;
+  }
+
+  function next(M, seed, dur, hist, at, count, luck) {
+    var s = replay(M, seed, dur, hist, hist.length, at), picks = [];
+    s.luck = luck; s.rolls = {};
+    var stop = at + 12, step = at;
+    while (picks.length < count && !s.over && s.t < stop) {
+      step = step + 0.5;
+      advance(M, s, step, true, function (key, when, off) { if (picks.length < count) picks[picks.length] = { key: key, at: when, off: off }; });
+    }
+    return picks;
+  }
+
+  function par(M, seed, dur, runs) {
+    var i, s, sum = 0, sq = 0, casts = {}, k, d;
+    for (i = 0; i < runs; i++) {
+      s = begin(M, seed + i, dur); advance(M, s, s.dur, true);
+      d = s.dmg / s.dur; sum = sum + d; sq = sq + d * d;
+      for (k in s.casts) casts[k] = (casts[k] || 0) + s.casts[k] / runs;
+    }
+    return { dps: sum / runs, sd: Math.sqrt(Math.max(0, sq / runs - (sum / runs) * (sum / runs))), casts: casts };
+  }
+
+  return { begin: begin, advance: advance, press: press, fire: fire, ready: ready, cost: cost, up: up, haste: haste, grade: grade, next: next, par: par, replay: replay, copy: copy, roll: roll };
+})();
+if (typeof module !== 'undefined') module.exports = LIGHT;
