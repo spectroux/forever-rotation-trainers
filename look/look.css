@@ -95,6 +95,9 @@ button.pickw[aria-expanded=true] svg { transform: rotate(180deg); }
 .fighting .setup { opacity: .2; } .fighting .setup:hover, .fighting .setup:focus-within { opacity: 1; }
 .setup .controls { gap: 10px 26px; margin: 0; }
 .setup details .controls { padding: 4px 0 8px; }
+.setup select { appearance: none; min-height: 40px; max-width: 100%; padding: 6px 36px 6px 12px; border: 2px solid #666; border-radius: 0; color: var(--ink); font: 600 16px Overpass, sans-serif; cursor: pointer;
+  background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px; }
+.setup select:hover, .setup select:focus-visible { border-color: var(--k); }
 .setup .small { max-width: 100ch; }
 /* Start stays in reach at the bottom of the window while the settings are taller than it */
 .gos { display: flex; gap: 10px; flex-wrap: wrap; font-family: Overpass, sans-serif; position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 6px 0; margin: -6px 0; }
@@ -161,7 +164,7 @@ button.pickw[aria-expanded=true] svg { transform: rotate(180deg); }
 .fades { transition: opacity .2s; }
 .fighting .fades { opacity: .2; } .fighting .fades:hover, .fighting .fades:focus-within { opacity: 1; }
 .group { flex-wrap: wrap; gap: 4px 10px; }
-.group > span { font-size: 17px; color: var(--ink); }
+.group > :is(span, label[for]) { font-size: 17px; color: var(--ink); }
 .seg { border: 2px solid var(--line); border-radius: 0; flex-wrap: wrap; }
 .seg button { min-height: 40px; padding: 5px 12px; font-size: 16px; color: var(--ink); border-right: 2px solid var(--line); }
 #optQuiet button { border-bottom: 0; margin-bottom: 0; }
@@ -199,7 +202,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .lead { gap: 10px; } .find { flex: 1 1 100%; }
   .brand { font-size: 18px; gap: 10px; } .brand img, .home img { width: 46px; }
   .setup { gap: 8px 20px; padding-block: 12px; } .setup .controls { gap: 8px 16px; }
-  .group > span { font-size: 16px; } .seg button { padding-inline: 10px; }
+  .group > :is(span, label[for]) { font-size: 16px; } .seg button { padding-inline: 10px; }
   .gos { gap: 6px; } .gos .btn { flex: 1 1 auto; padding-inline: 6px; font-size: 15px; }
   .headline { gap: 12px; align-items: flex-start; } .headline .sub { font-size: 16px; }
   .finding .hatbox { display: none; }      /* so the results sit above a phone's keyboard */

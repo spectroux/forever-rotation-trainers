@@ -132,6 +132,10 @@
   function again_() { write(RACE, pickd); location.reload(); }      // another race has other buttons, so the page starts afresh
   // the cooldowns a racial can go off with
   function ties() { return order.filter(function (k) { return info[k].cd >= 60 && k !== byId[SPEC.tea] && k !== byId[race().racial] && [1857, 14185, 29166, 12051].indexOf(B[k].id) < 0; }); }
+  function choose(el, items, get, set) {
+    el.innerHTML = ''; items.forEach(function (it) { var o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; o.selected = String(get()) === String(it[0]); el.appendChild(o); });
+    el.onchange = function () { var i = el.selectedIndex; el.blur(); if (running) { controls(); return; } set(items[i][0]); };
+  }
   function simple(id, name, items) { seg($(id), items, function () { return opt[name]; }, function (v) { opt[name] = v; }); }
   var ONOFF = [[true, 'On'], [false, 'Off']];
   function controls() {
@@ -139,9 +143,9 @@
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
     if (SPEC.races) {
-      seg($('optRace'), SPEC.races.map(function (x) { return [x.id, x.name]; }), function () { return race().id; }, function (v) { if (v !== race().id) { pickd.race = v; again_(); } });
+      choose($('optRace'), SPEC.races.map(function (x) { return [x.id, x.name]; }), function () { return race().id; }, function (v) { if (v !== race().id) { pickd.race = v; again_(); } });
       $('racialGroup').style.display = race().racial ? '' : 'none';
-      if (race().racial) { $('racialName').textContent = SPEC.names[race().racial]; seg($('optRacial'), [['button', 'Own button'], ['trinket', 'With trinkets, by itself']].concat(ties().map(function (k) { return [B[k].id, 'With ' + B[k].name]; })), function () { return pickd.racial; }, function (v) { if (v !== pickd.racial) { var now_ = pickd.racial === 'trinket' || v === 'trinket'; pickd.racial = v; write(RACE, pickd); if (now_) again_(); } }); }
+      if (race().racial) { $('racialName').textContent = SPEC.names[race().racial]; choose($('optRacial'), [['button', 'Own button'], ['trinket', 'With trinkets, by itself']].concat(ties().map(function (k) { return [B[k].id, 'With ' + B[k].name]; })), function () { return pickd.racial; }, function (v) { if (v !== pickd.racial) { var now_ = pickd.racial === 'trinket' || v === 'trinket'; pickd.racial = v; write(RACE, pickd); if (now_) again_(); } }); }
     }
     if (SPEC.tea) { var tk = byId[SPEC.tea]; seg($('optTea'), [[false, 'Own button'], [true, 'Drunk for you']], function () { return !!auto[tk]; }, function (v) { auto[tk] = v; write(AUTO, auto); }); }
     if (SPEC.walk) {
@@ -243,15 +247,20 @@
     if (fire(combo(ev, b)) || running) ev.preventDefault();
   });
   window.addEventListener('keyup', function (ev) { var h = SPEC.walk && holding(baseOf(ev)); if (h) arena.key(h, false); });
-  window.addEventListener('wheel', function (ev) { if (!running && !listenFor) return; if (fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown')) || running) ev.preventDefault(); }, { passive: false });
-  window.addEventListener('mousedown', function (ev) { if (ev.button < 3) return; if (fire(combo(ev, 'mouse' + (ev.button + 1))) || running) ev.preventDefault(); });
-  window.addEventListener('mouseup', function (ev) { if (ev.button >= 3 && running) ev.preventDefault(); });
+  // The browser's own use of the wheel, the wheel button and the side buttons (scrolling, back and forward) is held off in a fight, for two
+  // seconds after it, while keys are being changed and in theatre mode. The buttons are also held off wherever the cursor is on the fight.
+  var endedAt = -1e9;
+  function busy() { return running || rebinding || !!listenFor || opt.theatre || performance.now() - endedAt < 2000; }
+  function ours(ev) { return (ev.button === 1 || ev.button >= 3) && (busy() || !!(ev.target.closest && ev.target.closest('#screen'))); }
+  window.addEventListener('wheel', function (ev) { if (!busy()) return; if (running || listenFor) fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown')); if (running || listenFor || !rebinding) ev.preventDefault(); }, { passive: false });
+  window.addEventListener('mousedown', function (ev) { if (!ours(ev)) return; ev.preventDefault(); fire(combo(ev, 'mouse' + (ev.button === 1 ? 3 : ev.button + 1))); });
+  ['mouseup', 'auxclick'].forEach(function (n) { window.addEventListener(n, function (ev) { if (ours(ev)) ev.preventDefault(); }); });
 
   // ---- the fight
   var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {};
   function start() {
     if (!ready || running || rebinding) return;
-    audio(); fightNo++;
+    audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
     seed = 1 + Math.floor(Math.random() * 2e9); judged = []; want = null; wantAt = -9; slipHint = false; wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
     weaves = []; weaveAt = 0; if (arena) arena.reset();
     s = call('start', { seed: seed }); s = call('advance', { to: -3 });
@@ -535,7 +544,7 @@
   var summed = null;
   function finish(stopped, why) {
     if (!running) return;
-    running = false; paused = false; $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
+    running = false; paused = false; endedAt = performance.now(); $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
     order.forEach(function (k) { tile[k].el.classList.remove('hint'); });
     if (s.t < 10) { say(why || 'Stopped.', 'note'); return; }
     paint(); document.body.classList.add('fought'); summed = { t: s.t, dur: s.dur, dmg: s.dmg, stopped: stopped, date: Date.now(), kept: false }; say(why || (stopped ? 'Stopped at ' + clock(s.t) + '.' : 'The fight is over.'), 'note'); summary();
