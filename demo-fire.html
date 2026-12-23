@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Demonology warlock, Fire trainer for WoW Forever</title>
 <link rel="stylesheet" href="shared/trainer.css">
-<style>:root { --cls: #8788EE; --glow: #ff9a4a; --res: #2f62c4; }</style>
+<style>:root { --cls: #8788EE; --dotc: #9a68f0; --glow: #ff9a4a; --res: #2f62c4; }</style>
 <meta name="theme-color" content="#a9aaf5">
 <link rel="icon" href="look/mage.png">
 <link rel="stylesheet" href="look/look.css">
@@ -27,6 +27,8 @@
       <div class="controls">
         <div class="group"><span>Fight</span><div class="seg" id="optDur"></div></div>
         <div class="group"><span>Show the next press</span><div class="seg" id="optHint"></div></div>
+        <div class="group" id="lineGroup" title="The next few presses slide towards a line. Press each one as it gets there."><span>Timeline (a test)</span><div class="seg" id="optLine"></div></div>
+        <div class="group" id="dotGroup"><span>DoTs and debuffs</span><div class="seg" id="optDots"></div></div>
         <div class="group"><span>Stop on a mistake</span><div class="seg" id="optCoach"></div></div>
       </div>
       <div class="controls" id="raceControls">
@@ -65,11 +67,13 @@
         </div></div>
         <div id="mid">
           <div id="buffs"></div>
+          <div id="dots"></div>
           <div class="ubar swing" id="swMH"><i></i><em><span id="swMHn"></span><span id="swMHt"></span></em></div>
           <div class="ubar swing" id="swOH"><i></i><em><span id="swOHn"></span><span id="swOHt"></span></em></div>
           <div class="ubar" id="cast"><i></i><em><span id="castName"></span><span id="castLeft"></span></em></div>
           <div class="ubar" id="res"><i></i><div id="gain"></div><em id="resN"></em></div>
           <div id="cps" style="display:none"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="line"><u></u></div>
           <div class="rowi" id="main"></div>
           <div class="rowi" id="second"></div>
           <div id="unit"><p id="petLine"></p><div id="petBar"></div><div class="ubar" id="petDo"><i></i><em><span></span><span></span></em></div><div class="ubar" id="petHp"><i></i><em></em></div><div class="ubar" id="petPow"><i></i></div><div class="ubar" id="player"><i></i><em>You</em></div></div>
