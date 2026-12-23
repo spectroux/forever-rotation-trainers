@@ -45,7 +45,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     if (key === EV || key === SND) s.x.cp = LIGHT.roll(s, 92) < 0.6 ? 1 : 0;
   };
   M.list = function (M, s, when) {
-    var k, at, left = s.dur - s.t;
+    var k, at, left = s.dur - s.t, tea;
     if (up(s, 'vanish')) k = GAR;
     else if (ok(s, SHANK) && s.mana <= 80) k = SHANK;
     else if (ok(s, AR) && up(s, 'snd')) k = AR;
@@ -54,10 +54,13 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     else if (s.x.cp >= 4 || (s.x.cp >= 3 && left <= 6)) k = EV;
     else k = SS;
     at = Math.max(s.t, LIGHT.ready(M, s, k), LIGHT.afford(M, s, k));
+    // Thistle Tea is off the global cooldown: it goes the moment a press could, if energy is 15 or less then
+    tea = k !== SHANK && k !== GAR && ok(s, TEA) && s.x.cp < 5 && s.mana + (Math.max(s.t, s.gcd) - s.t) * 10 <= 15;
+    if (tea) at = Math.max(s.t, s.gcd);
     if (when) return (s.cd[SHANK] || 0) > s.t && s.cd[SHANK] < at ? s.cd[SHANK] : at;      // look again when Shank comes off cooldown
     if (at > s.t + 1e-9) return null;
     if (ok(s, VAN) && !up(s, 'gar') && !up(s, 'vanish') && s.mana >= 50 && s.x.cp < 5 && s.t >= 1 && s.gcd <= s.t + 1e-9) return VAN;
-    if (ok(s, TEA) && s.mana <= 15 && s.x.cp < 5) return TEA;
+    if (tea) return TEA;
     return k;
   };
   LIGHT_SPECS['combat-daggers'] = M;

@@ -62,7 +62,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     }
   };
   M.list = function (M, s, when) {
-    var k, at, end = s.dur - s.t, cp = s.x.cp, gar = left(s, GAR);
+    var k, at, end = s.dur - s.t, cp = s.x.cp, gar = left(s, GAR), tea;
     if (gar <= 0 && cp < 5 && (up(s, 'vanish') || up(s, 'gs'))) k = GAR;
     else if (ok(s, SHANK) && s.mana <= 80) k = SHANK;
     else if (cp >= 3 && !s.dot[RUP] && end > 6) k = RUP;
@@ -71,11 +71,14 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     else if (ok(s, GS) && gar <= 4) k = GS;
     else k = HEMO;
     at = Math.max(s.t, LIGHT.ready(M, s, k), LIGHT.afford(M, s, k));
+    // Thistle Tea is off the global cooldown: it goes the moment a press could, if energy is 15 or less then
+    tea = k !== SHANK && k !== GAR && ok(s, TEA) && s.x.cp < 5 && s.mana + (Math.max(s.t, s.gcd) - s.t) * 10 <= 15;
+    if (tea) at = Math.max(s.t, s.gcd);
     if (when) return (s.cd[SHANK] || 0) > s.t && s.cd[SHANK] < at ? s.cd[SHANK] : at;
     if (at > s.t + 1e-9) return null;
     if (ok(s, VAN) && gar <= 0 && !up(s, 'vanish') && !up(s, 'gs') && cp < 5 && s.t >= 1 && s.gcd <= s.t + 1e-9 && (s.mana >= 30 && s.t < 2 || !ok(s, GS))) return VAN;
     if (ok(s, PRE) && cp <= 3) return PRE;
-    if (ok(s, TEA) && s.mana <= 15 && cp < 5) return TEA;
+    if (tea) return TEA;
     if (k === EV && cp >= 5 && ok(s, CB)) return CB;
     return k;
   };
