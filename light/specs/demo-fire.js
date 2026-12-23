@@ -34,6 +34,10 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   M.landed = function (M, s, key) {
     if (key === SP && s.t >= 0.65 * s.dur) { if (!up(s, 'dec')) s.auraFrom.dec = s.t; s.aura.dec = s.t + 10; }
   };
+  M.pressed = function (M, s, key) {
+    if (key === DOOM) { delete s.dot[AGONY]; s.aura.agony = 0; }      // one bane at a time: a new one takes the other off
+    if (key === AGONY) { delete s.dot[DOOM]; s.aura.doom = 0; }
+  };
   M.autos = function (M, s) {
     if (s.mana < 0.7 * M.mana && s.t - (s.used.rune || -999) >= 120) { s.used.rune = s.t; s.mana = s.mana + 1198; }
     else if (s.mana < 0.5 * M.mana && s.t - (s.used.pot || -999) >= 120) { s.used.pot = s.t; s.mana = s.mana + 1847; }

@@ -44,6 +44,7 @@ var LIGHT = (function () {
     if (M.start.gcd) { s.gcd = M.start.gcd; s.free = M.start.gcd; }      // a cast from before the pull is still going
     for (k in (M.start.x || {})) s.x[k] = M.start.x[k];
     if (M.auto) s.auto = { last: 0, next: M.auto.first, dur: M.auto.speed };
+    if (M.auto2) s.auto2 = { last: 0, next: M.auto2.first, dur: M.auto2.speed };      // the off hand
     for (k in (M.start.cd || {})) s.cd[k] = M.start.cd[k];
     if (M.start.land) for (k = 0; k < M.start.land.length; k++) { s.t = M.start.land[k].at; land(M, s, M.start.land[k].key); s.t = 0; }      // a cast from before the pull lands
     return s;
@@ -81,6 +82,10 @@ var LIGHT = (function () {
     if (sp.gcd > 0) { if (s.gcd > at) at = s.gcd; if (s.cast && s.cast.e > at) at = s.cast.e; }
     return at;
   }
+  // The pool the buttons spend, a second: mana, or energy when the spec says so.
+  function rate(M, s) { return M.regen ? M.regen(M, s) : M.manaRate; }
+  // When the pool will hold enough for this button, for a list that waits on energy.
+  function afford(M, s, key) { var c = cost(M, s, key), r = rate(M, s); return c <= s.mana ? s.t : r > 0 ? s.t + (c - s.mana) / r : s.t + 999; }
   function cost(M, s, key) { var sp = M.spells[key]; return sp.pick ? sp.pick(s).cost : sp.cost; }
 
   function fire(M, s, key, off) {
@@ -136,17 +141,21 @@ var LIGHT = (function () {
       t = to; what = 0;
       if (s.cast && s.cast.e <= t) { t = s.cast.e; what = 1; }
       if (s.auto && s.auto.next < t) { t = s.auto.next; what = 2; }
+      if (s.auto2 && s.auto2.next < t) { t = s.auto2.next; what = 7; }
       for (k in s.dot) if (s.dot[k].next < t || (what === 1 && s.dot[k].next <= t + 1e-9)) { t = s.dot[k].next; what = 3; key = k; }
       for (i = 0; i < s.pend.length; i++) if (s.pend[i].at < t) { t = s.pend[i].at; what = 4; d = i; }
       if (s.queued) { at = ready(M, s, s.queued); if (at < t) { t = at; what = 5; } }
       if (list) { at = M.list(M, s, true); if (at !== null && at < s.idle) at = s.idle; if (at !== null && at < t) { t = at < s.t ? s.t : at; what = 6; } }
-      if (t > s.t) { s.mana = s.mana + M.manaRate * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; side(M, s, t); s.t = t; }
+      if (t > s.t) { s.mana = s.mana + rate(M, s) * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; side(M, s, t); s.t = t; }
       if (what === 0) break;
       if (what === 1) { key = s.cast.key; s.cast = null; if (!M.spells[key].channel) land(M, s, key); }
       else if (what === 2) {
         hurt(M, s, M.auto.dmg, 'auto', s.t + travel(M, s), false);
         if (M.auto.proc && roll(s, 90) < M.auto.proc.chance) { s.aura[M.auto.proc.name] = s.t + M.auto.proc.dur; s.auraFrom[M.auto.proc.name] = s.t; }
         h = haste(M, s); s.auto.last = s.t; s.auto.dur = M.auto.speed / h; s.auto.next = s.t + s.auto.dur;
+      } else if (what === 7) {
+        hurt(M, s, M.auto2.dmg, 'auto2', s.t, false);
+        h = haste(M, s); s.auto2.last = s.t; s.auto2.dur = M.auto2.speed / h; s.auto2.next = s.t + s.auto2.dur;
       } else if (what === 3) {
         d = s.dot[key];
         hurt(M, s, d.r.dmg, key, s.t, true);
@@ -157,7 +166,7 @@ var LIGHT = (function () {
         s.dmg = s.dmg + p.n;
         if (M.gain && !p.miss && !p.tick) s.mana = Math.min(M.mana, s.mana + M.gain);
         if (M.hit && !p.miss && !p.tick) M.hit(M, s, p);
-        s.ev[s.ev.length] = { t: s.t, k: 'dmg', key: p.key, id: p.key === 'auto' ? 0 : M.spells[p.key] ? M.spells[p.key].id : (p.id || 0), other: p.key === 'auto' ? 4 : 0, n: p.n, c: p.crit, m: p.miss ? 'miss' : '', dot: p.tick };
+        s.ev[s.ev.length] = { t: s.t, k: 'dmg', key: p.key, id: p.key === 'auto' || p.key === 'auto2' ? 0 : M.spells[p.key] ? M.spells[p.key].id : (p.id || 0), other: p.key === 'auto' ? (M.auto2 ? 3 : 4) : p.key === 'auto2' ? 3 : 0, tag: p.key === 'auto2' ? 15 : 0, n: p.n, c: p.crit, m: p.miss ? 'miss' : '', dot: p.tick };
       } else if (what === 5) { key = s.queued; s.queued = null; fire(M, s, key); }
       else if (what === 6) {
         key = M.list(M, s, false);
@@ -226,6 +235,6 @@ var LIGHT = (function () {
     return { dps: sum / runs, sd: Math.sqrt(Math.max(0, sq / runs - (sum / runs) * (sum / runs))), casts: casts };
   }
 
-  return { begin: begin, advance: advance, press: press, fire: fire, ready: ready, cost: cost, up: up, haste: haste, hurt: hurt, grade: grade, next: next, par: par, replay: replay, copy: copy, roll: roll };
+  return { begin: begin, advance: advance, press: press, fire: fire, ready: ready, cost: cost, afford: afford, up: up, haste: haste, hurt: hurt, grade: grade, next: next, par: par, replay: replay, copy: copy, roll: roll };
 })();
 if (typeof module !== 'undefined') module.exports = LIGHT;

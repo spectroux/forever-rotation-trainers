@@ -25,6 +25,10 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   M.spells[SP] = { id: 17923, cd: 0, gcd: 1.44, cast: 1.44, cost: 168, aura: { name: 'brand', dur: 10 }, stream: { dps: 105, dur: 10, max: 1 }, dmg: { kind: 10, hit: 594, crit: 1189, critP: 0.27, spread: 0.06 } };
   M.spells[TAP] = { id: 11689, cd: 0, gcd: 1.44, cast: 0, cost: 0, mana: 628 };
 
+  M.pressed = function (M, s, key) {
+    if (key === DOOM) { delete s.dot[AGONY]; s.aura.agony = 0; }      // one bane at a time: a new one takes the other off
+    if (key === AGONY) { delete s.dot[DOOM]; s.aura.doom = 0; }
+  };
   M.autos = function (M, s) {
     if (s.mana < 0.7 * M.mana && s.t - (s.used.rune || -999) >= 120) { s.used.rune = s.t; s.mana = s.mana + 1200; }
     else if (s.mana < 0.5 * M.mana && s.t - (s.used.pot || -999) >= 120) { s.used.pot = s.t; s.mana = s.mana + 1803; }

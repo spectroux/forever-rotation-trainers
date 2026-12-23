@@ -12,8 +12,8 @@ var LIGHT_ENGINE = (function () {
   function state(s) {
     var b = [], k, sp, c, ev = s.ev; s.ev = [];
     for (k in M.spells) { sp = M.spells[k]; c = LIGHT.cost(M, s, k); b.push({ key: k, r: Math.max(0, s.cd[k] || 0), cd: sp.cd, why: c > s.mana ? 'cost' : '', cost: c, cast: sp.cast }); }
-    return { t: s.t, dur: s.dur, over: s.over, dmg: s.dmg, hp: Math.max(0, 1 - s.t / s.dur), mana: s.mana, mmana: M.mana, en: 0, men: 0, rage: 0, mrage: 0, cp: 0, health: 1, mhealth: 1,
-      gcd: s.gcd, cast: s.cast ? { key: s.cast.key, id: s.cast.id, s: s.cast.s, e: s.cast.e } : null, q: s.queued || '', mh: s.auto && M.melee ? [s.auto.last, s.auto.next, s.auto.dur] : null, oh: null,
+    return { t: s.t, dur: s.dur, over: s.over, dmg: s.dmg, hp: Math.max(0, 1 - s.t / s.dur), mana: M.power ? 0 : s.mana, mmana: M.power ? 0 : M.mana, en: M.power === 'energy' ? s.mana : 0, men: M.power === 'energy' ? M.mana : 0, rage: M.power === 'rage' ? s.mana : 0, mrage: M.power === 'rage' ? M.mana : 0, cp: s.x.cp || 0, health: 1, mhealth: 1,
+      gcd: s.gcd, cast: s.cast ? { key: s.cast.key, id: s.cast.id, s: s.cast.s, e: s.cast.e } : null, q: s.queued || '', mh: s.auto && M.melee ? [s.auto.last, s.auto.next, s.auto.dur] : null, oh: s.auto2 ? [s.auto2.last, s.auto2.next, s.auto2.dur] : null,
       rng: s.auto && !M.melee ? [s.auto.last, s.auto.next, s.auto.dur] : null, mov: false, shot: s.auto ? s.auto.last : 0, swing: 0, mhn: null, rngn: s.auto && !M.melee ? [s.auto.next, s.auto.dur] : null,
       spd: 7, wind: 0, dist: M.dist || 0, b: b, self: auras(s, false), target: auras(s, true), ev: ev, presses: s.hist.length, pets: [], petdmg: s.pet };
   }
