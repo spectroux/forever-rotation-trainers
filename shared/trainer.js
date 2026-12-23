@@ -15,13 +15,16 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, dots: 'bars', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
   var worker = null, waiting = {}, askId = 0;
-  function ask(name, args, then) { var id = ++askId; waiting[id] = then; worker.postMessage({ id: id, name: name, args: JSON.stringify(args || {}) }); }
+  function ask(name, args, then) {
+    if (window.LIGHT_ENGINE) { var j = JSON.stringify(args || {}); setTimeout(function () { var r = JSON.parse(LIGHT_ENGINE.call(name, j)); if (r && r.error) console.error(r.error); else then(r); }, 0); return; }      // the light model grades on this side, it is quick enough
+    var id = ++askId; waiting[id] = then; worker.postMessage({ id: id, name: name, args: JSON.stringify(args || {}) }); }
   async function boot() {
+    if (window.LIGHT_ENGINE) { window.trainerCall = LIGHT_ENGINE.call; return; }      // a page on the light model: no sim to unpack
     var raw = atob(SIM.gz), bytes = new Uint8Array(raw.length), i;
     for (i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     SIM.gz = raw = null;
@@ -39,7 +42,7 @@
   var pickd = Object.assign({ race: '', racial: 'button' }, read(RACE, {}));
   function race() { var f = SPEC.races.filter(function (x) { return x.id === (pickd.race || SPEC.race); }); return f[0] || SPEC.races.filter(function (x) { return x.id === SPEC.race; })[0]; }
   function racial() { return SPEC.races && race().racial && pickd.racial !== 'trinket' ? race().racial : 0; }
-  function setup(req) { return { request: req, own: !!SPEC.walk, spells: racial() ? [racial()] : [], items: SPEC.tea ? [SPEC.tea] : [], pull: ownPull() ? SPEC.pull : [] }; }
+  function setup(req) { return { request: req, own: !!SPEC.walk, spells: racial() ? [racial()] : [], items: SPEC.tea ? [SPEC.tea] : [], pull: ownPull() ? SPEC.pull : [], trap: SPEC.walk ? opt.trap : 0 }; }
   function ownPull() { return !!SPEC.pull && opt.pull === 'own'; }      // the presses before the pull are the person's
   function request() {
     var r = JSON.parse(JSON.stringify(SPEC.request));
@@ -47,6 +50,7 @@
     if (SPEC.stealth) stealthy(r, opt.stealth);
     if (SPEC.walk) {
       var p = r.raid.parties[0].players[0]; p.hunter.options.classOptions.missedWeaves = 0;      // the list takes every weave, as something to aim at
+      if (opt.trap < 5) p.rotation.valueVariables.forEach(function (v) { if (v.name === 'Walk-in range') v.value.const.val = String(opt.trap - 0.01); });      // a shorter trap reach: the list walks in that far too
       if (opt.boots) p.equipment.items[9].enchant = opt.boots; else delete p.equipment.items[9].enchant;
       ['melee', 'ranged'].forEach(function (k, i) { var it = weapon(p, i), v = opt.speeds && opt.speeds[k]; if (!it) return; if (v && v !== it.weaponSpeed) { var by = v / it.weaponSpeed; it.weaponSpeed = v; Object.keys(it.scalingOptions).forEach(function (q) { var o = it.scalingOptions[q]; o.weaponDamageMin *= by; o.weaponDamageMax *= by; }); } });
     }
@@ -175,7 +179,7 @@
     }
     if (SPEC.tea) { var tk = byId[SPEC.tea]; seg($('optTea'), [[false, 'Own button'], [true, 'Drunk for you']], function () { return !!auto[tk]; }, function (v) { auto[tk] = v; write(AUTO, auto); }); }
     if (SPEC.walk) {
-      [['optBoots', 'boots', [[8737, 'Speed, 8%'], [911, 'Minor Speed, 4%'], [1887, 'Agility, 7'], [0, 'None']]]].forEach(function (x) { seg($(x[0]), x[2], function () { return opt[x[1]]; }, function (v) { if (v !== opt[x[1]]) { opt[x[1]] = v; setTimeout(reload, 20); } }); });
+      [['optBoots', 'boots', [[8737, 'Speed, 8%'], [911, 'Minor Speed, 4%'], [1887, 'Agility, 7'], [0, 'None']]], ['optTrap', 'trap', [[5, '5 yd, as melee'], [3, '3 yd, a guess']]]].forEach(function (x) { seg($(x[0]), x[2], function () { return opt[x[1]]; }, function (v) { if (v !== opt[x[1]]) { opt[x[1]] = v; setTimeout(reload, 20); } }); });
       simple('optWalk', 'walker', [['auto', 'Done for you'], ['own', 'You walk']]);
       $('runSpeed').textContent = 'You run ' + runSpeed().toFixed(2) + ' yards a second.';
       simple('optAD', 'adStrafe', [[true, 'Strafe'], [false, 'Turn']]); simple('optRings', 'rings', ONOFF); simple('optMouse', 'mouse', [[0.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']]);
@@ -329,6 +333,7 @@
     s = merge(call('press', { key: key })); return s.res;
   }
   function merge(r) { var ev = s ? s.ev : []; r.state.ev = (ev || []).concat(r.state.ev || []); r.state.res = r.res; return r.state; }
+  var TRAPS = { 14305: 1, 13813: 1, 13795: 1, 14317: 1, 14316: 1 };      // a hunter's traps lie where they are placed
   var WHY = { cooldown: "isn't ready yet", busy: '', cost: '', charges: 'has no charges', moving: "can't be cast on the move", range: 'is out of range', cannot: "can't be used yet", early: '' };
   function doPress(k) {
     if (!running) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); return; }
@@ -341,7 +346,10 @@
     if (racial() && pickd.racial === B[k].id) { var own = s.b.filter(function (x) { return x.key === k; })[0]; if (own && !own.why && own.r <= s.t + 0.4) act(byId[racial()]); }
     var res = act(k), id = B[k].id, stance = opt.macro && SPEC.macro && SPEC.macro[id];
     if (res === 'cannot' && stance && !has(s.self, stance)) { autoKeys[s.presses] = 1; if (act(keyOf(stance)) !== 'cast') delete autoKeys[s.presses]; else { after(); return; } }
-    if (res === 'cast' || res === 'queued' || res === 'cancelled') { if (res === 'cast') after(); return; }
+    if (res === 'cast' || res === 'queued' || res === 'cancelled') {
+      if (res === 'cast') { after(); if (arena && TRAPS[id] && s.dist > opt.trap + 1e-6) setTimeout(function () { say('That trap lies ' + s.dist.toFixed(1) + ' yards from the target and will not spring. It needs ' + opt.trap + '.', 'bad'); }, 0); }
+      return;
+    }
     var name = B[k].name, text = res === 'cost' ? (s.men ? 'Not enough energy' : s.mrage ? 'Not enough rage' : 'Not enough mana') : res === 'early' ? (ownPull() ? 'That would start the fight early' : 'Wait for the pull') : res === 'busy' ? 'Another action is in progress' : name + ' ' + (WHY[res] || "can't be used yet");
     if (res === 'range' && arena) text = arena.zone() === 'range' ? 'You are too far away' : 'Target is too close';
     refuse(text);

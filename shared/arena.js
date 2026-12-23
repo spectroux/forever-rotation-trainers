@@ -80,6 +80,7 @@ window.Arena = function (api) {
     g.lineWidth = 1; for (var i = -40; i <= 40; i += 5) { line(i, -40, i, 40, 'rgba(255,255,255,.055)'); line(-40, i, 40, i, 'rgba(255,255,255,.055)'); }
     var z = zone(dist());
     function ring(rad, col, w) { g.lineWidth = w; for (var i = 0; i < 72; i++) { var a = i * Math.PI / 36, b = a + Math.PI / 36; line(Math.cos(a) * rad, Math.sin(a) * rad, Math.cos(b) * rad, Math.sin(b) * rad, col); } }
+    if (api.opt().rings && api.opt().trap < MELEE) ring(api.opt().trap, dist() <= api.opt().trap ? 'rgba(240,170,60,.95)' : 'rgba(240,170,60,.5)', 2);      // where a trap springs, when that is closer than a swing
     if (api.opt().rings) { ring(MELEE, z === 'melee' ? 'rgba(88,201,139,.95)' : 'rgba(88,201,139,.45)', z === 'melee' ? 3 : 2); ring(SHOOT, z === 'range' ? 'rgba(96,165,250,.95)' : z === 'dead' ? 'rgba(239,106,106,.95)' : 'rgba(96,165,250,.4)', z === 'melee' ? 2 : 3); }
     function stand(img, x, y, tall, bright, z) {
       var p = pt(x, y, 0), q = pt(x, y, z || 0); if (!p || !q) return; var h = tall * p[2], w = h * img.width / img.height; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(p[0], p[1], w * 0.5, w * 0.17, 0, 0, 7); g.fill();
