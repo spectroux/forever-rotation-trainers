@@ -67,7 +67,7 @@ var LIGHT = (function () {
 
   // What a press does once its cast is over.
   function land(M, s, key) {
-    var sp = M.spells[key], r = sp.pick ? sp.pick(s) : sp;
+    var sp = M.spells[key], r = sp.pick ? sp.pick(s, true) : sp;      // true: the cast is landing, and s.paid is what it cost
     if (r.dmg) hurt(M, s, r.dmg, key, s.t + (r.travel !== undefined ? r.travel : travel(M, s)), false);
     if (r.mana) s.mana = Math.min(M.mana, s.mana + r.mana);
     if (r.dot) s.dot[key] = { end: s.t + travel(M, s) + r.dot.dur, next: s.t + travel(M, s) + r.dot.every, r: r.dot };
@@ -94,6 +94,7 @@ var LIGHT = (function () {
     if (M.can && !M.can(M, s, key)) return 'cannot';
     if (M.autos) M.autos(M, s);          // trinkets, potions and runes go by themselves
     s.mana = s.mana - c;
+    s.paid = c;
     s.hist[s.hist.length] = { At: Math.round(s.t * 1e9), Key: key, Ready: Math.round(Math.min(s.t, s.free) * 1e9), Off: sp.gcd === 0 };
     s.ev[s.ev.length] = { t: s.t, k: 'press', key: key, id: sp.id };
     s.casts[key] = (s.casts[key] || 0) + 1;
@@ -150,7 +151,7 @@ var LIGHT = (function () {
       if (what === 0) break;
       if (what === 1) { key = s.cast.key; s.cast = null; if (!M.spells[key].channel) land(M, s, key); }
       else if (what === 2) {
-        hurt(M, s, M.auto.dmg, 'auto', s.t + travel(M, s), false);
+        if (!(M.swing && M.swing(M, s))) hurt(M, s, M.auto.dmg, 'auto', s.t + travel(M, s), false);      // a spec can turn the swing into something else, as Heroic Strike does
         if (M.auto.proc && roll(s, 90) < M.auto.proc.chance) { s.aura[M.auto.proc.name] = s.t + M.auto.proc.dur; s.auraFrom[M.auto.proc.name] = s.t; }
         h = haste(M, s); s.auto.last = s.t; s.auto.dur = M.auto.speed / h; s.auto.next = s.t + s.auto.dur;
       } else if (what === 7) {
