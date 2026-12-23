@@ -103,7 +103,8 @@ button.pickw[aria-expanded=true] svg { transform: rotate(180deg); }
 
 /* ---- the settings, above the fight */
 .setup { padding-block: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; transition: opacity .2s; }
-.setup > .controls, .setup > details[open], .gos { flex: 1 0 100%; min-width: 0; }
+.setup > details[open], .gos { flex: 1 0 100%; min-width: 0; }
+.setup > .controls { display: contents; }      /* every setting shares the same lines, so a short row doesn't take one to itself */
 .fighting .setup { opacity: .2; } .fighting .setup:hover, .fighting .setup:focus-within { opacity: 1; }
 .setup .controls { gap: 10px 26px; margin: 0; }
 .setup details .controls { padding: 4px 0 8px; }

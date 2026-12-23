@@ -31,6 +31,9 @@
         <div class="group" id="dotGroup"><span>DoTs and debuffs</span><div class="seg" id="optDots"></div></div>
         <div class="group"><span>Stop on a mistake</span><div class="seg" id="optCoach"></div></div>
       </div>
+      <div class="controls" id="startControls">
+        <div class="group"><span>Start from stealth</span><div class="seg" id="optStealth"></div></div>
+      </div>
       <div class="controls" id="raceControls">
         <div class="group"><label for="optRace">Race</label><select id="optRace"></select></div>
         <div class="group" id="racialGroup"><label for="optRacial" id="racialName"></label><select id="optRacial"></select></div>
@@ -90,7 +93,7 @@
     <div class="panel"><h2>Good to know</h2><ul class="facts" id="facts"></ul></div>
     <div class="panel"><h2>What is done for you</h2><ul class="facts">
       <li>Trinkets, potions, runes and engineering items go off by themselves when the list would use them. The name shows at the top right.</li>
-      <li>So does everything before the pull, and any walking.</li>
+      <li><span id="beforePull">So does everything before the pull, and any walking.</span></li>
       <li>Any button can be handed over under More settings. It is then pressed when the list wants it, and not counted.</li>
     </ul></div>
     <div class="panel"><h2>Theatre mode</h2><ul class="facts">

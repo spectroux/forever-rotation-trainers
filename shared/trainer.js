@@ -15,7 +15,7 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, dots: 'bars', line: false, mouse: 1, speeds: null }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, dots: 'bars', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
@@ -39,16 +39,33 @@
   var pickd = Object.assign({ race: '', racial: 'button' }, read(RACE, {}));
   function race() { var f = SPEC.races.filter(function (x) { return x.id === (pickd.race || SPEC.race); }); return f[0] || SPEC.races.filter(function (x) { return x.id === SPEC.race; })[0]; }
   function racial() { return SPEC.races && race().racial && pickd.racial !== 'trinket' ? race().racial : 0; }
-  function setup(req) { return { request: req, own: !!SPEC.walk, spells: racial() ? [racial()] : [], items: SPEC.tea ? [SPEC.tea] : [] }; }
+  function setup(req) { return { request: req, own: !!SPEC.walk, spells: racial() ? [racial()] : [], items: SPEC.tea ? [SPEC.tea] : [], pull: ownPull() ? SPEC.pull : [] }; }
+  function ownPull() { return !!SPEC.pull && opt.pull === 'own'; }      // the presses before the pull are the person's
   function request() {
     var r = JSON.parse(JSON.stringify(SPEC.request));
     r.encounter.duration = opt.dur; if (SPEC.races) r.raid.parties[0].players[0].race = race().id;
+    if (SPEC.stealth) stealthy(r, opt.stealth);
     if (SPEC.walk) {
       var p = r.raid.parties[0].players[0]; p.hunter.options.classOptions.missedWeaves = 0;      // the list takes every weave, as something to aim at
       if (opt.boots) p.equipment.items[9].enchant = opt.boots; else delete p.equipment.items[9].enchant;
       ['melee', 'ranged'].forEach(function (k, i) { var it = weapon(p, i), v = opt.speeds && opt.speeds[k]; if (!it) return; if (v && v !== it.weaponSpeed) { var by = v / it.weaponSpeed; it.weaponSpeed = v; Object.keys(it.scalingOptions).forEach(function (q) { var o = it.scalingOptions[q]; o.weaponDamageMin *= by; o.weaponDamageMax *= by; }); } });
     }
     return r;
+  }
+  // The rogue lists have a switch for it. The cat's list prowls, then drops it to run in from 25 yards; from stealth it
+  // starts behind the target instead, opens with Ravage and puts Faerie Fire on after that. Out of stealth it never prowls.
+  function stealthy(r, on) {
+    var rot = r.raid.parties[0].players[0].rotation, cat = SPEC.stealth.press, up = { auraIsActive: { auraId: { spellId: SPEC.stealth.buff, rank: 3 } } };
+    (function walk(o) {
+      if (!o || typeof o !== 'object') return;
+      if (o.name === 'Start In Stealth' && o.value) o.value = { const: { val: String(on) } };
+      if (cat && on && o.name === 'Ravage opener fits the approach' && o.value) o.value = { const: { val: 'true' } };
+      if (cat && on && Array.isArray(o.priorityList)) o.priorityList = o.priorityList.filter(function (a) { return (a.notes || '').indexOf('Drop Prowl') !== 0; });
+      if (cat && on && o.notes && o.notes.indexOf('Maintain Faerie Fire') === 0) o.action.condition.and.vals.push({ not: { val: up } });
+      if (cat && !on && Array.isArray(o.prepullActions)) o.prepullActions = o.prepullActions.filter(function (a) { return !a.action.castSpell || a.action.castSpell.spellId.spellId !== SPEC.stealth.buff; });
+      Object.keys(o).forEach(function (k) { walk(o[k]); });
+    })(rot);
+    if (cat && on) r.raid.parties[0].players[0].distanceFromTarget = 5;
   }
   function runSpeed() { return 7 * ({ 8737: 1.08, 911: 1.04 }[opt.boots] || 1) * (race().id === 'RaceNightElf' ? 1.02 : 1); }      // for the page between fights; in a fight the sim says
   // the player's own weapons: slot 14 is the main hand, 16 the ranged one. A new speed keeps the damage per second.
@@ -61,6 +78,8 @@
   function keyOf(id) { return byId[id]; }
   function pick(buttons) {
     buttons.forEach(function (b) { b.id = b.id || b.item; info[b.key] = b; if (!byId[b.id] || b.tag === 1) byId[b.id] = b.key; });
+    if (ownPull()) SPEC.pull.forEach(function (id) { if (SPEC.main.concat(SPEC.second).indexOf(id) < 0) SPEC.second = SPEC.second.concat(id); });
+    if (SPEC.stealth && opt.stealth) { if (SPEC.stealth.press) SPEC.second = SPEC.second.concat(SPEC.stealth.press); SPEC.track = SPEC.track.concat({ id: SPEC.stealth.buff, name: SPEC.names[SPEC.stealth.buff], icon: SPEC.icons[SPEC.stealth.buff], kind: 'buff', on: 'self' }); }
     if (SPEC.tea) SPEC.second = SPEC.second.concat(SPEC.tea); if (racial()) SPEC.second = SPEC.second.concat(racial());
     SPEC.main.concat(SPEC.second).forEach(function (id) {
       var k = byId[id]; if (!k || B[k]) return;
@@ -76,7 +95,7 @@
 
   // ---- small things
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  function clock(t) { if (t < 0) return t.toFixed(1); t = Math.floor(t); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function cdText(v) { return v >= 60 ? Math.ceil(v / 60) + 'm' : v >= 10 ? String(Math.ceil(v)) : v.toFixed(1); }
@@ -132,6 +151,8 @@
   function again_() { write(RACE, pickd); location.reload(); }      // another race has other buttons, so the page starts afresh
   // the cooldowns a racial can go off with
   function ties() { return order.filter(function (k) { return info[k].cd >= 60 && k !== byId[SPEC.tea] && k !== byId[race().racial] && [1857, 14185, 29166, 12051].indexOf(B[k].id) < 0; }); }
+  function fresh() { if (opt.pull !== was0.pull || opt.stealth !== was0.stealth) location.reload(); }      // other buttons, and another start for the list
+  var was0 = { pull: opt.pull, stealth: opt.stealth };
   function choose(el, items, get, set) {
     el.innerHTML = ''; items.forEach(function (it) { var o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; o.selected = String(get()) === String(it[0]); el.appendChild(o); });
     el.onchange = function () { var i = el.selectedIndex; el.blur(); if (running) { controls(); return; } set(items[i][0]); };
@@ -141,6 +162,9 @@
   function controls() {
     seg($('optDur'), [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']], function () { return opt.dur; }, function (v) { if (v !== opt.dur) { opt.dur = v; setTimeout(reload, 20); } });
     $('dotGroup').style.display = SPEC.track.some(kept) ? '' : 'none'; simple('optDots', 'dots', [['bars', 'Bars'], ['icons', 'Icons'], ['off', 'Off']]); $('optDots').addEventListener('click', function () { dotsShown(); fit(); });
+    if (SPEC.pull) { simple('optPull', 'pull', [['own', 'You press it'], ['auto', 'Done for you']]); $('optPull').addEventListener('click', fresh); }
+    if (SPEC.stealth) { simple('optStealth', 'stealth', ONOFF); $('optStealth').addEventListener('click', fresh); }
+    if (ownPull()) $('beforePull').textContent = 'Anything before the pull that has no button here goes off by itself, and so does any walking.';
     $('lineGroup').style.display = SPEC.line ? '' : 'none'; simple('optLine', 'line', ONOFF); $('optLine').addEventListener('click', function () { lineShown(); fit(); }); lineShown();
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
@@ -281,17 +305,22 @@
   ['mouseup', 'auxclick'].forEach(function (n) { window.addEventListener(n, function (ev) { if (ours(ev)) ev.preventDefault(); }); });
 
   // ---- the fight
+  var pullAt = 0, from0 = -3;
   var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {};
   function start() {
     if (!ready || running || rebinding) return;
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
     seed = 1 + Math.floor(Math.random() * 2e9); judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
     weaves = []; weaveAt = 0; if (arena) arena.reset();
-    s = call('start', { seed: seed }); s = call('advance', { to: -3 });
-    now = -3; t0 = performance.now() + 3000; running = true; paused = false;
+    s = call('start', { seed: seed }); from0 = ownPull() ? Math.min(-3, pullAt - 3) : -3; s = call('advance', { to: from0 });
+    now = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
     $('summary').className = 'panel'; $('feed').innerHTML = ''; $('fct').innerHTML = ''; $('stop').classList.add('on'); $('start').disabled = $('tStart').disabled = true; document.body.classList.remove('fought'); $('coach').className = '';
     track.forEach(function (o) { o.was = o.seen = false; o.end = 0; });
-    say(SPEC.opener || '', 'note'); requestAnimationFrame(frame);
+    say(ownPull() ? pullText() : SPEC.opener || '', 'note'); requestAnimationFrame(frame);
+  }
+  function pullText() {      // what to press in the countdown, in the list's order
+    var n = {}, l = []; SPEC.pull.forEach(function (id) { var x = SPEC.names[id]; if (!n[x]) { n[x] = 0; l.push(x); } n[x]++; });
+    return 'Before the pull: ' + l.map(function (x) { return x + (n[x] > 1 ? ' twice' : ''); }).join(', ') + '.';
   }
   function act(key) {      // a press, or Esc
     if (!running || paused) return null;
@@ -311,7 +340,7 @@
     var res = act(k), id = B[k].id, stance = opt.macro && SPEC.macro && SPEC.macro[id];
     if (res === 'cannot' && stance && !has(s.self, stance)) { autoKeys[s.presses] = 1; if (act(keyOf(stance)) !== 'cast') delete autoKeys[s.presses]; else { after(); return; } }
     if (res === 'cast' || res === 'queued' || res === 'cancelled') { if (res === 'cast') after(); return; }
-    var name = B[k].name, text = res === 'cost' ? (s.men ? 'Not enough energy' : s.mrage ? 'Not enough rage' : 'Not enough mana') : res === 'early' ? 'Wait for the pull' : res === 'busy' ? 'Another action is in progress' : name + ' ' + (WHY[res] || "can't be used yet");
+    var name = B[k].name, text = res === 'cost' ? (s.men ? 'Not enough energy' : s.mrage ? 'Not enough rage' : 'Not enough mana') : res === 'early' ? (ownPull() ? 'That would start the fight early' : 'Wait for the pull') : res === 'busy' ? 'Another action is in progress' : name + ' ' + (WHY[res] || "can't be used yet");
     if (res === 'range' && arena) text = arena.zone() === 'range' ? 'You are too far away' : 'Target is too close';
     refuse(text);
     if (res === 'cost') { $('res').classList.add('refused'); setTimeout(function () { $('res').classList.remove('refused'); }, 160); }
@@ -352,6 +381,7 @@
       var fine = GRADE.FINE * par.dps, bad = GRADE.MISTAKE * par.dps, room = GRADE.LUCK * g.err;
       if (round + 1 < GRADE.RUNS.length && (Math.abs(g.cost - fine) < room || Math.abs(g.cost - bad) < room)) { measure(e, h, round + 1, fight); return; }
       var least = g.cost - g.err;      // a close one goes the player's way
+      if (g.want === e.raw && g.share >= 0.5 && Math.abs(e.at - g.wantAt) < 0.25) g.cost = least = 0;      // the list's own press at the list's own moment: what differs is the walking done for the player
       e.cost = Math.max(0, g.cost); e.err = g.err; if (g.want) { e.want = g.want; e.wantAt = g.wantAt; }
       e.state = least < fine ? 'ok' : g.cost >= bad && least >= bad * 0.9 ? 'bad' : 'close'; e.graded = true;
       feed(e); verdictOf(e);
@@ -397,14 +427,15 @@
     var real = (performance.now() - t0) / 1000;
     if (real - now > 1.5) { t0 += (real - now - 0.05) * 1000; real = now + 0.05; }      // the tab was hidden: carry on from where it was
     var dt = real - now; now = real; s = step(now); after(); if (arena) { arena.tick(now, dt, s.spd || 7); if (arena.moving()) lastKey = now; weaving(); arena.draw(); }
-    if (now - wantAt > 0.12 && now > -0.4) { wantAt = now; want = lined() ? lineAsk() : call('next', { seed: seed, to: Math.max(0, now), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } autos(); }
+    if (now - wantAt > 0.12 && now > (ownPull() ? from0 : -0.4)) { wantAt = now; want = lined() ? lineAsk() : call('next', { seed: seed, to: askAt(), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } autos(); }
     events(); paint();
     if (!s.over && now - Math.max(0, lastKey) > 25) { finish(true, 'No key for 25 seconds, so the fight was stopped.'); return; }
     if (s.over) finish(false); else requestAnimationFrame(frame);
   }
+  function askAt() { return ownPull() ? now : Math.max(0, now); }
   // buttons the person has handed over: pressed the moment the list wants them
   function autos() {
-    if (!want || !want.length || now < 0) return;
+    if (!want || !want.length || now < 0 && !ownPull()) return;
     var w = want[0], k = shown(w.key); if (!k || !auto[k] || w.at > now + 0.13) return;
     autoKeys[s.presses] = 1; var r = act(w.key); if (r === 'cast') after(); else if (r !== 'queued') delete autoKeys[s.presses];
   }
@@ -475,11 +506,11 @@
     if (opt.theatre && $('scene').offsetHeight !== sceneH) fit();
   }
   function tiles() {
-    var gl = s.gcd - s.t, by = {}, first = want && want.length ? want[0] : null, showHint = opt.hint === 'always' || (opt.hint === 'slip' && slipHint), hint = {}, w = null;
+    var gl = s.gcd - s.t, by = {}, first = want && want.length ? want[0] : null, showHint = opt.hint === 'always' || (opt.hint === 'slip' && (slipHint || (s.t < 0 && ownPull()))), hint = {}, w = null;
     s.b.forEach(function (b) { by[b.key] = b; });
     if (first && showHint) { for (var i = 0; i < want.length; i++) { if (want[i].at - now < Math.max(0.4, gl > 0 ? gl + 0.05 : 0)) hint[shown(want[i].key)] = 1; if (!want[i].off) break; } }
     order.forEach(function (k) {
-      var b = by[k], o = tile[k], cd = b.r - s.t, g = info[k].gcd ? gl : 0, sw = 0;
+      var b = by[k], o = tile[k], cd = s.t < 0 && b.r <= 0 ? 0 : b.r - s.t, g = info[k].gcd ? gl : 0, sw = 0;
       if (b.cd > 1.6 && cd > 0.05) sw = Math.min(1, cd / b.cd); else if (g > 0.02) sw = Math.min(1, g / 1.5);
       o.sw.style.height = 100 * sw + '%'; o.t.textContent = b.cd > 1.6 && cd > 0.05 ? cdText(cd) : ''; o.n.textContent = b.ch || '';
       o.el.classList.toggle('cool', b.cd > 1.6 && cd > 0.05); o.el.classList.toggle('poor', !!b.why && !(cd > 0.05) && s.t >= 0 && b.why !== 'busy' && !b.on); o.el.classList.toggle('gold', !!b.on); o.el.classList.toggle('queued', s.q === k); o.el.classList.toggle('hint', !!hint[k] && !auto[k]);
@@ -497,7 +528,7 @@
   function lineShown() { $('line').classList.toggle('on', lined()); lineReset(); }
   function lineReset() { runs = []; runsAt = -1; runTurn = runMain = 0; tls.concat(gaps).forEach(function (x) { x.el.remove(); }); tls = []; gaps = []; }
   function lineAsk() {      // the run that is drawn every time, and one of the others in turn
-    function ask(n) { return call('next', { seed: seed, to: Math.max(0, now), count: 9, luck: 1 + s.presses * LINE.runs + n }) || []; }
+    function ask(n) { return call('next', { seed: seed, to: askAt(), count: 9, luck: 1 + s.presses * LINE.runs + n }) || []; }
     if (runsAt !== s.presses) { runs = []; runsAt = s.presses; runTurn = runMain = 0; }
     runs[runMain] = ask(runMain);
     if (runTurn < LINE.runs - 1 || runTurn % 2) { var n = runTurn % (LINE.runs - 1); runs[n + 1] = ask(n + 1); } runTurn++;
@@ -517,12 +548,13 @@
       if (key) list.push({ key: key, at: at, off: p.off, sure: sure, due: at - now < 0.12 });
     });
     for (; g < gaps.length; g++) gaps[g].el.style.display = 'none';
+    list.filter(function (p) { return p.off; }).sort(function (a, b) { return a.at - b.at; }).forEach(function (p, i, l) { p.low = i > 0 && !l[i - 1].low && (p.at - l[i - 1].at) * px < 23; });
     list.forEach(function (p) {      // the same press keeps its tile, and glides when the plan moves it
       var o = null, best = p.id ? 9 : 0.8; tls.forEach(function (x) { if (used.indexOf(x) >= 0 || x.key !== p.key || (x.id && x.id !== p.id)) return; var d = x.id && x.id === p.id ? -1 : Math.abs(x.at - p.at); if (d < best) { best = d; o = x; } });
       if (!o) { o = parts(tileFor(B[p.key].name, B[p.key].icon, 'tl')); o.key = p.key; o.lag = 0; o.sure = p.done ? 1 : 0; o.at = p.at; $('line').appendChild(o.el); tls.push(o); }
       used.push(o); o.id = p.id; o.lag = Math.max(-1, Math.min(1, o.lag + o.at - p.at)) * 0.8; if (Math.abs(o.lag) < 0.01) o.lag = 0; if (!p.done && p.due) o.lag = 0; o.at = p.at; o.sure += (p.sure - o.sure) * 0.15;
       o.k.textContent = p.done ? '' : keyLabel(keys[p.key]);
-      o.el.className = 'ic tl' + (o.el.classList.contains('art') ? ' art' : '') + (p.off ? ' off' : '') + (p.due ? ' due' : '') + (p.done ? ' done ' + p.done : '');
+      o.el.className = 'ic tl' + (o.el.classList.contains('art') ? ' art' : '') + (p.off ? ' off' : '') + (p.low ? ' low' : '') + (p.due ? ' due' : '') + (p.done ? ' done ' + p.done : '');
       var far = Math.max(0, p.at - now) / LINE.ahead; o.el.style.opacity = p.done ? Math.max(0, 0.75 - 0.4 * (now - p.at)) : (0.18 + 0.82 * o.sure) * (1 - 0.45 * far);
       o.el.style.transform = 'translateX(' + (LINE.now + (p.at + o.lag - now) * px).toFixed(1) + 'px)';
     });
@@ -657,7 +689,7 @@
   // ---- setting up
   function reload(first) {
     ready = false; $('start').disabled = $('tStart').disabled = true; $('start').textContent = $('tStart').textContent = 'Loading'; loaded++;
-    var mine = loaded, req = request(), got = call('load', setup(req));
+    var mine = loaded, req = request(), got = call('load', setup(req)); pullAt = got.pull || 0;
     if (first === true) { pick(got.buttons); keys = Object.assign(defaults(), read(KEYS, {})); auto = {}; (SPEC.auto || []).forEach(function (id) { if (byId[id]) auto[byId[id]] = true; }); auto = Object.assign(auto, read(AUTO, {})); build(); controls(); theatre(opt.theatre); }
     if (SPEC.walk) ask('loadGhost', setup(req), function () { ask('weaves', { seed: 9001, runs: 60 }, function (w) { par2 = w; }); });
     ask('loadGhost', setup(req), function () {
