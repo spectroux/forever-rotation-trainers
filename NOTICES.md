@@ -28,6 +28,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+The simulator itself, built for the browser, is in `shared/engine.js` for the test builds. [shared/NOTICES.md](shared/NOTICES.md) has its notices.
+
 ## Spell icons
 
 The pages load spell icons from Wowhead's image server. No icon files are kept in this repository, and the licence in [LICENSE](LICENSE) does not cover them. The icons belong to Blizzard Entertainment.

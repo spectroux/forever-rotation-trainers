@@ -98,6 +98,25 @@ button.pickw[aria-expanded=true] svg { transform: rotate(180deg); }
 .stage #keys .ic { border-radius: 0; }
 .stage #shadow { background: none; }
 
+/* the pages that run the sim */
+.stage #play { border: 0; border-radius: 0; padding: 0; background: #0b0b0b; }
+.stage .btn:disabled { opacity: 1; background: #242424; border-color: #242424; color: #c8c8c8; }
+.sim.fighting .stage #start, .fighting #theatre { display: none; }
+.sim .stage #stop { top: 12px; }
+.sim .stage #tStart { display: none; }
+.sim .stage #weaveLine { text-align: center; padding-inline: 12px; font-size: 15px; }
+.sim .stage #weaveLine.ok { color: #d8d8d8; } .sim .stage #weaveLine.bad { color: #ffb454; } .sim .stage #weaveLine.note { color: #fff; }
+.sim .stage .stats { text-align: center; padding: 8px 12px 2px; font-size: 17px; }
+.walk .stage #screen { max-width: none; }
+.sim .under #feed { height: auto; }
+#walkControls input { min-height: 40px; width: 64px; border: 2px solid #000; border-radius: 0; font-size: 16px; margin-left: 6px; }
+#walkControls label { color: #000; font-size: 17px; }
+.theatre .stage #screen { max-width: none; width: 100%; }
+.theatre .stage #verdict { font-size: 17px; min-height: 0; margin: 0; }
+.theatre .stage .stats { display: block; margin: 0; }
+.theatre .stage .stat { display: inline; padding: 0; }
+.theatre .stage .stat span { display: inline !important; }
+
 /* ---- under the fight */
 .under { padding-block: 22px 0; display: grid; gap: 16px; }
 .under > * { min-width: 0; }
@@ -168,7 +187,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .brand { font-size: 18px; gap: 10px; } .brand img, .home img { width: 46px; }
   .headline { gap: 12px; align-items: flex-start; } .headline .sub { font-size: 16px; }
   .finding .hatbox { display: none; }      /* so the results sit above a phone's keyboard */
-  .about { grid-template-columns: minmax(0, 1fr); }
+  .about, .cols { grid-template-columns: minmax(0, 1fr); }
   .order ol.list, .notes { columns: 1; }
   .stage #cluster { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .stage #mid { order: -1; width: 276px; }

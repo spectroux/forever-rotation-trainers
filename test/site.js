@@ -8,6 +8,7 @@ for (const f of pages) {
   assert.ok(/unofficial fan project/i.test(html), f + ' says it is unofficial');
   assert.ok(!/data:(audio|image)/.test(html), f + ' holds no sound or picture files');
   for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#|\.\/")([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root, link)), f + ' links to ' + link);
+  for (const [, src] of html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root, src)), f + ' loads ' + src);
   if (f === 'index.html') continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
@@ -19,10 +20,10 @@ for (const f of pages) {
   assert.ok(home.includes('href="' + f + '"'), 'the front page lists ' + f);
   for (const [name, text] of [['the front page', home], ['the README', readme]]) assert.ok(text.includes(built[1]), name + ' gives the same version as ' + f);
 }
-// The picker: a build marked ready has a listed page, and one that isn't has no page here.
+// The picker: a build marked ready has a listed page, and one that isn't has no page here or an unlisted one.
 const { BUILDS } = require('../look/look.js');
 for (const b of BUILDS) {
   assert.ok(b.ready === home.includes('href="' + b.id + '.html"'), 'the picker and the front page agree about ' + b.id);
-  if (b.ready) assert.ok(read(b.id + '.html').includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look'); else assert.ok(!pages.includes(b.id + '.html'), b.id + ' is not here yet');
+  if (b.ready) assert.ok(read(b.id + '.html').includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look'); else if (pages.includes(b.id + '.html')) assert.ok(read(b.id + '.html').includes('content="noindex"'), b.id + ' is unlisted');
 }
 console.log(pages.length + ' pages checked');

@@ -1,0 +1,566 @@
+(function () {
+  'use strict';
+  // ---- the numbers to change if the grading feels too strict or too soft.
+  // A press is graded by the damage it cost, measured in seconds of the list's own damage.
+  var GRADE = {
+    FINE: 0.2,        // under this many seconds of damage: as good as the list
+    MISTAKE: 0.75,    // this many or more: a real mistake (half a global cooldown)
+    LATE: 0.25,       // a press on the list goes ungraded if it was no later than this, in seconds
+    LUCK: 2.5,        // how sure the measurement has to be, in standard errors
+    RUNS: [80, 240, 600],
+    HORIZON: 45,      // seconds of the fight played on after the press
+    LONG: 60          // a button with a cooldown this long is played on to the end of the fight instead
+  };
+  var SPEC = window.SPEC, SIM = window.SIM, $ = function (id) { return document.getElementById(id); };
+  var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto';
+  function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: false, rings: true, mouse: 1, speeds: null }, read(OPT, {}));
+
+  // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
+  function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
+  var worker = null, waiting = {}, askId = 0;
+  function ask(name, args, then) { var id = ++askId; waiting[id] = then; worker.postMessage({ id: id, name: name, args: JSON.stringify(args || {}) }); }
+  async function boot() {
+    var raw = atob(SIM.gz), bytes = new Uint8Array(raw.length), i;
+    for (i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    SIM.gz = raw = null;
+    var wasm = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    var mod = await WebAssembly.compile(wasm);
+    (0, eval)(SIM.exec);
+    var up = new Promise(function (ok) { window.trainerReady = ok; }), go = new Go();
+    go.run(await WebAssembly.instantiate(mod, go.importObject));
+    await up;
+    worker = new Worker(URL.createObjectURL(new Blob([SIM.exec + '\n' + SIM.worker], { type: 'text/javascript' })));
+    worker.onmessage = function (ev) { var f = waiting[ev.data.id], r = JSON.parse(ev.data.out); delete waiting[ev.data.id]; if (r && r.error) console.error(r.error); else if (f) f(r); };
+    try { worker.postMessage({ module: mod }); } catch (e) { worker.postMessage({ module: wasm }); }
+  }
+  function request() {
+    var r = JSON.parse(JSON.stringify(SPEC.request));
+    r.encounter.duration = opt.dur;
+    if (SPEC.walk) {
+      var p = r.raid.parties[0].players[0]; p.hunter.options.classOptions.missedWeaves = 0;      // the list takes every weave, as something to aim at
+      ['melee', 'ranged'].forEach(function (k, i) { var it = weapon(p, i), v = opt.speeds && opt.speeds[k]; if (!it) return; if (v && v !== it.weaponSpeed) { var by = v / it.weaponSpeed; it.weaponSpeed = v; Object.keys(it.scalingOptions).forEach(function (q) { var o = it.scalingOptions[q]; o.weaponDamageMin *= by; o.weaponDamageMax *= by; }); } });
+    }
+    return r;
+  }
+  // the player's own weapons: slot 14 is the main hand, 16 the ranged one. A new speed keeps the damage per second.
+  function weapon(p, i) { var id = p.equipment.items[i ? 16 : 14].id; return p.database.items.filter(function (x) { return x.id === id; })[0]; }
+  function preset(i) { return weapon(SPEC.request.raid.parties[0].players[0], i).weaponSpeed;
+  }
+
+  // ---- the buttons
+  var B = {}, byId = {}, order = [], tile = {}, keys = {}, auto = {}, info = {}, par = null, ready = false, loaded = 0;
+  function keyOf(id) { return byId[id]; }
+  function pick(buttons) {
+    buttons.forEach(function (b) { info[b.key] = b; if (!byId[b.id] || b.tag === 1) byId[b.id] = b.key; });
+    SPEC.main.concat(SPEC.second).forEach(function (id) {
+      var k = byId[id]; if (!k || B[k]) return;
+      B[k] = { key: k, id: id, name: SPEC.names[id], icon: SPEC.icons[id], row: SPEC.main.indexOf(id) >= 0 ? 'main' : 'second' }; order.push(k);
+    });
+  }
+  // A lower rank, or anything else the page folds into one tile.
+  function shown(key) { if (B[key]) return key; var a = info[key] && SPEC.alias && SPEC.alias[info[key].id]; return a ? byId[a] : null; }
+  function nameOf(key) { if (B[key]) return B[key].name; var i = info[key]; return i ? (SPEC.names[i.id] || 'spell ' + i.id) : key; }
+  var DEFAULT = { main: ['1', '2', '3', '4', '5', 'q', 'e', 'r', 'f'], second: ['shift+1', 'shift+2', 'shift+3', 'shift+4', 'shift+q', 'shift+e', 'shift+r', 'shift+f', 'z', 'x', 'c', 'v'] };
+  if (SPEC.walk) DEFAULT.main = ['1', '2', '3', '4', '5', 'r', 'f', 'g'];      // Q and E are for strafing here
+  function defaults() { var n = { main: 0, second: 0 }, out = {}; order.forEach(function (k) { out[k] = DEFAULT[B[k].row][n[B[k].row]++] || ''; }); for (var x in EXTRA) out[x] = EXTRA[x].key; return out; }
+
+  // ---- small things
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  function num(n) { return Math.round(n).toLocaleString('en-GB'); }
+  function pl(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function cdText(v) { return v >= 60 ? Math.ceil(v / 60) + 'm' : v >= 10 ? String(Math.ceil(v)) : v.toFixed(1); }
+  var HOLD = 3, heldTo = -9;      // a mistake stays on screen this many seconds, whatever is pressed after it
+  function good(t) { if (now < heldTo) return; say(t, 'ok'); slipHint = false; }
+  function say(t, c) { $('verdict').className = c || ''; $('verdict').textContent = t; }
+  function letters(n) { return (n || '?').replace(/[^A-Za-z ]/g, '').split(' ').filter(function (w) { return !/^(of|the|and)$/i.test(w); }).map(function (w, i, a) { return a.length === 1 ? w.slice(0, 5) : w.slice(0, 1); }).join(''); }
+
+  // ---- sounds: every one is built here from oscillators and noise as it plays, there are no recordings
+  var actx = null, out = null, noiseBuf = null;
+  function audio() {
+    if (!opt.sound) return null;
+    try {
+      if (!actx) {
+        actx = new (window.AudioContext || window.webkitAudioContext)(); out = actx.createGain();
+        var lim = actx.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12; out.connect(lim); lim.connect(actx.destination);
+        noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); var ch = noiseBuf.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      }
+      if (actx.state === 'suspended') actx.resume();
+      out.gain.value = 0.8 * opt.vol; return actx;
+    } catch (e) { return null; }
+  }
+  function env(at, rise, dur, gain) { var g = actx.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(gain, at + rise); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); g.connect(out); return g; }
+  function tone(at, from, to, dur, gain, type, rise) { var o = actx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(from, at); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, at + dur); o.connect(env(at, rise || 0.003, dur, gain)); o.start(at); o.stop(at + dur + 0.02); }
+  function hiss(at, from, to, dur, gain, q, type, rise) { var n = actx.createBufferSource(), f = actx.createBiquadFilter(); n.buffer = noiseBuf; f.type = type || 'bandpass'; f.Q.value = q || 0.9; f.frequency.setValueAtTime(from, at); if (to !== from) f.frequency.exponentialRampToValueAtTime(to, at + dur); n.connect(f); f.connect(env(at, rise || 0.003, dur, gain)); n.start(at, Math.random() * 0.4); n.stop(at + dur + 0.02); }
+  function steel(at, base, dur, gain) { [1, 2.76, 5.4, 8.93].forEach(function (m, i) { var f = Math.min(9000, base * m); tone(at, f, f * 0.995, dur / (1 + i * 0.7), gain / (1 + i * 0.8)); }); }
+  function thud(at, low, dur, gain) { tone(at, low * 2.4, low, dur, gain); hiss(at, 900, 220, dur * 0.7, gain * 0.9, 0.7, 'lowpass'); }
+  function vary(f) { return f * (0.94 + Math.random() * 0.12); }
+  function play(fn, hit) { return function () { if (hit && !opt.hits) return; if (!audio()) return; try { fn(actx.currentTime + 0.002); } catch (e) {} }; }
+  var HIT = {
+    mh: play(function (t) { thud(t, vary(62), 0.19, 0.9); hiss(t, 2600, 1500, 0.05, 0.45, 0.8); steel(t, vary(520), 0.18, 0.07); }, true),
+    oh: play(function (t) { thud(t, vary(105), 0.12, 0.45); hiss(t, 3600, 2200, 0.04, 0.3, 0.9); steel(t, vary(840), 0.12, 0.04); }, true),
+    strike: play(function (t) { thud(t, vary(56), 0.24, 1); hiss(t, 3200, 900, 0.1, 0.55, 0.7); steel(t, vary(430), 0.28, 0.07); }, true),
+    shot: play(function (t) { tone(t, 420, 130, 0.09, 0.3, 'triangle'); hiss(t, 4200, 1400, 0.12, 0.3, 1.2); thud(t + 0.05, vary(90), 0.12, 0.35); }, true),
+    spell: play(function (t) { tone(t, vary(210), 70, 0.24, 0.42, 'triangle'); hiss(t, 1800, 420, 0.24, 0.3, 0.8); }, true),
+    crit: play(function (t) { thud(t, 42, 0.36, 0.9); hiss(t, 4200, 700, 0.16, 0.4, 0.6); steel(t, vary(350), 0.5, 0.09); }, true),
+    miss: play(function (t) { hiss(t, 1500, 500, 0.19, 0.36, 0.8, 'bandpass', 0.04); }, true)
+  };
+  var SOUND = {
+    cast: play(function (t) { hiss(t, 700, 2400, 0.16, 0.12, 1.4, 'bandpass', 0.08); tone(t, 330, 520, 0.12, 0.07, 'sine', 0.04); }),
+    proc: play(function (t) { tone(t, 880, 880, 0.1, 0.18, 'triangle'); tone(t + 0.08, 1175, 1175, 0.24, 0.18, 'triangle'); }),
+    big: play(function (t) { tone(t, 196, 294, 0.4, 0.24, 'triangle', 0.05); hiss(t, 500, 3000, 0.35, 0.16, 1.2, 'bandpass', 0.15); }),
+    exec: play(function (t) { tone(t, 196, 194, 0.6, 0.3, 'triangle'); tone(t + 0.05, 147, 146, 0.8, 0.3, 'triangle'); steel(t, 310, 0.9, 0.05); }),
+    refused: play(function (t) { tone(t, 230, 115, 0.17, 0.3, 'triangle'); }),
+    slip: play(function (t) { tone(t, 330, 220, 0.22, 0.2, 'triangle'); })
+  };
+
+  // ---- settings
+  function seg(el, items, get, set) {
+    el.innerHTML = '';
+    items.forEach(function (it) { var b = document.createElement('button'); b.textContent = it[1]; b.className = get() === it[0] ? 'on' : ''; b.onclick = function () { if (running) return; set(it[0]); write(OPT, opt); controls(); }; el.appendChild(b); });
+  }
+  function simple(id, name, items) { seg($(id), items, function () { return opt[name]; }, function (v) { opt[name] = v; }); }
+  var ONOFF = [[true, 'On'], [false, 'Off']];
+  function controls() {
+    seg($('optDur'), [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']], function () { return opt.dur; }, function (v) { if (v !== opt.dur) { opt.dur = v; setTimeout(reload, 20); } });
+    simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
+    simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
+    if (SPEC.walk) { simple('optAD', 'adStrafe', [[false, 'Turn'], [true, 'Strafe']]); simple('optRings', 'rings', ONOFF); simple('optMouse', 'mouse', [[0.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']]); }
+    simple('optVol', 'vol', [[0.45, 'Quiet'], [1, 'Normal'], [1.6, 'Loud']]);
+    $('macroGroup').style.display = SPEC.macro ? '' : 'none'; simple('optMacro', 'macro', [[true, 'Swap, then cast'], [false, 'Off']]);
+    var host = $('optAuto'); host.innerHTML = '';
+    order.forEach(function (k) {
+      var b = document.createElement('button'); b.textContent = B[k].name; b.className = auto[k] ? 'on' : '';
+      b.onclick = function () { if (running) return; auto[k] = !auto[k]; write(AUTO, auto); controls(); }; host.appendChild(b);
+    });
+    order.forEach(function (k) { tile[k].el.classList.toggle('mine', !!auto[k]); });
+    paintKeys(); historyView();
+  }
+
+  // ---- theatre: the fight fills the window. Esc never leaves it, because Esc drops a cast; the browser's own full
+  // screen (F11) goes on top of it and Esc does not end that one.
+  function theatre(on) {
+    if (on !== opt.theatre) { opt.theatre = on; write(OPT, opt); }
+    document.body.classList.toggle('theatre', on); fit(); paintKeys();
+  }
+  var sceneH = 0;
+  function fit() {
+    var sc = $('scene'); sc.style.width = sc.style.transform = ''; petPlace();
+    if (!opt.theatre) return;
+    var w = (SPEC.pet ? 880 : 620); sc.style.width = w + 'px';
+    sceneH = sc.offsetHeight; var h = sceneH + 6, box = $('screen'), k = Math.min(box.clientWidth / w, box.clientHeight / h);
+    sc.style.transform = 'scale(' + k.toFixed(4) + ') translate(-50%, -50%)';
+  }
+  window.addEventListener('resize', fit);
+  $('theatre').onclick = function () { if (rebinding) listen('#theatre'); else { theatre(true); this.blur(); } };
+  $('tLeave').onclick = function () { theatre(false); this.blur(); };
+  $('tStart').onclick = function () { this.blur(); start(); };
+  $('tMore').onclick = function () { theatre(false); $('summary').scrollIntoView(); };
+
+  // ---- tiles, buffs and the list
+  function art(el, icon) { if (!icon) return; var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + icon + '.jpg'; img.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); }; img.src = src; }
+  function tileFor(name, icon, cls) { var d = document.createElement('div'); d.className = 'ic ' + (cls || ''); d.title = name; d.innerHTML = '<span class="g"></span><span class="sw"></span><span class="t"></span><span class="k"></span><span class="n"></span>'; d.firstChild.textContent = letters(name); art(d, icon); return d; }
+  function parts(d) { return { el: d, t: d.querySelector('.t'), k: d.querySelector('.k'), n: d.querySelector('.n'), sw: d.querySelector('.sw') }; }
+  var track = [];
+  function build() {
+    order.forEach(function (k) {
+      var d = tileFor(B[k].name, B[k].icon); tile[k] = parts(d); $(B[k].row).appendChild(d);
+      d.onmousedown = function (ev) { if (ev.button) return; ev.preventDefault(); if (rebinding) listen(k); else doPress(k); };
+    });
+    track = SPEC.track.map(function (x) {
+      var o = parts(tileFor(x.name, x.icon, 'buff')); o.x = x; o.was = false; $(x.on === 'target' ? 'tdebuffs' : 'buffs').appendChild(o.el); return o;
+    });
+    SPEC.list.forEach(function (l) { var li = document.createElement('li'); li.innerHTML = l.text; l.el = li; l.keys = l.ids.map(keyOf); $('rules').appendChild(li); });
+    if (SPEC.pet) SPEC.facts = SPEC.facts.concat('The pet frame is live from the sim: its swing or cast, its ' + (SPEC.pet.hawk || SPEC.id === 'mm' ? 'focus' : 'mana') + ', abilities, buffs and share of your damage. Its health stays full because nothing here attacks it.');
+    SPEC.facts.forEach(function (f) { var li = document.createElement('li'); li.innerHTML = f; $('facts').appendChild(li); });
+    $('hands').classList.toggle('on', SPEC.style === 'melee');
+    if (SPEC.pet) petBuild();
+  }
+
+  // ---- keys
+  var rebinding = false, listenFor = null, EXTRA = { '#theatre': { name: 'Theatre mode', key: 't', run: function () { theatre(!opt.theatre); } } };
+  if (SPEC.walk) [['fwd', 'Forward', 'w'], ['back', 'Back', 's'], ['left', 'Left', 'a'], ['right', 'Right', 'd'], ['sleft', 'Strafe left', 'q'], ['sright', 'Strafe right', 'e']].forEach(function (x) { EXTRA['#' + x[0]] = { name: x[1], key: x[2], hold: x[0], run: function () {} }; });
+  function bound(c) { for (var k in EXTRA) if (keys[k] === c) return EXTRA[k]; return null; }
+  function holding(b) { for (var k in EXTRA) if (EXTRA[k].hold && keys[k] === b) return EXTRA[k].hold; return ''; }
+  function called(k) { return (EXTRA[k] || B[k]).name; }
+  function keyLabel(k) { return (k || '').replace('wheelup', 'W↑').replace('wheeldown', 'W↓').replace('mouse', 'M').replace('shift+', 'S-').replace('ctrl+', 'C-').replace('alt+', 'A-').toUpperCase(); }
+  function paintKeys() { order.forEach(function (k) { tile[k].k.textContent = keyLabel(keys[k]); tile[k].el.classList.toggle('listen', listenFor === k); }); var t = keys['#theatre'] ? ' (' + keyLabel(keys['#theatre']) + ')' : ''; $('theatre').textContent = 'Theatre' + t; $('tLeave').textContent = 'Leave theatre' + t; if (SPEC.walk) moveKeys(); }
+  function listen(k) { listenFor = k; paintKeys(); say('Press the key, mouse button or wheel direction for ' + called(k) + ' (Esc to leave it).', 'note'); }
+  $('rebind').onclick = function () { if (running) return; rebinding = !rebinding; listenFor = null; paintKeys(); $('rebind').textContent = rebinding ? 'Done' : 'Change keys'; say(rebinding ? 'Click a tile, then press what you use for it in game.' : '', 'note'); };
+  function combo(ev, b) { return (ev.ctrlKey ? 'ctrl+' : '') + (ev.altKey ? 'alt+' : '') + (ev.shiftKey ? 'shift+' : '') + b; }
+  function baseOf(ev) {
+    var c = ev.code || '';
+    if (/^Digit\d$/.test(c)) return c.slice(5); if (/^Numpad\d$/.test(c)) return 'n' + c.slice(6); if (/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase(); if (/^F\d+$/.test(c)) return c.toLowerCase();
+    return { Space: 'space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Tab: 'tab', CapsLock: 'caps' }[c] || '';
+  }
+  var escAt = 0;
+  function escape() {      // drops a cast first, as it does in game
+    if (!running || performance.now() - escAt < 250) return; escAt = performance.now();
+    if (s.cast || s.q) act('cancel'); else finish(true);
+  }
+  function fire(c) {
+    if (listenFor) { Object.keys(keys).forEach(function (k) { if (keys[k] === c) keys[k] = ''; }); keys[listenFor] = c; say(called(listenFor) + ' is on ' + keyLabel(c) + '.', 'note'); listenFor = null; write(KEYS, keys); paintKeys(); return true; }
+    for (var i = 0; i < order.length; i++) if (keys[order[i]] === c) { doPress(order[i]); return true; }
+    var x = bound(c); if (x) { x.run(); return true; }
+    return false;
+  }
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Escape') {
+      if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); }
+      else if (paused) resume();
+      else escape();
+      return;
+    }
+    if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
+    if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
+    var hold = SPEC.walk && !listenFor && holding(baseOf(ev)); if (hold && !(ev.shiftKey || ev.ctrlKey || ev.altKey) || hold && !order.some(function (k) { return keys[k] === combo(ev, baseOf(ev)); })) { ev.preventDefault(); arena.key(hold, true); lastKey = now; return; }
+    if (ev.repeat) { if (running) ev.preventDefault(); return; }
+    var b = baseOf(ev); if (!b) return;
+    if (fire(combo(ev, b)) || running) ev.preventDefault();
+  });
+  window.addEventListener('keyup', function (ev) { var h = SPEC.walk && holding(baseOf(ev)); if (h) arena.key(h, false); });
+  window.addEventListener('wheel', function (ev) { if (!running && !listenFor) return; if (fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown')) || running) ev.preventDefault(); }, { passive: false });
+  window.addEventListener('mousedown', function (ev) { if (ev.button < 3) return; if (fire(combo(ev, 'mouse' + (ev.button + 1))) || running) ev.preventDefault(); });
+  window.addEventListener('mouseup', function (ev) { if (ev.button >= 3 && running) ev.preventDefault(); });
+
+  // ---- the fight
+  var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {};
+  function start() {
+    if (!ready || running || rebinding) return;
+    audio(); fightNo++;
+    seed = 1 + Math.floor(Math.random() * 2e9); judged = []; want = null; wantAt = -9; slipHint = false; wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
+    weaves = []; weaveAt = 0; if (arena) arena.reset();
+    s = call('start', { seed: seed }); s = call('advance', { to: -3 });
+    now = -3; t0 = performance.now() + 3000; running = true; paused = false;
+    $('summary').className = 'panel'; $('feed').innerHTML = ''; $('fct').innerHTML = ''; $('stop').classList.add('on'); $('start').disabled = $('tStart').disabled = true; document.body.classList.remove('fought'); $('coach').className = '';
+    track.forEach(function (o) { o.was = false; });
+    say(SPEC.opener || '', 'note'); requestAnimationFrame(frame);
+  }
+  function act(key) {      // a press, or Esc
+    if (!running || paused) return null;
+    s = merge(call('press', { key: key })); return s.res;
+  }
+  function merge(r) { var ev = s ? s.ev : []; r.state.ev = (ev || []).concat(r.state.ev || []); r.state.res = r.res; return r.state; }
+  var WHY = { cooldown: "isn't ready yet", busy: '', cost: '', charges: 'has no charges', moving: "can't be cast on the move", range: 'is out of range', cannot: "can't be used yet", early: '' };
+  function doPress(k) {
+    if (!running) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); return; }
+    if (paused) return;
+    lastKey = now;
+    if (arena && arena.away() && info[k].range > 0) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); refuse('You are facing the wrong way!'); return; }
+    tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90);
+    now = Math.max(now, (performance.now() - t0) / 1000);
+    s = step(now);
+    var res = act(k), id = B[k].id, stance = opt.macro && SPEC.macro && SPEC.macro[id];
+    if (res === 'cannot' && stance && !has(s.self, stance)) { autoKeys[s.presses] = 1; if (act(keyOf(stance)) !== 'cast') delete autoKeys[s.presses]; else { after(); return; } }
+    if (res === 'cast' || res === 'queued' || res === 'cancelled') { if (res === 'cast') after(); return; }
+    var name = B[k].name, text = res === 'cost' ? (s.men ? 'Not enough energy' : s.mrage ? 'Not enough rage' : 'Not enough mana') : res === 'early' ? 'Wait for the pull' : res === 'busy' ? 'Another action is in progress' : name + ' ' + (WHY[res] || "can't be used yet");
+    if (res === 'range' && arena) text = arena.zone() === 'range' ? 'You are too far away' : 'Target is too close';
+    refuse(text);
+    if (res === 'cost') { $('res').classList.add('refused'); setTimeout(function () { $('res').classList.remove('refused'); }, 160); }
+  }
+  function refuse(text) {
+    $('uierr').textContent = text; $('uierr').classList.add('on'); setTimeout(function () { $('uierr').classList.remove('on'); }, 60); SOUND.refused();
+  }
+  function has(list, id) { return (list || []).some(function (a) { return a.id === id; }); }
+  function step(to) { var ev = s.ev || [], n = call('advance', { to: to }); n.ev = ev.concat(n.ev || []); return n; }
+
+  // every press since the last look, queued ones and automatic ones included
+  function after() {
+    if (s.presses <= judged.length) return;
+    var h = call('history');
+    for (var k = judged.length; k < h.length; k++) judge(h, k);
+    want = null; wantAt = -9;
+  }
+  function judge(h, k) {
+    var p = h[k], e = { k: k, key: shown(p.Key) || p.Key, raw: p.Key, at: p.At / 1e9, state: 'ok', cost: 0 }; judged.push(e);
+    if (p.Key === 'cancel') { e.state = 'cancel'; feed(e); return; }
+    casts[e.key] = (casts[e.key] || 0) + 1;
+    if (autoKeys[k]) { e.state = 'auto'; return; }
+    var from = p.Off ? p.At : Math.min(p.At, p.Ready), walks = SPEC.walk ? call('walks') : null, list = presses(call('next', { seed: seed, history: h.slice(0, k), walks: walks, to: from / 1e9, count: 4 + (walks ? 3 : 0), luck: k + 1 })), i, hit = false;
+    e.want = list.length ? list[0].key : null; e.wantAt = list.length ? list[0].at : null; e.from = from / 1e9;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].key === p.Key) { hit = p.Off || e.at - list[i].at <= GRADE.LATE; break; }
+      if (list[i].at < e.at - 0.5 || !list[i].off) break;    // something else came first
+    }
+    for (i = 0; i < list.length; i++) if (!list[i].off) { e.want = list[i].key; e.wantAt = list[i].at; break; }
+    if (p.Off && list.length) { e.want = list[0].key; e.wantAt = list[0].at; }
+    if (hit) { e.want = p.Key; feed(e); return; }
+    e.state = 'asking'; feed(e); e.walks = walks; measure(e, h.slice(0, k + 1), 0, fightNo);
+  }
+  function presses(l) { return (l || []).filter(function (x) { return x.key !== 'in' && x.key !== 'out'; }); }
+  function measure(e, h, round, fight) {
+    ask('grade', { seed: seed, history: h, walks: e.walks, k: e.k, runs: GRADE.RUNS[round], horizon: horizon(e) }, function (g) {
+      if (fight !== fightNo) return;
+      var fine = GRADE.FINE * par.dps, bad = GRADE.MISTAKE * par.dps, room = GRADE.LUCK * g.err;
+      if (round + 1 < GRADE.RUNS.length && (Math.abs(g.cost - fine) < room || Math.abs(g.cost - bad) < room)) { measure(e, h, round + 1, fight); return; }
+      var least = g.cost - g.err;      // a close one goes the player's way
+      e.cost = Math.max(0, g.cost); e.err = g.err; if (g.want) { e.want = g.want; e.wantAt = g.wantAt; }
+      e.state = least < fine ? 'ok' : g.cost >= bad && least >= bad * 0.9 ? 'bad' : 'close'; e.graded = true;
+      feed(e); verdictOf(e);
+      if (summed) summary();
+    });
+  }
+  function horizon(e) { var i = info[e.raw]; return i && i.cd >= GRADE.LONG && !i.dot ? Math.max(GRADE.HORIZON, s.dur - e.at) : GRADE.HORIZON; }
+  function late(e) { return e.want === e.raw || shown(e.want) === e.key; }
+  function sentence(e) {
+    var n = nameOf(e.key), w = shown(e.want) ? nameOf(shown(e.want)) : nameOf(e.want), gap = e.at - e.wantAt;
+    if (late(e)) return gap > 0.05 ? n + ' was the right press, ' + gap.toFixed(1) + ' s late' : n + ' went before the list would have used it';
+    if (!e.want) return n + ', where the list waits';
+    if (e.wantAt - e.at > 0.6) return n + ' too soon: the list waits ' + (e.wantAt - e.at).toFixed(1) + ' s for ' + w;
+    return n + ' where the list presses ' + w;
+  }
+  function price(c) { return num(c) + ' damage (' + (c / par.dps).toFixed(1) + ' s of the list\'s)'; }
+  function verdictOf(e) {
+    if (e.state === 'bad') {
+      say('✗ ' + sentence(e) + ': about ' + price(e.cost) + ' lost.', 'bad'); slipHint = true; heldTo = now + HOLD; SOUND.slip();
+      if (opt.coach && running) pause(e);
+    } else if (e.state === 'close') { if (now >= heldTo) say('Slightly behind: ' + sentence(e) + ', about ' + price(e.cost) + '.', 'note'); }
+    else if (running) good('✓ ' + nameOf(e.key) + (late(e) ? '' : ': a different press, and as good as the list\'s'));
+  }
+  function feed(e) {
+    var li = e.li; if (!li) { li = e.li = document.createElement('li'); $('feed').insertBefore(li, $('feed').firstChild); while ($('feed').children.length > 40) $('feed').removeChild($('feed').lastChild); }
+    var mark = { ok: '✓', bad: '✗', close: '~', asking: '…', cancel: '·' }[e.state]; li.className = e.state;
+    li.innerHTML = '<time>' + clock(e.at) + '</time><b>' + mark + '</b><span></span>';
+    li.lastChild.textContent = e.state === 'cancel' ? arena ? 'Cast dropped' : 'Cast dropped with Esc' : e.state === 'asking' ? nameOf(e.key) + ', being measured' : e.state === 'ok' ? nameOf(e.key) + (e.graded && !late(e) ? ' (the list pressed ' + nameOf(shown(e.want) || e.want) + '; no real difference)' : '') : sentence(e) + ': ' + num(e.cost) + ' damage';
+    if (e.state === 'ok' && !e.graded && running) good('✓ ' + nameOf(e.key));
+  }
+  function tipFor(key) { var k = shown(key), id = k && B[k] ? B[k].id : null, t = ''; if (id == null) return ''; SPEC.list.some(function (l) { if (l.ids.indexOf(id) >= 0) { t = l.text; return true; } }); return t; }
+  function pause(e) {
+    paused = true; pausedAt = performance.now();
+    $('coachTitle').textContent = sentence(e); $('coachWhat').textContent = 'It cost about ' + price(e.cost) + ', played on from there.';
+    $('coachTip').innerHTML = tipFor(e.want) ? 'From the list: ' + tipFor(e.want) : ''; $('coach').className = 'on';
+  }
+  var pausedAt = 0;
+  function resume() { if (!paused) return; paused = false; t0 += performance.now() - pausedAt; $('coach').className = ''; requestAnimationFrame(frame); }
+  $('coachGo').onclick = resume; $('start').onclick = start; $('stop').onclick = function () { finish(true); };
+
+  function frame() {
+    if (!running || paused) return;
+    var real = (performance.now() - t0) / 1000;
+    if (real - now > 1.5) { t0 += (real - now - 0.05) * 1000; real = now + 0.05; }      // the tab was hidden: carry on from where it was
+    var dt = real - now; now = real; s = step(now); after(); if (arena) { arena.tick(now, dt, s.spd || 7); if (arena.moving()) lastKey = now; weaving(); arena.draw(); }
+    if (now - wantAt > 0.12 && now > -0.4) { wantAt = now; want = call('next', { seed: seed, to: Math.max(0, now), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } autos(); }
+    events(); paint();
+    if (!s.over && now - Math.max(0, lastKey) > 25) { finish(true, 'No key for 25 seconds, so the fight was stopped.'); return; }
+    if (s.over) finish(false); else requestAnimationFrame(frame);
+  }
+  // buttons the person has handed over: pressed the moment the list wants them
+  function autos() {
+    if (!want || !want.length || now < 0) return;
+    var w = want[0], k = shown(w.key); if (!k || !auto[k] || w.at > now + 0.13) return;
+    autoKeys[s.presses] = 1; var r = act(w.key); if (r === 'cast') after(); else if (r !== 'queued') delete autoKeys[s.presses];
+  }
+
+  // ---- what happens on screen
+  function number(text, cls, crit) { if (!opt.nums) return; var e = document.createElement('span'); e.className = cls + (crit ? ' crit' : ''); e.textContent = text; e.style.left = (cls === 't' || cls === 'p' ? 70 + Math.random() * 60 : -45 + Math.random() * 90) + 'px'; e.style.top = Math.random() * 40 + 'px'; $('fct').appendChild(e); setTimeout(function () { e.remove(); }, 1150); }
+  function again(el, c) { el.classList.remove(c); void el.getBoundingClientRect(); el.classList.add(c); }
+  function cut(off, crit) { if (document.hidden) return; var g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.setAttribute('viewBox', '0 0 180 120'); var y = Math.random() * 24; g.innerHTML = '<path d="' + (off ? 'M165 ' + (18 + y) + ' Q95 40 18 ' + (100 - y) : 'M15 ' + (18 + y) + ' Q85 40 162 ' + (100 - y)) + '" stroke="' + (crit ? '#ffd24a' : '#f2f4fa') + '" stroke-width="' + (crit ? 7 : 4) + '"/>'; $('fx').appendChild(g); setTimeout(function () { g.remove(); }, 260); }
+  function bolt() { if (document.hidden) return; var i = document.createElement('i'); if (s.dist > 8 && SPEC.style === 'melee') i.className = 'far'; $('fx').appendChild(i); setTimeout(function () { i.remove(); }, 300); }
+  function helped(ev) { if (!ev.item && byId[ev.id] && B[byId[ev.id]]) return; var n = ev.item ? SPEC.items[ev.item] : ev.other === 3 || ev.other === 4 || ev.other === 20 ? null : SPEC.names[ev.id]; if (!n) return; var d = document.createElement('div'); d.textContent = n + ' (used for you)'; $('helped').appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+  function banner(t) { $('banner').textContent = t; $('banner').classList.add('on'); setTimeout(function () { $('banner').classList.remove('on'); }, 500); }
+  function events() {
+    var ev = s.ev || [], hitNow = false, i; s.ev = [];
+    for (i = 0; i < ev.length; i++) {
+      var e = ev[i];
+      if (e.k === 'press') { if (B[shown(e.key)]) { if (SPEC.style !== 'melee' || (info[e.key] && info[e.key].range > 10)) bolt(); if (info[e.key] && info[e.key].cd >= 60) SOUND.big(); else if (SPEC.style === 'caster') SOUND.cast(); } else if (e.t >= 0) helped(e); continue; }
+      if (e.k !== 'dmg') continue;
+      var white = e.other === 3 || e.other === 4, off = white && e.tag === 15;
+      if (e.m) { number(e.m === 'miss' ? 'Miss' : e.m === 'dodge' ? 'Dodge' : 'Parry', 'no'); HIT.miss(); continue; }
+      if (!e.n) continue;
+      number(num(e.n), e.pet ? 'p' : e.dot ? 't' : white ? 'w' : 'y', e.c);
+      if (e.pet && petTile[e.id]) { var pt = petTile[e.id].el; again(pt, 'flash'); setTimeout(function (x) { x.classList.remove('flash'); }, 150, pt); }
+      if (e.pet || e.dot) continue;
+      if (arena) arena.hit(e.other === 4 || (!white && info[e.key] !== undefined) || (!white && s.dist > 5));
+      if (white && e.other === 3) { again($(off ? 'swOH' : 'swMH'), 'hit'); again($(off ? 'wOH' : 'wMH'), 'go'); cut(off, e.c); (off ? HIT.oh : HIT.mh)(); }
+      else if (!hitNow) { hitNow = true; if (SPEC.style === 'melee' && !(s.dist > 8)) { again($('wMH'), 'go'); cut(false, e.c); HIT.strike(); } else if (SPEC.style === 'shot') HIT.shot(); else HIT.spell(); }
+      again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white) { HIT.crit(); if (opt.shake) again($('stage'), 'shake'); }
+    }
+  }
+  function swing(el, txt, w, keep) {
+    if (w) el.dataset.seen = 1;      // a weave takes one weapon away for a moment: its bar stays, empty
+    el.style.display = w || (keep && el.dataset.seen) ? '' : 'none'; if (!w) { el.firstElementChild.style.width = '0'; txt.textContent = ''; return; }
+    var share = s.t < 0 || w[1] < 0 ? 0 : Math.max(0, Math.min(1, 1 - (w[1] - s.t) / (w[2] || 1))); el.firstElementChild.style.width = 100 * share + '%'; txt.textContent = s.t < 0 || w[1] < 0 ? '' : Math.max(0, w[1] - s.t).toFixed(1);
+  }
+  function lost() { var c = 0, to = 0; weaves.forEach(function (w) { if (w.cost !== null) { c += w.cost; to = Math.max(to, w.to); } }); judged.forEach(function (e) { if (e.at > to) c += e.cost; }); return Math.max(0, c); }
+  function scoreNow() { var t = Math.max(1, s.t); return Math.max(0, 1 - lost() / (par.dps * t)); }
+  function counted() { return judged.filter(function (e) { return e.state !== 'auto' && e.state !== 'cancel'; }); }
+  function paint() {
+    var t = Math.max(0, s.t), dps = t > 0.5 ? s.dmg / t : 0, c = counted(), ok = c.filter(function (e) { return e.state === 'ok'; }).length;
+    $('sTime').textContent = clock(t) + ' / ' + clock(s.dur); $('sDps').textContent = num(dps); $('sPar').textContent = t >= 5 ? (100 * scoreNow()).toFixed(1) + '%' : '–'; $('sOk').textContent = ok + ' / ' + c.length;
+    var hp = 100 * s.hp, ex = SPEC.exec && hp < SPEC.exec && s.t > 0; $('plateBar').firstElementChild.style.width = hp + '%'; $('plateHp').textContent = Math.ceil(hp) + '%'; $('plate').className = ex ? 'exec' : ''; if (ex && !wasExec) { wasExec = true; banner(SPEC.execText); SOUND.exec(); }
+    $('pull').innerHTML = s.t < 0 ? Math.ceil(-s.t) + '<small>the pull</small>' : '';
+    $('wOH').style.display = s.oh ? '' : 'none'; $('me').classList.toggle('far', SPEC.style === 'melee' && s.dist > 8);
+    swing($('swMH'), $('swMHt'), SPEC.style === 'shot' ? s.rng : s.mh, SPEC.twoBars); swing($('swOH'), $('swOHt'), SPEC.twoBars ? s.rng : SPEC.style === 'shot' ? null : s.oh, SPEC.twoBars);
+    if (arena) weaveBars();
+    var q = null; s.b.forEach(function (b) { if (b.on) q = b.key; }); $('swMH').classList.toggle('hs', !!q); $('swMHn').textContent = q ? nameOf(q) : SPEC.style === 'shot' ? 'Auto Shot' : SPEC.twoBars ? 'Melee swing' : 'Main hand'; $('swOHn').textContent = SPEC.twoBars ? 'Auto Shot' : 'Off hand';
+    var cb = $('cast'), ca = s.cast; cb.style.display = SPEC.castBar ? '' : 'none'; cb.classList.toggle('chan', !!(ca && ca.ch));
+    if (ca) { var len = ca.e - ca.s, share = Math.max(0, Math.min(1, (s.t - ca.s) / (len || 1))); cb.firstElementChild.style.width = 100 * (ca.ch ? 1 - share : share) + '%'; $('castName').textContent = nameOf(shown(ca.key) || ca.key) || SPEC.names[ca.id] || ''; $('castLeft').textContent = Math.max(0, ca.e - s.t).toFixed(1); }
+    else { cb.firstElementChild.style.width = '0'; $('castName').textContent = ''; $('castLeft').textContent = ''; }
+    var r = s.men ? [s.en, s.men] : s.mrage ? [s.rage, s.mrage] : [s.mana, s.mmana]; $('res').firstElementChild.style.width = 100 * r[0] / (r[1] || 1) + '%'; $('resN').textContent = s.mmana && !s.men && !s.mrage ? num(r[0]) + '  (' + Math.round(100 * r[0] / r[1]) + '%)' : Math.floor(r[0]); $('res').classList.toggle('capped', !!(s.men || s.mrage) && r[0] >= r[1] && s.t > 0);
+    if (s.men) { $('cps').style.display = ''; for (var i = 0; i < 5; i++) $('cps').children[i].className = i < s.cp ? 'on' : ''; $('cps').className = s.cp >= 5 ? 'full' : ''; }
+    track.forEach(function (o) {
+      var x = o.x, a = null; (x.on === 'target' ? s.target : s.self).forEach(function (y) { if ((y.id === x.id || (x.ids && x.ids.indexOf(y.id) >= 0)) && (!x.like || y.l.indexOf(x.like) >= 0) && y.tag !== -1) { if (!a || y.e > a.e) a = y; } });
+      var left = a ? (a.e < 0 ? -1 : a.e - s.t) : 0; if (a && left !== -1 && left <= 0) a = null;
+      o.el.classList.toggle('on', !!a); if (a) { o.t.textContent = left < 0 ? '' : left >= 60 ? Math.ceil(left / 60) + 'm' : Math.ceil(left); o.n.textContent = a.n && !x.plain ? a.n : ''; o.el.classList.toggle('warn', x.kind === 'dot' && left > 0 && left < 3); o.el.classList.toggle('proc', x.kind === 'proc'); }
+      if (a && !o.was && x.kind === 'proc' && s.t > 0) SOUND.proc(); o.was = !!a;
+    });
+    tiles();
+    if (SPEC.pet) petPaint();
+    if (opt.theatre && $('scene').offsetHeight !== sceneH) fit();
+  }
+  function tiles() {
+    var gl = s.gcd - s.t, by = {}, first = want && want.length ? want[0] : null, showHint = opt.hint === 'always' || (opt.hint === 'slip' && slipHint), hint = {}, w = null;
+    s.b.forEach(function (b) { by[b.key] = b; });
+    if (first && showHint) { for (var i = 0; i < want.length; i++) { if (want[i].at - now < Math.max(0.4, gl > 0 ? gl + 0.05 : 0)) hint[shown(want[i].key)] = 1; if (!want[i].off) break; } }
+    order.forEach(function (k) {
+      var b = by[k], o = tile[k], cd = b.r - s.t, g = info[k].gcd ? gl : 0, sw = 0;
+      if (b.cd > 1.6 && cd > 0.05) sw = Math.min(1, cd / b.cd); else if (g > 0.02) sw = Math.min(1, g / 1.5);
+      o.sw.style.height = 100 * sw + '%'; o.t.textContent = b.cd > 1.6 && cd > 0.05 ? cdText(cd) : ''; o.n.textContent = b.ch || '';
+      o.el.classList.toggle('cool', b.cd > 1.6 && cd > 0.05); o.el.classList.toggle('poor', !!b.why && !(cd > 0.05) && s.t >= 0 && b.why !== 'busy' && !b.on); o.el.classList.toggle('gold', !!b.on); o.el.classList.toggle('queued', s.q === k); o.el.classList.toggle('hint', !!hint[k] && !auto[k]);
+    });
+    if (first) { for (var j = 0; j < want.length; j++) if (!want[j].off) { w = want[j]; break; } w = w || first; }
+    var wk = w ? shown(w.key) : null; SPEC.list.forEach(function (l) { l.el.classList.toggle('now', showHint && l.keys.indexOf(wk) >= 0 && !!wk); });
+    $('next').textContent = showHint && w ? (w.at - now > Math.max(1, gl + 0.5) ? 'Next: wait ' + (w.at - now).toFixed(1) + ' s, then ' : 'Next: ') + nameOf(wk || w.key) : '';
+  }
+
+  // ---- the pet: everything here is read from the sim, down to its health, which nothing in this fight touches
+  var petTile = {}, petAura = [], hawks = [];
+  function petTiny(name, icon, aura) { var o = parts(tileFor(name, icon, aura ? 'aura' : '')); $('petBar').appendChild(o.el); return o; }
+  function petBuild() {
+    $('unit').classList.add('on');
+    SPEC.pet.spells.forEach(function (x) { petTile[x.id] = petTiny(x.name, x.icon); });
+    petAura = SPEC.pet.auras.map(function (x) { var o = petTiny(x.name, x.icon, true); o.id = x.id; return o; });
+    if (SPEC.pet.hawk) hawks = [0, 1].map(function () { return petTiny('Hawk', SPEC.pet.hawk, true); });
+    var first = petAura[0] || hawks[0]; if (first) first.el.classList.add('first');
+  }
+  function petPlace() {
+    if (!SPEC.pet) return;
+    var u = $('unit'), m = $('main'), mid = $('mid'), under = !opt.theatre && $('screen').clientWidth < 868; u.classList.toggle('under', under);
+    u.style.bottom = under ? '' : mid.offsetHeight - m.offsetTop - m.offsetHeight + 1 + 'px';
+  }
+  function timed(o, until, stacks) { o.el.classList.toggle('on', until !== null); if (until !== null) { o.t.textContent = until < 0 ? '' : Math.ceil(until - s.t); o.n.textContent = stacks || ''; } }
+  function petPaint() {
+    var out = (s.pets || []).filter(function (p) { return !p.g; })[0], birds = (s.pets || []).filter(function (p) { return p.g; }), share = s.dmg > 0 ? Math.round(100 * s.petdmg / s.dmg) : 0;
+    $('petLine').innerHTML = '<b>' + esc(out ? out.name : 'No pet out') + '</b>' + (s.t > 3 ? (SPEC.pet.hawk ? ' and hawks: ' : ': ') + share + '% of your damage' : '');
+    hawks.forEach(function (o, i) { timed(o, birds[i] ? birds[i].e : null); });
+    petAura.forEach(function (o) { var a = out && out.auras.filter(function (y) { return y.id === o.id; })[0]; timed(o, a ? a.e : null, a && a.n); });
+    var d = $('petDo'), txt = d.lastElementChild.children, from = 0, to = 0; d.classList.toggle('cast', !!(out && out.cast)); txt[0].textContent = txt[1].textContent = '';
+    if (out && s.t >= 0) {
+      if (out.cast) { from = out.cast.s; to = out.cast.e; txt[0].textContent = SPEC.names[out.cast.id] || ''; }
+      else if (out.mh && out.mh[1] >= 0) { to = out.mh[1]; from = to - out.mh[2]; txt[0].textContent = 'Pet swing'; }
+      if (to > s.t) txt[1].textContent = (to - s.t).toFixed(1);
+    }
+    d.firstElementChild.style.width = to > from ? 100 * Math.max(0, Math.min(1, (s.t - from) / (to - from))) + '%' : '0';
+    $('petHp').firstElementChild.style.width = out ? 100 * out.hp + '%' : '0'; $('petHp').lastElementChild.textContent = out ? Math.ceil(100 * out.hp) + '%' : '';
+    $('petPow').classList.toggle('mana', !!out && out.kind === 'mana'); $('petPow').firstElementChild.style.width = out && out.mpow ? 100 * out.pow / out.mpow + '%' : '0';
+    if (out) (out.b || []).forEach(function (b) { var o = petTile[+b.key.replace(/\D*(\d+).*/, '$1')], cd = b.r - s.t; if (!o) return; var cool = b.cd > 1.6 && cd > 0.05; o.t.textContent = cool ? cdText(cd) : ''; o.el.classList.toggle('cool', cool); });
+  }
+
+  // ---- weaving: the page where the player does the walking. One weave runs from an Auto Shot to the next, and is priced
+  // whole: the presses inside it, the walking and the waiting.
+  var arena = null, weaves = [], weaveAt = 0, weaveSwing = 0, stepWant = null, par2 = null;
+  function moveKeys() { $('moveKeys').innerHTML = ''; Object.keys(EXTRA).forEach(function (k) { if (!EXTRA[k].hold) return; var b = document.createElement('button'); b.textContent = EXTRA[k].name + ' ' + (keyLabel(keys[k]) || 'none'); b.className = listenFor === k ? 'on' : ''; b.onclick = function () { if (!running) listen(k); this.blur(); }; $('moveKeys').appendChild(b); }); }
+  function walkSetup() {
+    document.body.classList.add('walk');
+    arena = window.Arena({ opt: function () { return opt; }, walk: function (d, m, a) { if (running && !paused) s = mergeState(call('walk', { dist: d, moving: m, away: a })); } });
+    document.addEventListener('pointerlockchange', function () { if (!document.pointerLockElement && arena.turning()) escape(); });
+    (function idle() { if (!running && !paused) { arena.tick(0, 1 / 60, 7); arena.draw(); zoneLine(arena.dist()); } requestAnimationFrame(idle); })();
+    ['melee', 'ranged'].forEach(function (k, i) { var el = $(k + 'Speed'); el.value = (opt.speeds && opt.speeds[k]) || preset(i); el.onchange = function () { if (running) return; var v = Math.max(1, Math.min(5, parseFloat(el.value.replace(',', '.')) || preset(i))); el.value = v; opt.speeds = Object.assign({}, opt.speeds); opt.speeds[k] = v; write(OPT, opt); reload(); }; });
+    $('speedReset').onclick = function () { if (running) return; opt.speeds = null; write(OPT, opt); $('meleeSpeed').value = preset(0); $('rangedSpeed').value = preset(1); reload(); };
+  }
+  function mergeState(n) { n.ev = (s.ev || []).concat(n.ev || []); return n; }
+  var ZONE = { melee: 'melee range', dead: 'dead zone: too close to shoot, too far to swing', range: 'shooting range' };
+  function zoneLine(d) { var z = arena.zone(), el = $('zone'); el.className = z; el.textContent = d.toFixed(1) + ' yd, ' + ZONE[z] + (arena.away() ? ', facing away' : ''); }
+  function weaveBars() {
+    zoneLine(arena.dist());
+    function bar(el, txt, w, ready) { if (!w) return; var left = w[0] - s.t, on = s.t >= 0; el.style.display = ''; el.firstElementChild.style.width = on ? 100 * Math.max(0, Math.min(1, 1 - left / (w[1] || 1))) + '%' : '0'; txt.textContent = !on ? '' : left > 0.05 ? left.toFixed(1) : ready; el.classList.toggle('due', on && left <= 0.05); }
+    bar($('swMH'), $('swMHt'), s.mhn, 'ready'); bar($('swOH'), $('swOHt'), s.rngn, s.wind ? 'shooting' : arena.moving() ? 'ready: stand still' : arena.zone() === 'range' ? 'ready' : 'ready: get out');
+    var show = opt.hint === 'always' || (opt.hint === 'slip' && slipHint); $('stepHint').textContent = show && stepWant && stepWant.at - now < 0.4 ? (stepWant.key === 'in' ? 'Walk in and swing' : 'Walk out and shoot') : '';
+  }
+  function weaving() {
+    if (s.swing > weaveAt) weaveSwing = s.swing;
+    if (s.t < 0) return;
+    var cut = s.shot > weaveAt + 0.05 ? s.shot : s.t - weaveAt > 9 ? s.t : 0; if (!cut) return;
+    var w = { from: weaveAt, to: cut + 0.001, swing: weaveSwing > weaveAt && weaveSwing <= cut ? weaveSwing : null, shot: cut === s.shot, cost: null }, fight = fightNo; weaveAt = cut + 0.001; weaves.push(w);
+    ask('stretch', { seed: seed, history: call('history'), walks: call('walks'), from: w.from, to: w.to, runs: 120, horizon: 32 }, function (g) { if (fight !== fightNo) return; w.cost = g.cost; w.err = g.err; weaveSay(w); if (summed) summary(); });
+  }
+  function inside(w) { var c = 0; judged.forEach(function (e) { if (e.at > w.from && e.at <= w.to) c += e.cost; }); return c; }
+  function weaveText(w) { var d = judged.some(function (e) { return e.state === 'cancel' && e.at > w.from && e.at <= w.to; }); return weaveTimes(w) + (d ? ', and a cast was dropped' : ''); }
+  function weaveTimes(w) {
+    if (w.swing === null) return w.shot ? 'No swing between these two shots' : 'Nine seconds without an Auto Shot';
+    return (w.from > 0.01 ? 'Swing ' + (w.swing - w.from).toFixed(1) + ' s after the shot (the list: ' + par2.in.toFixed(1) + ')' : 'First swing at ' + w.swing.toFixed(1) + ' s') + (w.shot ? ', next shot ' + (w.to - w.swing).toFixed(1) + ' s after the swing (' + par2.out.toFixed(1) + ')' : ', and no shot after it');
+  }
+  function weaveSay(w) {
+    var c = w.cost - inside(w), st = c - w.err < GRADE.FINE * par.dps ? 'ok' : c >= GRADE.MISTAKE * par.dps ? 'bad' : 'note'; w.step = Math.max(0, c); w.state = st;
+    $('weaveLine').className = st; $('weaveLine').textContent = (st === 'ok' ? '✓ ' : st === 'bad' ? '✗ ' : '~ ') + weaveText(w) + (st === 'ok' ? '' : ': ' + num(c) + ' damage lost to the walking or the waiting'); if (st === 'bad') slipHint = true;
+  }
+  function weaveTable() {
+    var d = weaves.filter(function (w) { return w.cost !== null; }); if (!d.length) return '';
+    var full = d.filter(function (w) { return w.swing !== null && w.shot && w.from > 0.01; }), av = function (f) { return full.length ? (full.reduce(function (a, w) { return a + f(w); }, 0) / full.length).toFixed(2) + ' s' : '–'; }, shots = d.filter(function (w) { return w.shot; }), cost = 0; d.forEach(function (w) { cost += Math.max(0, w.cost - inside(w)); });
+    return '<h2 style="margin-top:14px">Weaving</h2><table><tr><th></th><th class="num">You</th><th class="num">The list</th></tr><tr><td>From a shot to the swing after it</td><td class="num">' + av(function (w) { return w.swing - w.from; }) + '</td><td class="num">' + par2.in.toFixed(2) + ' s</td></tr><tr><td>From that swing to the next shot</td><td class="num">' + av(function (w) { return w.to - w.swing; }) + '</td><td class="num">' + par2.out.toFixed(2) + ' s</td></tr><tr><td>Shots followed by a swing</td><td class="num">' + (shots.length ? Math.round(100 * full.length / shots.length) : 0) + '%</td><td class="num">' + Math.round(100 * par2.share) + '%</td></tr></table><p class="small">About ' + num(cost) + ' damage went on walking and waiting, on top of the presses.</p>';
+  }
+
+  // ---- after the fight
+  var summed = null;
+  function finish(stopped, why) {
+    if (!running) return;
+    running = false; paused = false; $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
+    order.forEach(function (k) { tile[k].el.classList.remove('hint'); });
+    if (s.t < 10) { say(why || 'Stopped.', 'note'); return; }
+    paint(); document.body.classList.add('fought'); summed = { t: s.t, dur: s.dur, dmg: s.dmg, stopped: stopped, date: Date.now(), kept: false }; say(why || (stopped ? 'Stopped at ' + clock(s.t) + '.' : 'The fight is over.'), 'note'); summary();
+  }
+  function groups() {
+    var g = {};
+    judged.forEach(function (e) {
+      if (!(e.cost > 0) || (e.state !== 'bad' && e.state !== 'close')) return;
+      var isLate = late(e), k = isLate ? 'late' + (e.at > e.wantAt + 0.05 ? '+' : '-') + e.key : e.key + '>' + (shown(e.want) || e.want), o = g[k] || (g[k] = { key: e.key, want: shown(e.want) || e.want, late: isLate, n: 0, cost: 0, wait: 0, at: [] });
+      o.n++; o.cost += e.cost; o.wait += e.at - e.wantAt; o.at.push(clock(e.at));
+    });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.cost - a.cost; });
+  }
+  function fixRow(o) {
+    var wait = o.wait / o.n, w = nameOf(o.want), n = nameOf(o.key), head = o.late ? (wait > 0 ? 'Press ' + n + ' sooner' : 'Hold ' + n + ' a little longer') : wait < -0.6 ? 'Wait for ' + w + ', then press it' : 'Press ' + w + ', leave ' + n + ' for later', sub = o.late ? 'It went ' + Math.abs(wait).toFixed(1) + ' s ' + (wait > 0 ? 'late' : 'early') + ' on average' : 'You pressed ' + n;
+    var d = document.createElement('details'); d.className = 'row'; d.innerHTML = '<summary><span class="slot"></span><span class="do"></span><span class="cost"></span></summary><div class="why"></div>';
+    d.querySelector('.slot').replaceWith(tileFor(w, B[o.want] && B[o.want].icon)); d.querySelector('.do').textContent = head; var sm = document.createElement('small'); sm.textContent = sub; d.querySelector('.do').appendChild(sm);
+    d.querySelector('.cost').innerHTML = '−' + num(o.cost) + '<small>' + (o.n === 1 ? 'once' : o.n + ' times') + '</small>';
+    d.querySelector('.why').innerHTML = (tipFor(o.want) ? tipFor(o.want) + '. ' : '') + 'At ' + o.at.slice(0, 8).join(', ') + (o.at.length > 8 ? ' and later' : '') + '.'; return d;
+  }
+  function summary() {
+    var el = $('summary'), g = groups(), dps = summed.dmg / summed.t, score = Math.max(0, 1 - lost() / (par.dps * summed.t)), c = counted(), left = judged.filter(function (e) { return e.state === 'asking'; }).length, bad = c.filter(function (e) { return e.state === 'bad'; }).length;
+    el.className = 'panel on'; el.innerHTML = '<h2>This fight</h2><p id="sumLine"></p><div class="cols"><div><h2>Fix first</h2><div class="fixes" id="fixes"></div></div><div><h2>You against the list</h2><table id="versus"></table><p class="small" id="versusNote"></p></div></div>';
+    $('sumLine').textContent = (arena ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.');
+    var f = $('fixes'); g.slice(0, 3).forEach(function (o) { f.appendChild(fixRow(o)); }); if (!g.length) f.innerHTML = '<p class="small">' + (left ? 'Measuring.' : 'Nothing cost enough to mention.') + '</p>';
+    if (g.length > 3) { var r = document.createElement('details'); r.className = 'rest'; r.innerHTML = '<summary>' + pl(g.length - 3, 'smaller one') + '</summary>'; g.slice(3).forEach(function (o) { r.appendChild(fixRow(o)); }); f.appendChild(r); }
+    var share = summed.t / summed.dur, rows = '<tr><th>Button</th><th class="num">You</th><th class="num">The list</th></tr>', sums = {};
+    Object.keys(par.casts).forEach(function (k) { var x = shown(k); if (x) sums[x] = (sums[x] || 0) + par.casts[k]; });
+    order.forEach(function (k) { var l = (sums[k] || 0) * share, y = casts[k] || 0; if (l < 0.3 && !y) return; rows += '<tr><td>' + esc(B[k].name) + (auto[k] ? ' (auto)' : '') + '</td><td class="num' + (y < l * 0.75 - 0.6 ? ' short' : '') + '">' + y + '</td><td class="num">' + (l < 10 ? l.toFixed(1) : Math.round(l)) + '</td></tr>'; });
+    $('versus').innerHTML = rows; $('versusNote').textContent = (summed.stopped ? 'The list\'s counts are scaled to the time you played. ' : '') + 'A long cooldown you never pressed shows here and is not in the percentage above.';
+    if (arena) $('versusNote').insertAdjacentHTML('afterend', weaveTable());
+    if (!left && !summed.kept && !summed.stopped) { summed.kept = true; var a = read(LOG, []); a.unshift({ d: summed.date, dur: Math.round(summed.dur), dps: Math.round(dps), score: score, bad: bad }); write(LOG, a.slice(0, 30)); historyView(); }
+  }
+  function historyView() {
+    var a = read(LOG, []), el = $('history'); el.className = 'panel' + (a.length ? ' on' : ''); if (!a.length) return;
+    el.innerHTML = '<h2>Your attempts</h2><table><tr><th>When</th><th>Fight</th><th class="num">Kept</th><th class="num">Damage a second</th><th class="num">Mistakes</th></tr>' + a.slice(0, 10).map(function (x) { return '<tr><td>' + new Date(x.d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + clock(x.dur) + '</td><td class="num">' + (100 * x.score).toFixed(1) + '%</td><td class="num">' + num(x.dps) + '</td><td class="num">' + x.bad + '</td></tr>'; }).join('') + '</table><p class="small">Kept in this browser only. Full fights are listed. <button class="btn" id="wipe" style="padding:1px 8px;font-size:12px">Clear</button></p>';
+    $('wipe').onclick = function () { write(LOG, []); historyView(); };
+  }
+
+  // ---- setting up
+  function reload(first) {
+    ready = false; $('start').disabled = $('tStart').disabled = true; $('start').textContent = $('tStart').textContent = 'Loading'; loaded++;
+    var mine = loaded, req = request(), got = call('load', { request: req, own: !!SPEC.walk });
+    if (first === true) { pick(got.buttons); keys = Object.assign(defaults(), read(KEYS, {})); auto = {}; (SPEC.auto || []).forEach(function (id) { if (byId[id]) auto[byId[id]] = true; }); auto = Object.assign(auto, read(AUTO, {})); build(); controls(); theatre(opt.theatre); }
+    if (SPEC.walk) ask('loadGhost', { request: req, own: true }, function () { ask('weaves', { seed: 9001, runs: 60 }, function (w) { par2 = w; }); });
+    ask('loadGhost', { request: req, own: !!SPEC.walk }, function () {
+      ask('par', { seed: 4001, runs: 300 }, function (p) {
+        if (mine !== loaded) return;
+        par = p; ready = true; $('start').disabled = $('tStart').disabled = false; $('start').textContent = $('tStart').textContent = 'Start (Enter)'; $('parLine').textContent = 'The list averages ' + num(p.dps) + ' damage a second here, give or take ' + num(p.sd) + ' from fight to fight.'; document.body.dataset.ready = '1';
+        if (!running && !summed) { s = call('start', { seed: 1 }); s = call('advance', { to: Math.min(-0.5, -3) }); s.ev = []; paint(); $('pull').innerHTML = ''; }
+      });
+    });
+  }
+  window.TRAINER = { state: function () { return s; }, judged: function () { return judged; }, press: doPress, want: function () { return want; }, order: order, info: info, byId: byId, start: start, finish: finish, opt: opt, par: function () { return par; }, now: function () { return now; }, running: function () { return running; }, call: call, shown: shown, auto: auto, arena: function () { return arena; }, weaves: function () { return weaves; }, weavePar: function () { return par2; } };
+  if (SPEC.walk) walkSetup();
+  boot().then(function () { reload(true); }).catch(function (e) { console.error(e); say('The sim could not start in this browser: ' + e.message + '. A recent Chrome, Edge or Firefox is needed.', 'bad'); $('start').textContent = 'Could not load'; });
+})();

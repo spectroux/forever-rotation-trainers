@@ -17,12 +17,12 @@
   ].map(function (b) { return { id: b[0], cls: b[1], name: b[2], build: b[3], full: b[2] + (b[3] ? ', ' + b[3] : ''), ready: READY.indexOf(b[0]) >= 0, words: b.slice(1).join(' ').split(' ') }; });
   if (typeof document === 'undefined') { module.exports = { BUILDS: BUILDS, CLASSES: CLASSES }; return; }
 
-  var here = document.currentScript.dataset.trainer || '', names = Object.keys(CLASSES), KEEP = 'trainers-class', fighting = false;
+  var tag = document.currentScript.dataset, here = tag.trainer || '', names = Object.keys(CLASSES), KEEP = 'trainers-class', fighting = false;
   function $(q, r) { return (r || document).querySelector(q); }
   function all(q, r) { return [].slice.call((r || document).querySelectorAll(q)); }
   function make(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function of(c) { return BUILDS.filter(function (b) { return b.cls === c; }); }
-  var mine = BUILDS.filter(function (b) { return b.id === here; })[0], cls = mine ? mine.cls : 'mage';
+  var mine = BUILDS.filter(function (b) { return b.id === here; })[0] || (tag.name ? { id: here, cls: tag.class, full: tag.name, ready: false } : null), cls = mine ? mine.cls : 'mage';
   try { if (!mine && CLASSES[localStorage.getItem(KEEP)]) cls = localStorage.getItem(KEEP); } catch (e) {}
   function keep(c) { try { localStorage.setItem(KEEP, c); } catch (e) {} }
 
@@ -106,10 +106,10 @@
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
   var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="./"><img src="look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
-    '<select id="wspec" aria-label="Spec">' + of(mine.cls).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + (b.ready ? '' : ' disabled') + '>' + b.full + (b.ready ? '' : ' (work in progress)') + '</option>'; }).join('') +
+    '<select id="wspec" aria-label="Spec">' + of(mine.cls).concat(BUILDS.indexOf(mine) < 0 ? mine : []).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : b.ready ? '' : ' disabled') + '>' + b.full + (b.ready ? '' : ' (work in progress)') + '</option>'; }).join('') +
     '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
     '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul><p class="soon">nothing to play here yet. mage, warlock and warrior have trainers that are ready.</p></div></div></div>');
-  var wrap = $('.wrap'), screen = $('#screen'), play = screen.closest('.panel'), sub = $('.sub'), madeBy = $('.made');
+  var wrap = $('.wrap'), screen = $('#screen'), sim = !!$('#tbar'), play = screen.closest('.panel'), sub = $('.sub'), madeBy = $('.made');
   if (sub) $('.headline > div', head).appendChild(sub);
   document.body.insertBefore(head, wrap); wire(head);
   var spec = $('#wspec');
@@ -119,15 +119,18 @@
 
   // the start button and the line about your last press share one spot, just above the bars
   var stage = make('section', 'stage'), slot = make('div', 'slot'), go = make('div', 'gos'), under = make('div', 'in under'), rest = make('div', 'in below');
-  stage.setAttribute('aria-label', 'The fight'); stage.appendChild(screen); document.body.insertBefore(stage, wrap);
-  slot.appendChild($('#verdict')); go.appendChild($('#start')); go.appendChild($('#rebind')); slot.appendChild(go); screen.insertBefore(slot, $('#cluster')); stage.appendChild($('#next'));
-  under.appendChild($('.stats', play)); document.body.insertBefore(under, wrap);
+  // The pages that run the sim keep their first panel round the fight, because theatre mode pins that panel over the window.
+  var settings = all('.controls, details.more', play).filter(function (n) { return !n.parentElement.closest('details'); }), bars = $(sim ? '#mid' : '#cluster');
+  stage.setAttribute('aria-label', 'The fight'); document.body.insertBefore(stage, wrap); stage.appendChild(sim ? play : screen);
+  slot.appendChild($('#verdict')); go.appendChild($('#start')); go.appendChild($('#rebind')); if (sim) go.appendChild($('#theatre')); slot.appendChild(go); bars.parentElement.insertBefore(slot, bars);
+  if (sim) { document.body.classList.add('sim'); play.appendChild($('.stats', play)); $('.head', play).remove(); } else { stage.appendChild($('#next')); under.appendChild($('.stats', play)); }
+  document.body.insertBefore(under, wrap);
   var feed = make('details', 'more presses', '<summary>every press</summary>'); feed.appendChild($('#feed')); under.appendChild(feed);
   under.appendChild($('#summary')); under.appendChild($('#history'));
 
   function section(title, cls2, nodes) { var s = make('section', cls2, title ? '<h2>' + title + '</h2>' : ''); nodes.forEach(function (n) { s.appendChild(n); }); rest.appendChild(s); return s; }
   var notes = all('aside .panel');
-  section('before you start', 'settings fades', all('.controls, details.more', play).filter(function (n) { return !n.parentElement.closest('details'); }));
+  section('before you start', 'settings fades', settings);
   $('h2', notes[0]).textContent = 'the list'; section('', 'order', [notes.shift()]);
   section('', 'notes fades', notes);
   document.body.insertBefore(rest, wrap);
@@ -135,13 +138,14 @@
   all('.controls').forEach(function (c) { if (!c.children.length || !c.textContent.trim() && !$('button, .seg', c)) c.remove(); });
 
   // while you fight, the picker is locked and the rest of the page fades back
-  var start = $('#start'), rebind = $('#rebind');
+  var start = $('#start'), rebind = $('#rebind'), stop = $('#stop');
   function watch() {
-    var on = /^Stop/.test(start.textContent); document.body.classList.toggle('binding', rebind.textContent === 'Done');
+    var on = /^Stop/.test(start.textContent) || sim && stop.classList.contains('on'); document.body.classList.toggle('binding', rebind.textContent === 'Done');
     if (on === fighting) return;
     fighting = on; document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = on;
   }
   new MutationObserver(watch).observe(start, { childList: true, characterData: true, subtree: true });
   new MutationObserver(watch).observe(rebind, { childList: true, characterData: true, subtree: true });
+  if (sim) new MutationObserver(watch).observe(stop, { attributes: true, attributeFilter: ['class'] });
   paint(); watch();
 })();
