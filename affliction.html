@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Affliction trainer for WoW Forever</title>
 <meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every cast is checked against the WoWSims Forever priority list.">
-<meta name="theme-color" content="#101116">
+<meta name="theme-color" content="#a9aaf5">
 <style>
   :root {
     --bg: #101116; --panel: #1a1c24; --panel2: #232632; --line: #2f3342; --ink: #e8e9ee; --dim: #9a9fb2; --faint: #6c7186;
@@ -173,12 +173,14 @@
   kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: inherit; font-size: 12px; }
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
+<link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="look/look.css">
 </head>
 <body>
 <div class="wrap">
   <main>
     <h1>Affliction trainer</h1>
-    <p class="sub">Practice the Affliction rotation with Wrack for WoW Forever on a training target that never dies. Every cast is checked against the priority list from WoWSims Forever's Aff (Wrack) preset, and each fight ends with what cost you damage. New to it? Read <i>How it plays</i> first.</p>
+    <p class="sub">35/11/5. Three effects to keep up, and Wrack in every gap. New to it? Read <i>How it plays</i> first, further down.</p>
     <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 1.0.92, 18 December 2026.</p>
 
     <div class="panel">
@@ -1379,5 +1381,6 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; }, press: doPress };   // for checking the pictures
 })();
 </script>
+<script src="look/look.js" data-trainer="affliction"></script>
 </body>
 </html>

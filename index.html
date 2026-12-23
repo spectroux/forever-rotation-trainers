@@ -4,54 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rotation trainers for World of Warcraft: Forever (unofficial)</title>
-<meta name="description" content="Free, unofficial rotation trainers that run in your browser. Every cast is checked against the WoWSims Forever priority list.">
-<meta name="theme-color" content="#101116">
-<style>
-  :root { --bg: #101116; --panel: #1a1c24; --line: #2f3342; --ink: #e8e9ee; --dim: #a4a9bb; --link: #b7a2ff; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 48px 20px 56px; }
-  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 12px; font-weight: 600; text-wrap: balance; }
-  h2 { font-size: 18px; margin: 40px 0 8px; font-weight: 600; }
-  p { margin: 0 0 12px; max-width: 66ch; }
-  a { color: var(--link); }
-  .list { list-style: none; margin: 28px 0 12px; padding: 0; border-top: 1px solid var(--line); }
-  .list a { display: grid; grid-template-columns: 14px 170px 1fr; gap: 4px 16px; align-items: baseline; padding: 16px 12px 16px 4px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
-  .list a:hover, .list a:focus-visible { background: var(--panel); }
-  .list a::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c); align-self: center; }
-  .list b { font-size: 18px; font-weight: 600; }
-  .list span { color: var(--dim); }
-  .list small { grid-column: 3; color: var(--dim); font-size: 13.5px; }
-  .note, footer { color: var(--dim); font-size: 14px; }
-  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); }
-  @media (max-width: 600px) { .wrap { padding-top: 28px; } .list a { grid-template-columns: 14px 1fr; } .list span, .list small { grid-column: 2; } }
-</style>
+<meta name="description" content="Free, unofficial rotation trainers that run in your browser. Pick a class and a spec, and practice against the WoWSims Forever priority list.">
+<meta name="theme-color" content="#5fd3f0">
+<link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="look/look.css">
 </head>
 <body>
-<div class="wrap">
-  <h1>Rotation trainers for World of Warcraft: Forever</h1>
-  <p>Practice your rotation on a target that never dies. Every cast is checked against the priority list from <a href="https://github.com/wowsims/forever">WoWSims Forever</a>, and each fight ends with what cost you damage.</p>
-  <p>Free, with nothing to install. You'll need a computer with a keyboard.</p>
-
-  <ul class="list">
-    <li><a href="arcane-fire.html" style="--c:#9b7bff"><b>Arcane Fire</b><span>Mage, 32/16/3. Stacks, procs and when to stop building.</span><small>Sim versions 1.0.45 to 1.0.74, 13 to 16 December 2026</small></a></li>
-    <li><a href="fire.html" style="--c:#ff8a3d"><b>Fire</b><span>Mage, 16/32/3. A six second beat around Fire Blast.</span><small>Sim version 1.0.125, 22 December 2026</small></a></li>
-    <li><a href="frost.html" style="--c:#62b8ff"><b>Frost</b><span>Mage, 18/0/33. Two spells to queue behind Frostbolt.</span><small>Sim version 1.0.92, 18 December 2026</small></a></li>
-    <li><a href="affliction.html" style="--c:#58c98b"><b>Affliction</b><span>Warlock, 35/11/5. Three effects to keep up, Wrack in every gap.</span><small>Sim version 1.0.92, 18 December 2026</small></a></li>
-  </ul>
-  <p class="note">Fire and Arcane Fire use the damage figures from the mage changes of 23 December 2026. Those changes left Frost's spells alone.</p>
-
-  <h2>How to use one</h2>
-  <p>Pick your fight length, press Change keys to match your own binds, then press Enter to start. While you're learning, set Show the next spell (or press) to Always. Stop on a slip pauses at each mistake and explains it.</p>
-  <p>Read your score against the target in the trainer. The damage is a simple model tuned to the sim, so it won't match a real combat log.</p>
-
-  <h2>Privacy</h2>
-  <p>Your settings and attempts stay in your browser. Spell icons load from Wowhead's image server.</p>
-
-  <footer>
-    <p>Made by <a href="https://www.twitch.tv/spectroux">Spectroux</a> (<a href="https://www.youtube.com/@spectroux">YouTube</a>). The <a href="https://github.com/spectroux/forever-rotation-trainers">source</a> is on GitHub, where you can <a href="https://github.com/spectroux/forever-rotation-trainers/issues">report a problem</a>. I also make <a href="https://github.com/spectroux/culinarian">Culinarian</a>, a step-by-step cooking view for Obsidian.</p>
+<main class="in picker" id="picker"><h1 class="say">spectroux's rotation trainers</h1></main>
+<footer class="foot"><div class="in about">
+  <div>
+    <h2>how it works</h2>
+    <p>Pick a spec, press change keys to match your own binds, then press Enter to start. Each press is checked against the priority list from <a href="https://github.com/wowsims/forever">WoWSims Forever</a>, and afterwards you find out which ones hurt.</p>
+    <p>You'll need a keyboard. While you're learning, set "show the next spell" (or press) to always. Read your score against the target in the trainer: the damage is a simple model tuned to the sim, so it won't match a real combat log.</p>
+  </div>
+  <div>
+    <h2>ready to play</h2>
+    <ul class="ready">
+      <li><a href="arcane-fire.html">Arcane Fire</a>, mage 32/16/3. Sim versions 1.0.45 to 1.0.74, 13 to 16 December 2026.</li>
+      <li><a href="fire.html">Fire</a>, mage 16/32/3. Sim version 1.0.125, 22 December 2026.</li>
+      <li><a href="frost.html">Frost</a>, mage 18/0/33. Sim version 1.0.92, 18 December 2026.</li>
+      <li><a href="affliction.html">Affliction</a>, warlock 35/11/5. Sim version 1.0.92, 18 December 2026.</li>
+      <li><a href="fury.html">Fury</a>, warrior with two weapons. Sim version 1.0.115, 21 December 2026.</li>
+    </ul>
+    <p>Fire and Arcane Fire use the damage figures from the mage changes of 23 December 2026. Those changes left Frost's spells alone.</p>
+  </div>
+  <div>
+    <h2>who made this</h2>
+    <p>spectroux, a mage on WoW Forever, trying my best. There's <a href="https://www.twitch.tv/spectroux">Twitch</a>, <a href="https://www.youtube.com/@spectroux">YouTube</a> and <a href="https://github.com/spectroux/forever-rotation-trainers">the code</a>. If a trainer breaks, <a href="https://github.com/spectroux/forever-rotation-trainers/issues">tell me what you pressed</a>. I also make <a href="https://github.com/spectroux/culinarian">Culinarian</a>, a step-by-step cooking view for Obsidian.</p>
+  </div>
+  <div>
+    <h2>the small print</h2>
+    <p>It's all free. Your settings and attempts stay in your browser, and spell icons load from Wowhead's image server.</p>
     <p>An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment.</p>
-  </footer>
-</div>
+  </div>
+</div></footer>
+<script src="look/look.js"></script>
 </body>
 </html>

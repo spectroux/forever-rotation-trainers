@@ -19,4 +19,10 @@ for (const f of pages) {
   assert.ok(home.includes('href="' + f + '"'), 'the front page lists ' + f);
   for (const [name, text] of [['the front page', home], ['the README', readme]]) assert.ok(text.includes(built[1]), name + ' gives the same version as ' + f);
 }
+// The picker: a build marked ready has a listed page, and one that isn't has no page here.
+const { BUILDS } = require('../look/look.js');
+for (const b of BUILDS) {
+  assert.ok(b.ready === home.includes('href="' + b.id + '.html"'), 'the picker and the front page agree about ' + b.id);
+  if (b.ready) assert.ok(read(b.id + '.html').includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look'); else assert.ok(!pages.includes(b.id + '.html'), b.id + ' is not here yet');
+}
 console.log(pages.length + ' pages checked');

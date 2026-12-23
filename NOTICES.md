@@ -32,6 +32,14 @@ SOFTWARE.
 
 The pages load spell icons from Wowhead's image server. No icon files are kept in this repository, and the licence in [LICENSE](LICENSE) does not cover them. The icons belong to Blizzard Entertainment.
 
+## Fonts
+
+Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Open Font License 1.1. Their notices and the licence are in [look/fonts/OFL.txt](look/fonts/OFL.txt).
+
+## The mage
+
+`look/mage.png` is Spectroux's avatar. The licence in [LICENSE](LICENSE) does not cover it.
+
 ## Names
 
 World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This is an unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead.

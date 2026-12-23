@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fury warrior trainer for WoW Forever</title>
-<meta name="robots" content="noindex">
 <meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every cast is checked against the WoWSims Forever priority list.">
-<meta name="theme-color" content="#101116">
+<meta name="theme-color" content="#d3aa7c">
 <style>
   :root {
     --bg: #101116; --panel: #1a1c24; --panel2: #232632; --line: #2f3342; --ink: #e8e9ee; --dim: #9a9fb2; --faint: #6c7186;
@@ -197,6 +196,8 @@
   a { color: #e3c08f; }
   @media (max-width: 1180px) { .wrap { grid-template-columns: 1fr; } } @media (max-width: 1060px) { .cols { grid-template-columns: 1fr; } }
 </style>
+<link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="look/look.css">
 </head>
 <body>
 <div class="wrap">
@@ -205,7 +206,7 @@
       <div class="head">
         <div>
           <h1>Fury warrior trainer</h1>
-          <div class="sub">Two weapons against a boss that never dies. Every press is set against the list the WoWSims Forever sim plays.</div>
+          <div class="sub">Two weapons, one straw man. Raid or dungeon, with a Windfury Totem or without.</div>
           <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 1.0.115, 21 December 2026. Its figures were run again after the hotfix of 22 December 2026.</p>
         </div>
         <div class="group"><button class="btn" id="rebind">Change keys</button><button class="btn go" id="start">Start (Enter)</button></div>
@@ -1552,5 +1553,6 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (/[?&]debug\b/.test(location.search)) window.trainer = { E: E, state: function () { return s; }, opt: opt, press: doPress };
 })();
 </script>
+<script src="look/look.js" data-trainer="fury"></script>
 </body>
 </html>

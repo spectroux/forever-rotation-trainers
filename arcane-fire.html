@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arcane Fire trainer for WoW Forever</title>
 <meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every cast is checked against the WoWSims Forever priority list.">
-<meta name="theme-color" content="#101116">
+<meta name="theme-color" content="#5fd3f0">
 <style>
   :root {
     --bg: #101116; --panel: #1a1c24; --panel2: #232632; --line: #2f3342; --ink: #e8e9ee; --dim: #9a9fb2; --faint: #6c7186;
@@ -153,12 +153,14 @@
   kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: inherit; font-size: 12px; }
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
+<link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="look/look.css">
 </head>
 <body>
 <div class="wrap">
   <main>
     <h1>Arcane Fire trainer</h1>
-    <p class="sub">Practice the Arcane Fire rotation (32/16/3) for WoW Forever on a training target that never dies. Every cast is checked against the priority list from WoWSims Forever's Arcane Fire preset, and each fight ends with what cost you damage.</p>
+    <p class="sub">32/16/3. Stack Arcane Blast, catch the procs, and know when to stop building.</p>
     <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever versions 1.0.45 to 1.0.74, 13 to 16 December 2026. Its damage figures include the mage changes of 23 December 2026.</p>
 
     <div class="panel">
@@ -1513,5 +1515,6 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; } };   // for checking the pictures
 })();
 </script>
+<script src="look/look.js" data-trainer="arcane-fire"></script>
 </body>
 </html>
