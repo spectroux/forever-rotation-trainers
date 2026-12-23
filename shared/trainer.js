@@ -15,7 +15,7 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto';
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: false, rings: true, mouse: 1, speeds: null }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, elf: false, boots: 8737, rings: true, mouse: 1, speeds: null }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
@@ -40,10 +40,12 @@
     r.encounter.duration = opt.dur;
     if (SPEC.walk) {
       var p = r.raid.parties[0].players[0]; p.hunter.options.classOptions.missedWeaves = 0;      // the list takes every weave, as something to aim at
+      if (opt.elf) p.race = 'RaceNightElf'; if (opt.boots) p.equipment.items[9].enchant = opt.boots; else delete p.equipment.items[9].enchant;
       ['melee', 'ranged'].forEach(function (k, i) { var it = weapon(p, i), v = opt.speeds && opt.speeds[k]; if (!it) return; if (v && v !== it.weaponSpeed) { var by = v / it.weaponSpeed; it.weaponSpeed = v; Object.keys(it.scalingOptions).forEach(function (q) { var o = it.scalingOptions[q]; o.weaponDamageMin *= by; o.weaponDamageMax *= by; }); } });
     }
     return r;
   }
+  function runSpeed() { return 7 * ({ 8737: 1.08, 911: 1.04 }[opt.boots] || 1) * (opt.elf ? 1.02 : 1); }      // for the page between fights; in a fight the sim says
   // the player's own weapons: slot 14 is the main hand, 16 the ranged one. A new speed keeps the damage per second.
   function weapon(p, i) { var id = p.equipment.items[i ? 16 : 14].id; return p.database.items.filter(function (x) { return x.id === id; })[0]; }
   function preset(i) { return weapon(SPEC.request.raid.parties[0].players[0], i).weaponSpeed;
@@ -127,7 +129,11 @@
     seg($('optDur'), [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']], function () { return opt.dur; }, function (v) { if (v !== opt.dur) { opt.dur = v; setTimeout(reload, 20); } });
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
-    if (SPEC.walk) { simple('optAD', 'adStrafe', [[false, 'Turn'], [true, 'Strafe']]); simple('optRings', 'rings', ONOFF); simple('optMouse', 'mouse', [[0.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']]); }
+    if (SPEC.walk) {
+      [['optRace', 'elf', [[false, 'Orc'], [true, 'Night elf']]], ['optBoots', 'boots', [[8737, 'Speed, 8%'], [911, 'Minor Speed, 4%'], [1887, 'Agility, 7'], [0, 'None']]]].forEach(function (x) { seg($(x[0]), x[2], function () { return opt[x[1]]; }, function (v) { if (v !== opt[x[1]]) { opt[x[1]] = v; setTimeout(reload, 20); } }); });
+      $('runSpeed').textContent = 'You run ' + runSpeed().toFixed(2) + ' yards a second.';
+      simple('optAD', 'adStrafe', [[true, 'Strafe'], [false, 'Turn']]); simple('optRings', 'rings', ONOFF); simple('optMouse', 'mouse', [[0.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']]);
+    }
     simple('optVol', 'vol', [[0.45, 'Quiet'], [1, 'Normal'], [1.6, 'Loud']]);
     $('macroGroup').style.display = SPEC.macro ? '' : 'none'; simple('optMacro', 'macro', [[true, 'Swap, then cast'], [false, 'Off']]);
     var host = $('optAuto'); host.innerHTML = '';
@@ -181,7 +187,7 @@
 
   // ---- keys
   var rebinding = false, listenFor = null, EXTRA = { '#theatre': { name: 'Theatre mode', key: 't', run: function () { theatre(!opt.theatre); } } };
-  if (SPEC.walk) [['fwd', 'Forward', 'w'], ['back', 'Back', 's'], ['left', 'Left', 'a'], ['right', 'Right', 'd'], ['sleft', 'Strafe left', 'q'], ['sright', 'Strafe right', 'e']].forEach(function (x) { EXTRA['#' + x[0]] = { name: x[1], key: x[2], hold: x[0], run: function () {} }; });
+  if (SPEC.walk) [['fwd', 'Forward', 'w'], ['back', 'Back', 's'], ['left', 'Left', 'a'], ['right', 'Right', 'd'], ['sleft', 'Strafe left', 'q'], ['sright', 'Strafe right', 'e'], ['jump', 'Jump', 'space']].forEach(function (x) { EXTRA['#' + x[0]] = { name: x[1], key: x[2], hold: x[0], run: function () {} }; });
   function bound(c) { for (var k in EXTRA) if (keys[k] === c) return EXTRA[k]; return null; }
   function holding(b) { for (var k in EXTRA) if (EXTRA[k].hold && keys[k] === b) return EXTRA[k].hold; return ''; }
   function called(k) { return (EXTRA[k] || B[k]).name; }
@@ -466,7 +472,7 @@
     document.body.classList.add('walk');
     arena = window.Arena({ opt: function () { return opt; }, walk: function (d, m, a) { if (running && !paused) s = mergeState(call('walk', { dist: d, moving: m, away: a })); } });
     document.addEventListener('pointerlockchange', function () { if (!document.pointerLockElement && arena.turning()) escape(); });
-    (function idle() { if (!running && !paused) { arena.tick(0, 1 / 60, 7); arena.draw(); zoneLine(arena.dist()); } requestAnimationFrame(idle); })();
+    var idleAt = performance.now(); (function idle() { var at = performance.now(), dt = (at - idleAt) / 1000; idleAt = at; if (!running && !paused) { arena.tick(0, dt, runSpeed()); arena.draw(); zoneLine(arena.dist()); } requestAnimationFrame(idle); })();
     ['melee', 'ranged'].forEach(function (k, i) { var el = $(k + 'Speed'); el.value = (opt.speeds && opt.speeds[k]) || preset(i); el.onchange = function () { if (running) return; var v = Math.max(1, Math.min(5, parseFloat(el.value.replace(',', '.')) || preset(i))); el.value = v; opt.speeds = Object.assign({}, opt.speeds); opt.speeds[k] = v; write(OPT, opt); reload(); }; });
     $('speedReset').onclick = function () { if (running) return; opt.speeds = null; write(OPT, opt); $('meleeSpeed').value = preset(0); $('rangedSpeed').value = preset(1); reload(); };
   }

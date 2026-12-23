@@ -3,9 +3,10 @@
 window.Arena = function (api) {
   'use strict';
   var BACK = 4.5 / 7, TURN = Math.PI;       // backing up against running, and turning by key in radians a second
+  var RISE = 7.96, FALL = 19.29;            // a jump: 0.83 seconds in the air, the usual figures for the game
   var MELEE = 5, SHOOT = 5 + 8 - 4 / 3;     // the sim's own two lines, in yards
   var cv = document.getElementById('arena'), g = cv.getContext('2d'), scr = document.getElementById('screen');
-  var me = { x: 0, y: -25, yaw: 0 }, look = 0, tilt = 0.36, held = {}, rmb = false, lmb = false, sent = null, last = 0, walking = false, fx = [], step = 0;
+  var me = { x: 0, y: -25, yaw: 0 }, look = 0, tilt = 0.36, held = {}, rmb = false, lmb = false, sent = null, last = 0, walking = false, fx = [], step = 0, up = 0, rise = 0, fly = null, leap = false;
   function art(id) { var n = document.getElementById(id).cloneNode(true), i = new Image(), b = n.viewBox.baseVal; n.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); n.setAttribute('width', b.width * 3); n.setAttribute('height', b.height * 3); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(n.outerHTML); return i; }
   var dummy = art('dummy'), body = art('me');
 
@@ -14,7 +15,7 @@ window.Arena = function (api) {
   function toTarget() { return Math.atan2(-me.x, -me.y); }
   function away() { return Math.abs(wrap(toTarget() - me.yaw)) > Math.PI / 2; }
   function zone(d) { return d <= MELEE ? 'melee' : d < SHOOT ? 'dead' : 'range'; }
-  function reset() { me = { x: 0, y: -25, yaw: 0 }; look = 0; sent = null; walking = false; fx = []; }
+  function reset() { me = { x: 0, y: -25, yaw: 0 }; look = 0; sent = null; walking = false; fx = []; up = rise = 0; fly = null; leap = false; }
 
   // one frame: move, then tell the sim if there is something to tell
   function tick(now, dt, speed) {
@@ -23,9 +24,14 @@ window.Arena = function (api) {
     me.yaw = wrap(me.yaw + turn * TURN * dt);
     var f = ((held.fwd || (rmb && lmb)) ? 1 : 0) - (held.back ? 1 : 0), side = (held.sright ? 1 : 0) - (held.sleft ? 1 : 0) + (strafe ? (held.right ? 1 : 0) - (held.left ? 1 : 0) : 0);
     side = Math.max(-1, Math.min(1, side)); walking = !!(f || side);
+    var vx = 0, vy = 0;
+    if (walking) { var v = speed * (f < 0 ? BACK : 1) / Math.hypot(f, side), s = Math.sin(me.yaw), c = Math.cos(me.yaw); vx = (s * f + c * side) * v; vy = (c * f - s * side) * v; }
+    if (leap && !fly) { fly = { x: vx, y: vy }; rise = RISE; } leap = false;
+    if (fly) {      // in the air the way and the speed are those of the jump, whatever is held or faced
+      vx = fly.x; vy = fly.y; walking = !!(vx || vy); up += rise * dt; rise -= FALL * dt; if (up <= 0) { up = rise = 0; fly = null; }
+    }
     if (walking) {
-      var v = speed * (f < 0 ? BACK : 1) * dt / Math.hypot(f, side), s = Math.sin(me.yaw), c = Math.cos(me.yaw);
-      me.x += (s * f + c * side) * v; me.y += (c * f - s * side) * v; step += v;
+      me.x += vx * dt; me.y += vy * dt; step += Math.hypot(vx, vy) * dt;
       var d = dist(); if (d < 1.5) { d = d || 0.001; me.x *= 1.5 / d; me.y *= 1.5 / d; } if (d > 38) { me.x *= 38 / d; me.y *= 38 / d; }
     }
     if (!lmb) look *= Math.pow(0.001, dt);
@@ -34,7 +40,7 @@ window.Arena = function (api) {
   }
 
   // ---- keys and mouse
-  function key(name, down) { held[name] = down; }
+  function key(name, down) { if (name === 'jump' && down && !held.jump) leap = true; held[name] = down; }
   function drop() { held = {}; rmb = lmb = false; if (document.pointerLockElement === scr) document.exitPointerLock(); }
   scr.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   scr.addEventListener('mousedown', function (e) {
@@ -69,19 +75,19 @@ window.Arena = function (api) {
     var z = zone(dist());
     function ring(rad, col, w) { g.lineWidth = w; for (var i = 0; i < 72; i++) { var a = i * Math.PI / 36, b = a + Math.PI / 36; line(Math.cos(a) * rad, Math.sin(a) * rad, Math.cos(b) * rad, Math.sin(b) * rad, col); } }
     if (api.opt().rings) { ring(MELEE, z === 'melee' ? 'rgba(88,201,139,.95)' : 'rgba(88,201,139,.45)', z === 'melee' ? 3 : 2); ring(SHOOT, z === 'range' ? 'rgba(96,165,250,.95)' : z === 'dead' ? 'rgba(239,106,106,.95)' : 'rgba(96,165,250,.4)', z === 'melee' ? 2 : 3); }
-    function stand(img, x, y, tall, bright) {
-      var p = pt(x, y, 0); if (!p) return; var h = tall * p[2], w = h * img.width / img.height; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(p[0], p[1], w * 0.5, w * 0.17, 0, 0, 7); g.fill();
-      if (img.complete && img.width) { if (bright) g.filter = 'brightness(1.6)'; g.drawImage(img, p[0] - w / 2, p[1] - h, w, h); g.filter = 'none'; }
+    function stand(img, x, y, tall, bright, z) {
+      var p = pt(x, y, 0), q = pt(x, y, z || 0); if (!p || !q) return; var h = tall * p[2], w = h * img.width / img.height; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(p[0], p[1], w * 0.5, w * 0.17, 0, 0, 7); g.fill();
+      if (img.complete && img.width) { if (bright) g.filter = 'brightness(1.6)'; g.drawImage(img, q[0] - w / 2, q[1] - h, w, h); g.filter = 'none'; }
     }
     var t = performance.now() / 1000; fx = fx.filter(function (e) { return t - e.t < e.f; });
-    var hit = fx.some(function (e) { return t - e.t > e.f * 0.6; }), bob = walking ? Math.abs(Math.sin(step * 1.6)) * 0.12 : 0;
-    var mine = cam(me.x, me.y, 0)[2], his = cam(0, 0, 0)[2], both = [[his, function () { stand(dummy, 0, 0, 3.6, hit); }], [mine, function () { stand(body, me.x, me.y, 2.1 + bob, false); }]];
+    var hit = fx.some(function (e) { return t - e.t > e.f * 0.6; }), bob = walking && !fly ? Math.abs(Math.sin(step * 1.6)) * 0.12 : 0;
+    var mine = cam(me.x, me.y, 0)[2], his = cam(0, 0, 0)[2], both = [[his, function () { stand(dummy, 0, 0, 3.6, hit); }], [mine, function () { stand(body, me.x, me.y, 2.1 + bob, false, up); }]];
     both.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (o) { o[1](); });
     fx.forEach(function (e) {
-      var k = (t - e.t) / e.f, a = pt(me.x, me.y, 1.4), b = pt(0, 0, 2); if (!b) return;
+      var k = (t - e.t) / e.f, a = pt(me.x, me.y, 1.4 + up), b = pt(0, 0, 2); if (!b) return;
       if (e.shot) { if (!a) return; g.strokeStyle = 'rgba(255,240,190,' + (1 - k) + ')'; g.lineWidth = 3; var k2 = Math.min(1, k * 1.7), k1 = Math.max(0, k2 - 0.25); g.beginPath(); g.moveTo(a[0] + (b[0] - a[0]) * k1, a[1] + (b[1] - a[1]) * k1); g.lineTo(a[0] + (b[0] - a[0]) * k2, a[1] + (b[1] - a[1]) * k2); g.stroke(); }
       else { g.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(b[0], b[1], b[2] * 1.5, 3.6 + k, 5.4 + k); g.stroke(); }
     });
   }
-  return { tick: tick, draw: draw, key: key, drop: drop, reset: reset, zone: function () { return zone(dist()); }, dist: dist, away: away, turning: function () { return rmb || lmb; }, moving: function () { return walking; }, me: function () { return me; }, turn: function (a) { me.yaw = wrap(a); }, hit: function (shot) { fx.push({ t: performance.now() / 1000, f: 0.28, shot: shot }); } };
+  return { tick: tick, draw: draw, key: key, drop: drop, reset: reset, zone: function () { return zone(dist()); }, dist: dist, away: away, turning: function () { return rmb || lmb; }, moving: function () { return walking; }, flying: function () { return !!fly; }, me: function () { return me; }, turn: function (a) { me.yaw = wrap(a); }, hit: function (shot) { fx.push({ t: performance.now() / 1000, f: 0.28, shot: shot }); } };
 };
