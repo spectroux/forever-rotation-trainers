@@ -38,7 +38,6 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     if (key === GAR) return up(s, 'vanish');
     return true;
   };
-  M.scale = function () { return 1.01; };      // calibrated: brings the 3 minute figure level with the sim's
   M.pressed = function (M, s, key) {
     if (key === SS) s.x.cp = Math.min(5, s.x.cp + (LIGHT.roll(s, 93) < 0.452 ? 2 : 1));
     if (key === GAR) { s.x.cp = Math.min(5, s.x.cp + 1); s.aura.vanish = 0; s.aura.gar = s.t + 18; }

@@ -56,7 +56,7 @@ var LIGHT = (function () {
     if (d.miss && roll(s, d.kind * 3 + 1) < d.miss) p.miss = true;
     else {
       p.crit = roll(s, d.kind * 3 + 2) < c;
-      p.glance = !p.crit && d.glanceP ? roll(s, d.kind * 3 + 1) < d.glanceP / (1 - c) : false;      // a white swing can glance
+      p.glance = !p.crit && d.glanceP ? roll(s, d.kind * 3 + 151) < d.glanceP / (1 - c) : false;      // a white swing can glance
       p.n = (p.crit ? d.crit : p.glance ? d.glance : d.hit) * (1 + (roll(s, d.kind * 3 + 3) - 0.5) * (d.spread || 0));
       if (M.mark) p.marked = M.mark(M, s, key);
       if (M.scale) p.n = p.n * M.scale(M, s, key, p, d);      // what the spec adds: stacks on the target, a bonus on crits
