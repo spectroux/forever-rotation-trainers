@@ -7,6 +7,7 @@
 - Survival weaving shows the walking in and out. It can be done for you, or you walk it yourself.
 - New look: pick a class on the hat, search by name or nickname, and change spec from inside a trainer.
 - Arcane Fire can use Rank 1 Fireball as the filler, and starts on it. Scorch is still there as a setting, and the list follows the choice.
+- Esc cancels your cast on every trainer and never ends the fight. The Stop button does that.
 - Arcane Fire no longer counts a Fire Blast pressed early into the spell queue as a slip, unless the wait for it was too long.
 - Fire has a setting for when mana is short: Rank 1 Fireball in place of Fireball and the filler Scorch under 30% mana.
 - The settings and the Start button come before the fight on every trainer.

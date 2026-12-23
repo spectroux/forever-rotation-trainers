@@ -317,7 +317,7 @@
     <div class="panel" style="margin-top:16px">
       <h2>What you see and hear</h2>
       <p class="small" style="margin:0 0 8px">The three bars under the cast bar are Corruption, Bane of Agony and Siphon Life: red and OFF when gone, with a low note as one drops. While you channel Wrack they go quiet: a bar that is low, or a Siphon Life that has gone, shows nothing to act on until the channel ends, and a Corruption or Bane of Agony that has gone holds its red until two ticks are in, then flashes with a falling pair of notes, which is the moment to cut. Corruption and Siphon Life carry a mark at 3 seconds and turn amber under it, which is when they may go back on; Bane of Agony has no mark and never turns amber, since it only goes back once it is off. Under Sound and display the bars can show the next 6 seconds alone, one Wrack: a full bar will then outlast a Wrack begun now, and one that has begun to shrink will drop during it. The same three and the Curse sit under the target's bar. The arcs either side of the character, with a chime, are Shadow Trance. A strip over the bars that names the effect to put back, or the proc, is hidden unless you switch it on under Sound and display. The marks on the cast bar are Wrack's ticks, and the white line is where the next press queues.</p>
-      <p class="small" style="margin:0"><kbd>Enter</kbd> starts, <kbd>Esc</kbd> stops. <i>Change keys</i> matches the buttons to your own binds. <i>Show the next spell: Always</i> lights up each button while you learn the list. <i>Stop on a slip</i> pauses at each mistake and says how to avoid it.</p>
+      <p class="small" style="margin:0"><kbd>Enter</kbd> starts, <kbd>Esc</kbd> cancels your cast, as in game, and the Stop button ends the fight. The global cooldown runs on after a cancel; whether the game hands it back is unconfirmed. <i>Change keys</i> matches the buttons to your own binds. <i>Show the next spell: Always</i> lights up each button while you learn the list. <i>Stop on a slip</i> pauses at each mistake and says how to avoid it.</p>
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>About the numbers</h2>
@@ -571,7 +571,7 @@ var Engine = (function () {
   function begin(s, id, q) {
     var sp = SPELLS[id];
     if (!ready(s, id)) return { ok: false, why: 'not ready' };
-    var cost = costOf(s, id);
+    var cost = costOf(s, id), was = { cd: s.cd[id], precast: s.precast };       // to put back if the cast is cancelled
     if (s.mana < cost) { s.st.noMana++; s.events.push({ kind: 'nomana', id: id, t: s.t }); return { ok: false, why: 'not enough mana' }; }
     var chan = channel(s), cutting = !!chan && chan.left > 0 && chan.end - s.t > 1e-6, done = ticksDone(s);
     var now = advise(s), want = q && q.want ? q.want : now, good;
@@ -583,7 +583,7 @@ var Engine = (function () {
     var bare = good && id === 'agony' && ready(s, 'amp') && !amped(s) && left(s) > END.amp && s.pulled;
     var e = { t: s.t - s.t0, id: id, want: bare ? 'amp' : cutting && now.keep ? 'wrack' : want.id, rule: bare ? 'amp' : cutting && !good ? 'cut' : want.rule, why: bare ? 'Amplify Curse was ready, and makes this Bane of Agony half as strong again' : cutting && now.keep ? now.why : want.why,
               ok: good && !bare, pulled: s.pulled, cut: cutting ? done : -1, rc: rem(s, 'corr'), ra: rem(s, 'agony'), rs: rem(s, 'siphon'), tr: trance(s), mp: s.mana / s.P.maxMana, ct: castTime(s, id) };
-    s.log.push(e);
+    s.log.push(e); was.log = e;
     if (cutting) { s.st.wracks.push(done); if (!good) { s.st.clips++; note(s, 'clip', 'wrack'); } s.cast = null; s.chanEnded = s.t; }
     var ct = sp.channel ? 0 : castTime(s, id);
     if (id === 'sb' && ct === 0) { s.tranceEnd = -99; }
@@ -594,7 +594,7 @@ var Engine = (function () {
     if (sp.cd) s.cd[id] = s.t + sp.cd;
     if (!s.pulled && id === 'sb') s.precast = true;
     if (ct === 0) land(s, id);
-    else s.cast = { id: id, start: s.t, end: s.t + ct };
+    else s.cast = { id: id, start: s.t, end: s.t + ct, was: was };
     return { ok: true, good: e.ok, want: want };
   }
 
@@ -646,6 +646,26 @@ var Engine = (function () {
       return { ok: true, queued: true };
     }
     return begin(s, id);
+  }
+
+  // Esc. A cast in progress stops, as in the game: nothing is paid, and its press counts neither for nor against you. A channel stops
+  // where it is. Whatever was queued goes too. The global cooldown runs on, as in the trainers that run the sim: whether the game hands
+  // it back is not confirmed.
+  function cancel(s) {
+    var c = s.cast, had = !!(s.queue || s.offQ);
+    if (s.over || (!c && !had)) return { ok: false };
+    s.queue = null; s.offQ = null;
+    if (!c) return { ok: true, queued: true };
+    if (c.channel) {
+      var done = ticksDone(s), fine = !!advise(s).cut;
+      s.st.wracks.push(done); if (!fine) s.st.clips++;
+      s.cast = null; s.chanEnded = s.t;
+      return { ok: true, id: c.id, channel: true };
+    }
+    s.cast = null; s.casts[c.id]--; s.cd[c.id] = c.was.cd; s.precast = c.was.precast;
+    s.log.splice(s.log.indexOf(c.was.log), 1);
+    if (s.pulled) s.st.idle += Math.max(0, s.t - Math.max(c.start, s.t0));      // time with nothing to show for it
+    return { ok: true, id: c.id, spent: s.t - c.start };
   }
 
   function step(s, to) {
@@ -744,7 +764,7 @@ var Engine = (function () {
     return o;
   }
 
-  return { TAP_AT: TAP_AT, TAP_FINE: TAP_FINE, tapNeeded: tapNeeded, MANA_WARN: MANA_WARN, CORR_AT: CORR_AT, SIPHON_AT: SIPHON_AT, EARLY: EARLY, CUT_TICKS: CUT_TICKS, REACT: REACT, FLIGHT: FLIGHT, SPELLS: SPELLS, ORDER: ORDER, DOTS: DOTS, GROUP: GROUP, BASE: BASE,
+  return { cancel: cancel, TAP_AT: TAP_AT, TAP_FINE: TAP_FINE, tapNeeded: tapNeeded, MANA_WARN: MANA_WARN, CORR_AT: CORR_AT, SIPHON_AT: SIPHON_AT, EARLY: EARLY, CUT_TICKS: CUT_TICKS, REACT: REACT, FLIGHT: FLIGHT, SPELLS: SPELLS, ORDER: ORDER, DOTS: DOTS, GROUP: GROUP, BASE: BASE,
            GCD: GCD, PREPULL: PREPULL, END: END, rules: rules, create: create, press: press, advance: advance, advise: advise, barWord: barWord, bot: bot, par: par, up: up, rem: rem, nDots: nDots, coe: coe, trance: trance, isb: isb, amped: amped,
            channel: channel, ticksDone: ticksDone, precastAt: precastAt, ready: ready, readyAt: readyAt, gcdOf: gcdOf, costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
 })();
@@ -928,7 +948,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return false;
   }
   window.addEventListener('keydown', function (ev) {
-    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (running) finish(true); return; }
+    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) stopCast(); return; }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
     if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
@@ -1022,7 +1042,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     paused = info; s.st.pauses = (s.st.pauses || 0) + 1;
     $('coach').innerHTML = '<h3>' + info.title + '</h3>' + (info.what ? '<p>' + info.what + '</p>' : '') +
       '<ul>' + info.tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
-      '<p class="k"><button class="btn" id="coachGo">Carry on</button> ' + (info.kind ? '<button class="btn" id="coachQuiet">Carry on, and only flag ' + kindName(info.kind).toLowerCase() + ' from now on</button> ' : '') + '&nbsp;Enter or Space carries on; Esc stops.</p>';
+      '<p class="k"><button class="btn" id="coachGo">Carry on</button> ' + (info.kind ? '<button class="btn" id="coachQuiet">Carry on, and only flag ' + kindName(info.kind).toLowerCase() + ' from now on</button> ' : '') + '&nbsp;Enter, Space or Esc carries on.</p>';
     $('coach').className = 'on';
     $('coachGo').onclick = resume;
     if (info.kind) $('coachQuiet').onclick = function () { opt.quiet[info.kind] = true; save(); quietView(); resume(); };
@@ -1071,12 +1091,21 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (s.log.length > n) showNew();
     else if (!r.ok && !r.quiet && r.why && r.why !== 'not enough mana') say(S[id].name + ': ' + r.why + '.', 'note');      // a refusal for mana is told by its event
   }
+  // Esc drops the cast, the channel or the queued press, and never ends the fight: the Stop button does that.
+  function stopCast() {
+    lastKeyT = s.t;
+    var r = E.cancel(s);
+    if (!r.ok) { say('Nothing to cancel. The Stop button ends the fight.', 'note'); return; }
+    shown = s.log.length;
+    say(r.queued ? 'Queued press dropped.' : S[r.id].name + (r.channel ? ' stopped early.' : ' cancelled: no mana spent, ' + r.spent.toFixed(1) + ' s gone.'), 'note');
+    paint();
+  }
   function start() {
     if (rebinding) return;
     s = E.create({ group: opt.group, dur: opt.dur, ampKey: opt.ampKey, queue: opt.queue, miss: opt.miss, seed: (Math.random() * 4294967296) >>> 0 });
     running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0;
     unpause(); freeAt = null; lastKeyT = s.t;
-    $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop (Esc)';
+    $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur();
     say('Shadow Bolt ' + E.precastAt(s).toFixed(1) + ' seconds before the pull, then the Curse and the three effects.', 'note');
     requestAnimationFrame(frame);
   }
@@ -1210,7 +1239,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var rule = running && hintOn && s.pulled ? (want ? want.rule : chanNow ? 'wrack' : E.advise(s).rule) : '', items = $('list').children;
     for (var k = 0; k < items.length; k++) items[k].className = rule && items[k].getAttribute('data-rule') === rule ? 'now' : '';
   }
-  // early: stopped before the end (Esc, or the Start button). keep: stopped with Stop and save, which keeps the attempt in
+  // early: stopped before the end (the Stop button). keep: stopped with Stop and save, which keeps the attempt in
   // the log whatever its length (from STOP_LEAST seconds of fight), for when the player has to step away.
   var STOP_LEAST = 5;
   function finish(early, keep) {

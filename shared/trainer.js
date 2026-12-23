@@ -271,9 +271,9 @@
     return { Space: 'space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Tab: 'tab', CapsLock: 'caps' }[c] || '';
   }
   var escAt = 0;
-  function escape() {      // drops a cast first, as it does in game
+  function escape() {      // drops a cast, as it does in game, and never ends the fight: the Stop button does that
     if (!running || performance.now() - escAt < 250) return; escAt = performance.now();
-    if (s.cast || s.q) act('cancel'); else finish(true);
+    lastKey = now; if (s.cast || s.q) act('cancel'); else say('Nothing to cancel. The Stop button ends the fight.', 'note');
   }
   function fire(c) {
     if (listenFor) { Object.keys(keys).forEach(function (k) { if (keys[k] === c) keys[k] = ''; }); keys[listenFor] = c; say(called(listenFor) + ' is on ' + keyLabel(c) + '.', 'note'); listenFor = null; write(KEYS, keys); paintKeys(); return true; }

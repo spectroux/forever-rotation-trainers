@@ -302,7 +302,7 @@
       <h2>What you see and hear</h2>
       <p class="small" style="margin:0 0 8px">The middle is laid out like a cooldown manager: buffs, cast bar, the Arcane Blast bar, mana, then the main and utility rows. The potion sits under the player frame. Tiles sweep through their cooldowns and the global cooldown.</p>
       <p class="small" style="margin:0 0 8px">Missile Barrage puts an arc either side of the character. Heating Up at 3 puts a flame overhead with a sound. At full stacks with Arcane Wrath on cooldown the Arcane Blast bar turns orange with <span class="fillword">R1 FIREBALL</span> and a second sound. With <i>The bar names the spell</i> on, the bar shows what to cast next: PYROBLAST, ARCANE MISSILES, ARCANE WRATH, ARCANE BLAST or <span class="fillword">R1 FIREBALL</span>.</p>
-      <p class="small" style="margin:0"><kbd>Enter</kbd> starts, <kbd>Esc</kbd> stops. <i>Change keys</i> matches the buttons to your own binds.</p>
+      <p class="small" style="margin:0"><kbd>Enter</kbd> starts, <kbd>Esc</kbd> cancels your cast, as in game, and the Stop button ends the fight. The global cooldown runs on after a cancel; whether the game hands it back is unconfirmed. <i>Change keys</i> matches the buttons to your own binds.</p>
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>Settings worth knowing</h2>
@@ -675,7 +675,7 @@ var Engine = (function () {
   function begin(s, id) {
     var sp = SPELLS[id];
     if (!ready(s, id)) return { ok: false, why: 'not ready' };
-    var cost = costOf(s, id);
+    var cost = costOf(s, id), was = { cd: s.cd[id], cc: s.ccEnd, seq: s.seqStep };       // to put back if the cast is cancelled
     if (s.mana < cost) {
       // refused as the game refuses it, at the start of the cast, a queued press too; the page shows it as the game does
       s.st.noMana++; s.events.push({ kind: 'nomana', id: id, t: s.t });
@@ -685,6 +685,7 @@ var Engine = (function () {
     if (!good && id === 'fb' && s.pulled && fbHeld(s) > 0.02) want.why = 'you waited ' + fbHeld(s).toFixed(2) + ' seconds for Fire Blast, and up to ' + fbLimit(s) + ' is fine here; ' + want.why;
     var withBarrage = id === 'am' && barrage(s), ct = castTime(s, id), usedPom = id !== 'race' && s.pom && !sp.channel && sp.cast > 0;
     s.log.push({ t: s.t - s.t0, id: id, want: want.id, rule: want.rule, why: want.why, ok: good, pulled: s.pulled, n: charges(s), h: heat(s), bar: seesBarrage(s) });
+    was.log = s.log[s.log.length - 1];
     if (id !== 'am' && seesBarrage(s)) s.barMissed = true;
     if (s.pulled) {
       if (id === 'pyro' && heat(s) < 3 && !usedPom) s.st.pyroEarly++;
@@ -720,7 +721,7 @@ var Engine = (function () {
       if (id === 'fb') { s.cd.fb = s.t + sp.cd; s.st.fbAt.push(s.t - s.t0); }
       land(s, id, usedPom);
     } else {
-      s.cast = { id: id, start: s.t, end: s.t + ct, free: cost === 0 };
+      s.cast = { id: id, start: s.t, end: s.t + ct, free: cost === 0, was: was };
     }
     // a /castsequence of Read Leyline then Evocation moves on with each of them cast, and back to the start after the last
     if (s.seq) { if (id === 'race') s.seqStep = 1; else if (id === 'evo') s.seqStep = 0; }
@@ -780,6 +781,25 @@ var Engine = (function () {
       return { ok: false, why: s.t < hard ? 'still casting' : s.t < s.gcdEnd ? 'global cooldown' : 'not ready yet' };
     }
     return begin(s, id);
+  }
+
+  // Esc. A cast in progress stops, as in the game: nothing is paid, and its press counts neither for nor against you. A channel stops
+  // where it is. Whatever was queued goes too. The global cooldown runs on, as in the trainers that run the sim: whether the game hands
+  // it back is not confirmed.
+  function cancel(s) {
+    var c = s.cast, had = !!(s.queue || s.offQ);
+    if (s.over || (!c && !had)) return { ok: false };
+    s.queue = null; s.offQ = null;
+    if (!c) return { ok: true, queued: true };
+    if (c.channel) {
+      var n = s.events.length; stopChannel(s); s.events.length = n;      // counted as cut short, and told by the page as an Esc
+      return { ok: true, id: c.id, channel: true };
+    }
+    s.cast = null; s.casts[c.id]--; s.cd[c.id] = c.was.cd; s.ccEnd = c.was.cc; s.seqStep = c.was.seq;
+    if (c.id === 'race') s.st.raceAt.pop();
+    s.log.splice(s.log.indexOf(c.was.log), 1);
+    if (s.pulled) s.st.idle += Math.max(0, s.t - Math.max(c.start, s.t0));      // time with nothing to show for it
+    return { ok: true, id: c.id, spent: s.t - c.start };
   }
 
   function step(s, to) {
@@ -855,7 +875,7 @@ var Engine = (function () {
     return { mean: mean, sd: Math.sqrt(Math.max(0, sq / n - mean * mean)), fbIdle: fbIdle / n, heatIdle: heatIdle / n, idle: idle / n };
   }
 
-  return { lowBand: lowBand, EVO_AT: EVO_AT, MANA_WARN: MANA_WARN, HOLD_AB: HOLD_AB, HOLD_SCORCH: HOLD_SCORCH, FILLERS: FILLERS, PLANS: PLANS, planOf: planOf, SPELLS: SPELLS, ORDER: ORDER, MODES: MODES, GROUP: GROUP, RACES: RACES, rules: rules, barWord: barWord, racial: racial, raceUp: raceUp, wrathEarly: wrathEarly, seesBarrage: seesBarrage, seesHeat: seesHeat, REACT: REACT, FB_WAIT: FB_WAIT, readyAt: readyAt, speed: speed, gcdOf: gcdOf, GCD: GCD, PREPULL: PREPULL, create: create, press: press, advance: advance,
+  return { cancel: cancel, lowBand: lowBand, EVO_AT: EVO_AT, MANA_WARN: MANA_WARN, HOLD_AB: HOLD_AB, HOLD_SCORCH: HOLD_SCORCH, FILLERS: FILLERS, PLANS: PLANS, planOf: planOf, SPELLS: SPELLS, ORDER: ORDER, MODES: MODES, GROUP: GROUP, RACES: RACES, rules: rules, barWord: barWord, racial: racial, raceUp: raceUp, wrathEarly: wrathEarly, seesBarrage: seesBarrage, seesHeat: seesHeat, REACT: REACT, FB_WAIT: FB_WAIT, readyAt: readyAt, speed: speed, gcdOf: gcdOf, GCD: GCD, PREPULL: PREPULL, create: create, press: press, advance: advance,
            advise: advise, bot: bot, par: par, charges: charges, heat: heat, barrage: barrage, clear: clear, power: power, ready: ready,
            costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
 })();
@@ -1100,7 +1120,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return false;
   }
   window.addEventListener('keydown', function (ev) {
-    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (running) finish(true); return; }
+    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) stopCast(); return; }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
     if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
@@ -1204,7 +1224,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     paused = info; s.st.pauses = (s.st.pauses || 0) + 1;
     $('coach').innerHTML = '<h3>' + info.title + '</h3>' + (info.what ? '<p>' + info.what + '</p>' : '') +
       '<ul>' + info.tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
-      '<p class="k"><button class="btn" id="coachGo">Carry on</button> ' + (info.kind ? '<button class="btn" id="coachQuiet">Carry on, and only flag ' + kindName(info.kind).toLowerCase() + ' from now on</button> ' : '') + '&nbsp;Enter or Space carries on; Esc stops.</p>';
+      '<p class="k"><button class="btn" id="coachGo">Carry on</button> ' + (info.kind ? '<button class="btn" id="coachQuiet">Carry on, and only flag ' + kindName(info.kind).toLowerCase() + ' from now on</button> ' : '') + '&nbsp;Enter, Space or Esc carries on.</p>';
     $('coach').className = 'on';
     $('coachGo').onclick = resume;
     if (info.kind) $('coachQuiet').onclick = function () { opt.quiet[info.kind] = true; save(); quietView(); resume(); };
@@ -1279,12 +1299,21 @@ if (typeof module !== 'undefined') module.exports = Engine;
       if (r.held && /stacks first/.test(r.why)) pause({ kind: 'build', title: 'Arcane Wrath before the stacks', what: 'The lock held it: the list builds Arcane Blast first.', tips: buildTips({ why: '' }) });
     }
   }
+  // Esc drops the cast, the channel or the queued press, and never ends the fight: the Stop button does that.
+  function stopCast() {
+    lastKeyT = s.t;
+    var r = E.cancel(s);
+    if (!r.ok) { say('Nothing to cancel. The Stop button ends the fight.', 'note'); return; }
+    shown = s.log.length;
+    say(r.queued ? 'Queued press dropped.' : S[r.id].name + (r.channel ? ' stopped early.' : ' cancelled: no mana spent, ' + r.spent.toFixed(1) + ' s gone.'), 'note');
+    paint();
+  }
   function start() {
     if (rebinding) return;
     s = E.create({ mode: opt.mode, group: opt.group, dur: opt.dur, build: opt.build, race: opt.race, attuned: opt.attuned, filler: opt.filler, guard: opt.guard, lock: opt.hold === 'lock', seq: opt.seq, queue: opt.queue, seed: (Math.random() * 4294967296) >>> 0 });
     running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0; cueWas = false;
     unpause(); freeAt = null; lastKeyT = s.t;
-    $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop (Esc)';
+    $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur();
     say('The list opens with a hard-cast Arcane Wrath, begun 3 seconds before the pull.', 'note');
     requestAnimationFrame(frame);
   }

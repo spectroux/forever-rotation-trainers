@@ -1109,7 +1109,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return false;
   }
   window.addEventListener('keydown', function (ev) {
-    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (running) finish(true, false); return; }
+    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) { lastKeyT = s.t; say('Nothing to cancel. The Stop button ends the fight.', 'note'); } return; }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
     if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
@@ -1295,7 +1295,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     par = E.par(o, 30);
     s = E.create(Object.assign({ snaps: true, seed: (Math.random() * 4294967296) >>> 0 }, o));
     running = true; wound = { mh: false, oh: false }; rageWas = s.rage; audio(); last = performance.now(); shown = 0; seenEv = 0; slipHint = false; paused = null; lastKeyT = 0;
-    $('coach').className = ''; $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop (Esc)'; $('stop').className = 'btn on';
+    $('coach').className = ''; $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur(); $('stop').className = 'btn on';
     say('The opener is done for you: Bloodrage, ' + (opt.shout ? 'Battle Shout, ' : '') + 'Reckless Swings and a charge. You arrive with 53 rage. Death Wish waits for ' + clock(Math.max(0, opt.dur - 30)) + '.', 'note');
     requestAnimationFrame(frame);
   }
