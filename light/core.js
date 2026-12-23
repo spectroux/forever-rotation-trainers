@@ -54,7 +54,9 @@ var LIGHT = (function () {
     if (d.miss && roll(s, d.kind * 3 + 1) < d.miss) p.miss = true;
     else {
       p.crit = roll(s, d.kind * 3 + 2) < c;
-      p.n = (p.crit ? d.crit : d.hit) * (1 + (roll(s, d.kind * 3 + 3) - 0.5) * (d.spread || 0));
+      p.glance = !p.crit && d.glanceP ? roll(s, d.kind * 3 + 1) < d.glanceP / (1 - c) : false;      // a white swing can glance
+      p.n = (p.crit ? d.crit : p.glance ? d.glance : d.hit) * (1 + (roll(s, d.kind * 3 + 3) - 0.5) * (d.spread || 0));
+      if (M.mark) p.marked = M.mark(M, s, key);
       if (M.scale) p.n = p.n * M.scale(M, s, key, p, d);      // what the spec adds: stacks on the target, a bonus on crits
       if (M.burst && at >= M.burst.from && at < M.burst.to) p.n = p.n * M.burst.mult;      // the opening cooldowns that go by themselves: racial, trinkets, potion
     }
@@ -82,6 +84,7 @@ var LIGHT = (function () {
   function fire(M, s, key, off) {
     var sp = M.spells[key], c = cost(M, s, key), h;
     if (c > s.mana) return 'cost';
+    if (M.can && !M.can(M, s, key)) return 'cannot';
     if (M.autos) M.autos(M, s);          // trinkets, potions and runes go by themselves
     s.mana = s.mana - c;
     s.hist[s.hist.length] = { At: Math.round(s.t * 1e9), Key: key, Ready: Math.round(Math.min(s.t, s.free) * 1e9), Off: sp.gcd === 0 };
@@ -219,6 +222,6 @@ var LIGHT = (function () {
     return { dps: sum / runs, sd: Math.sqrt(Math.max(0, sq / runs - (sum / runs) * (sum / runs))), casts: casts };
   }
 
-  return { begin: begin, advance: advance, press: press, fire: fire, ready: ready, cost: cost, up: up, haste: haste, grade: grade, next: next, par: par, replay: replay, copy: copy, roll: roll };
+  return { begin: begin, advance: advance, press: press, fire: fire, ready: ready, cost: cost, up: up, haste: haste, hurt: hurt, grade: grade, next: next, par: par, replay: replay, copy: copy, roll: roll };
 })();
 if (typeof module !== 'undefined') module.exports = LIGHT;
