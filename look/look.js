@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var READY = ['arcane-fire', 'fire', 'frost', 'affliction', 'fury'];      // these have a page; every other build says "work in progress"
+  var BY_LINK = ['rogue'];      // left off the hat and the search. From one of its own pages, all of its builds can be opened
   var CLASSES = { druid: '#ff9a4d', hunter: '#aad372', mage: '#5fd3f0', paladin: '#f7a3c8', priest: '#ffffff', rogue: '#fff468', shaman: '#6fb4ff', warlock: '#a9aaf5', warrior: '#d3aa7c' };
   var BUILDS = [      // id, class, spec, build, other things people type
     ['balance', 'druid', 'balance', '', 'boomkin moonkin'], ['cat', 'druid', 'feral cat', '', 'kitty'],
@@ -17,42 +18,45 @@
   ].map(function (b) { return { id: b[0], cls: b[1], name: b[2], build: b[3], full: b[2] + (b[3] ? ', ' + b[3] : ''), ready: READY.indexOf(b[0]) >= 0, words: b.slice(1).join(' ').split(' ') }; });
   if (typeof document === 'undefined') { module.exports = { BUILDS: BUILDS, CLASSES: CLASSES }; return; }
 
-  var tag = document.currentScript.dataset, here = tag.trainer || '', names = Object.keys(CLASSES), KEEP = 'trainers-class', fighting = false;
+  var tag = document.currentScript.dataset, here = tag.trainer || '', KEEP = 'trainers-class', fighting = false;
   function $(q, r) { return (r || document).querySelector(q); }
   function all(q, r) { return [].slice.call((r || document).querySelectorAll(q)); }
   function make(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function of(c) { return BUILDS.filter(function (b) { return b.cls === c; }); }
   var mine = BUILDS.filter(function (b) { return b.id === here; })[0] || (tag.name ? { id: here, cls: tag.class, full: tag.name, ready: false } : null), cls = mine ? mine.cls : 'mage';
-  try { if (!mine && CLASSES[localStorage.getItem(KEEP)]) cls = localStorage.getItem(KEEP); } catch (e) {}
-  function keep(c) { try { localStorage.setItem(KEEP, c); } catch (e) {} }
+  function hidden(c) { return BY_LINK.indexOf(c) >= 0 && !(mine && mine.cls === c); }
+  function opens(b) { return b.ready || !!mine && b.cls === mine.cls && BY_LINK.indexOf(b.cls) >= 0; }
+  var names = Object.keys(CLASSES).filter(function (c) { return !hidden(c); }), step = 360 / names.length;
+  try { if (!mine && names.indexOf(localStorage.getItem(KEEP)) >= 0) cls = localStorage.getItem(KEEP); } catch (e) {}
+  function keep(c) { if (BY_LINK.indexOf(c) < 0) try { localStorage.setItem(KEEP, c); } catch (e) {} }
 
   // ---- the hat, seen from above, with a class on each panel
   function at(r, deg) { var a = deg * Math.PI / 180; return [(220 + r * Math.sin(a)).toFixed(1), (220 - r * Math.cos(a)).toFixed(1)]; }
   function hat() {
     return '<svg class="hat" viewBox="-16 -16 472 472" role="radiogroup" aria-label="Class">' + names.map(function (c, i) {
-      var a = i * 40, t = at(150, a), out = a * Math.PI / 180;
-      return '<g role="radio" aria-label="' + c + '" data-c="' + c + '" style="--dx:' + (20 * Math.sin(out)).toFixed(1) + 'px;--dy:' + (-20 * Math.cos(out)).toFixed(1) + 'px"><path d="M220 220L' + at(212, a - 20).join(' ') + 'A212 212 0 0 1 ' + at(212, a + 20).join(' ') + 'Z" fill="' + CLASSES[c] + '"/><text x="' + t[0] + '" y="' + t[1] + '">' + c + '</text></g>';
+      var a = i * step, t = at(150, a), out = a * Math.PI / 180;
+      return '<g role="radio" aria-label="' + c + '" data-c="' + c + '" style="--dx:' + (20 * Math.sin(out)).toFixed(1) + 'px;--dy:' + (-20 * Math.cos(out)).toFixed(1) + 'px"><path d="M220 220L' + at(212, a - step / 2).join(' ') + 'A212 212 0 0 1 ' + at(212, a + step / 2).join(' ') + 'Z" fill="' + CLASSES[c] + '"/><text x="' + t[0] + '" y="' + t[1] + '">' + c + '</text></g>';
     }).join('') + '<g class="prop"><path d="M220 220C196 190 190 150 204 122Q220 108 236 122C250 150 244 190 220 220Z" fill="#d9402f"/><path d="M220 220C196 250 190 290 204 318Q220 332 236 318C250 290 244 250 220 220Z" fill="#fff0cf"/><circle cx="220" cy="220" r="17" fill="#f6bd45"/></g></svg>';
   }
   var search = '<div class="find"><label><input id="find" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="or type it: ret, bm, destro" aria-label="Find a class or spec"></label></div>';
   function row(b, withClass) {
     var small = [b.build, withClass ? b.cls : ''].filter(Boolean).join(', '), inner = '<b>' + b.name + '</b>' + (small ? '<span>' + small + '</span>' : '');
-    return b.ready ? '<li><a href="' + b.id + '.html"' + (b.id === here ? ' aria-current="page"' : '') + '>' + inner + '</a></li>' : '<li class="wip">' + inner + '<em>work in progress</em></li>';
+    return opens(b) ? '<li><a href="' + b.id + '.html"' + (b.id === here ? ' aria-current="page"' : '') + '>' + inner + '</a></li>' : '<li class="wip">' + inner + '<em>work in progress</em></li>';
   }
 
   function paint() {
     var f = $('#find'), q = f ? f.value.trim().toLowerCase() : '', list = $('.specs'), title = $('.cname'), soon = $('.soon');
     document.body.style.setProperty('--k', CLASSES[mine && !open() ? mine.cls : cls]);
     all('.hat [role=radio]').forEach(function (g) { var on = g.dataset.c === cls; g.setAttribute('aria-checked', on); g.setAttribute('tabindex', on ? 0 : -1); });
-    all('.prop').forEach(function (p) { var a = names.indexOf(cls) * 40, was = +p.dataset.a || 0; a += 360 * Math.round((was - a) / 360); p.dataset.a = a; p.style.transform = 'rotate(' + a + 'deg)'; });
+    all('.prop').forEach(function (p) { var a = names.indexOf(cls) * step, was = +p.dataset.a || 0; a += 360 * Math.round((was - a) / 360); p.dataset.a = a; p.style.transform = 'rotate(' + a + 'deg)'; });
     document.body.classList.toggle('finding', !!q);
     if (!q) {
       list.innerHTML = of(cls).map(function (b) { return row(b); }).join(''); title.textContent = cls;
-      soon.hidden = of(cls).some(function (b) { return b.ready; }); return;
+      soon.hidden = of(cls).some(opens); return;
     }
     soon.hidden = true;
-    var words = q.split(/\s+/), hits = BUILDS.filter(function (b) { return words.every(function (w) { return b.words.some(function (x) { return x.indexOf(w) === 0; }); }); });
-    hits.sort(function (a, b) { return b.ready - a.ready; });
+    var words = q.split(/\s+/), hits = BUILDS.filter(function (b) { return !hidden(b.cls) && words.every(function (w) { return b.words.some(function (x) { return x.indexOf(w) === 0; }); }); });
+    hits.sort(function (a, b) { return opens(b) - opens(a); });
     list.innerHTML = hits.length ? hits.map(function (b) { return row(b, true); }).join('') : '<li class="none">nothing by that name. try the class instead.</li>';
     title.textContent = hits.length === 1 ? 'just the one' : hits.length + ' found';
   }
@@ -106,7 +110,7 @@
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
   var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="./"><img src="look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
-    '<select id="wspec" aria-label="Spec">' + of(mine.cls).concat(BUILDS.indexOf(mine) < 0 ? mine : []).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : b.ready ? '' : ' disabled') + '>' + b.full + (b.ready ? '' : ' (work in progress)') + '</option>'; }).join('') +
+    '<select id="wspec" aria-label="Spec">' + of(mine.cls).concat(BUILDS.indexOf(mine) < 0 ? mine : []).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : opens(b) ? '' : ' disabled') + '>' + b.full + (opens(b) ? '' : ' (work in progress)') + '</option>'; }).join('') +
     '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
     '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul><p class="soon">nothing to play here yet. mage, warlock and warrior have trainers that are ready.</p></div></div></div>');
   var wrap = $('.wrap'), screen = $('#screen'), sim = !!$('#tbar'), play = screen.closest('.panel'), sub = $('.sub'), madeBy = $('.made');
