@@ -41,6 +41,7 @@ var LIGHT = (function () {
     var k;
     for (k in M.start.aura) { s.aura[k] = M.start.aura[k]; s.auraFrom[k] = 0; }
     if (M.start.mana) s.mana = M.start.mana;
+    if (M.start.gcd) { s.gcd = M.start.gcd; s.free = M.start.gcd; }      // a cast from before the pull is still going
     for (k in (M.start.x || {})) s.x[k] = M.start.x[k];
     if (M.auto) s.auto = { last: 0, next: M.auto.first, dur: M.auto.speed };
     for (k in (M.start.cd || {})) s.cd[k] = M.start.cd[k];
@@ -71,6 +72,7 @@ var LIGHT = (function () {
     if (r.dot) s.dot[key] = { end: s.t + travel(M, s) + r.dot.dur, next: s.t + travel(M, s) + r.dot.every, r: r.dot };
     if (r.stream) { if (s.streams.length >= r.stream.max) s.streams.splice(0, 1); s.streams[s.streams.length] = { dps: r.stream.dps, from: s.t, to: s.t + r.stream.dur }; }      // a summons: the oldest leaves when there are too many
     if (sp.aura) { s.aura[sp.aura.name] = s.t + sp.aura.dur; s.auraFrom[sp.aura.name] = s.t; }
+    if (M.landed) M.landed(M, s, key);      // the moment the cast is over, before its damage arrives
     if (sp.also && roll(s, 91) < sp.also.chance) hurt(M, s, sp.also, sp.also.key, s.t + travel(M, s), false);      // an extra hit some presses bring
   }
 
@@ -82,7 +84,7 @@ var LIGHT = (function () {
   function cost(M, s, key) { var sp = M.spells[key]; return sp.pick ? sp.pick(s).cost : sp.cost; }
 
   function fire(M, s, key, off) {
-    var sp = M.spells[key], c = cost(M, s, key), h;
+    var sp = M.spells[key], c = cost(M, s, key), h, r;
     if (c > s.mana) return 'cost';
     if (M.can && !M.can(M, s, key)) return 'cannot';
     if (M.autos) M.autos(M, s);          // trinkets, potions and runes go by themselves
@@ -92,12 +94,13 @@ var LIGHT = (function () {
     s.casts[key] = (s.casts[key] || 0) + 1;
     if (sp.cd > 0) s.cd[key] = s.t + sp.cd;
     if (sp.shares) s.cd[sp.shares] = s.t + sp.cd;      // a cast with `cdAfter` starts its cooldown when it lands, below
-    if (sp.gcd > 0) { s.gcd = s.t + sp.gcd; s.free = s.gcd; }
+    if (sp.gcd > 0) { s.gcd = s.t + (sp.gcdFor ? sp.gcdFor(s) : sp.gcd); s.free = s.gcd; }
     if (sp.cast > 0) {
       h = sp.hasted ? haste(M, s) : 1;
       s.cast = { key: key, id: sp.id, s: s.t, e: s.t + (sp.castFor ? sp.castFor(s) : sp.cast) / h };
       if (sp.cdAfter) s.cd[key] = s.cast.e + sp.cd;
       if (s.cast.e > s.gcd) s.free = s.cast.e;
+      if (sp.channel) { r = sp.pick ? sp.pick(s) : sp; s.dot[key] = { end: s.cast.e, next: s.t + (s.cast.e - s.t) / r.waves, r: { every: (s.cast.e - s.t) / r.waves, dmg: r.wave, dur: s.cast.e - s.t } }; }      // a channel: its waves start now
     } else land(M, s, key);
     if (M.pressed) M.pressed(M, s, key);
     return 'cast';
@@ -110,6 +113,7 @@ var LIGHT = (function () {
       s.queued = null;
       if (!s.cast) return 'nothing';
       s.hist[s.hist.length] = { At: Math.round(s.t * 1e9), Key: 'cancel', Ready: Math.round(s.t * 1e9), Off: true };
+      if (M.spells[s.cast.key].channel) delete s.dot[s.cast.key];
       s.cast = null; s.free = s.gcd > s.t ? s.gcd : s.t;
       return 'cancelled';
     }
@@ -132,13 +136,13 @@ var LIGHT = (function () {
       t = to; what = 0;
       if (s.cast && s.cast.e <= t) { t = s.cast.e; what = 1; }
       if (s.auto && s.auto.next < t) { t = s.auto.next; what = 2; }
-      for (k in s.dot) if (s.dot[k].next < t) { t = s.dot[k].next; what = 3; key = k; }
+      for (k in s.dot) if (s.dot[k].next < t || (what === 1 && s.dot[k].next <= t + 1e-9)) { t = s.dot[k].next; what = 3; key = k; }
       for (i = 0; i < s.pend.length; i++) if (s.pend[i].at < t) { t = s.pend[i].at; what = 4; d = i; }
       if (s.queued) { at = ready(M, s, s.queued); if (at < t) { t = at; what = 5; } }
       if (list) { at = M.list(M, s, true); if (at !== null && at < s.idle) at = s.idle; if (at !== null && at < t) { t = at < s.t ? s.t : at; what = 6; } }
       if (t > s.t) { s.mana = s.mana + M.manaRate * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; side(M, s, t); s.t = t; }
       if (what === 0) break;
-      if (what === 1) { key = s.cast.key; s.cast = null; land(M, s, key); }
+      if (what === 1) { key = s.cast.key; s.cast = null; if (!M.spells[key].channel) land(M, s, key); }
       else if (what === 2) {
         hurt(M, s, M.auto.dmg, 'auto', s.t + travel(M, s), false);
         if (M.auto.proc && roll(s, 90) < M.auto.proc.chance) { s.aura[M.auto.proc.name] = s.t + M.auto.proc.dur; s.auraFrom[M.auto.proc.name] = s.t; }
