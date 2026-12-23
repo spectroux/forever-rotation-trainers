@@ -106,6 +106,11 @@
     wire(top); paint(); return;
   }
 
+  // A cat druid fights as a cat. The page's own script swings #wMH, so the raised paw takes that name.
+  if (here === 'cat') $('#me').innerHTML = '<path d="M70 116Q100 112 94 88Q90 72 100 62" fill="none" stroke="#3b3b45" stroke-width="9" stroke-linecap="round"/><path d="M97 70Q97 65 100 62" fill="none" stroke="var(--k)" stroke-width="9" stroke-linecap="round"/>' +
+    '<path d="M52 46C28 48 18 92 21 122Q52 132 83 122C86 92 76 48 52 46Z" fill="#3b3b45"/><path d="M33 31L30 6L48 20ZM71 31L74 6L56 20Z" fill="#3b3b45"/><ellipse cx="52" cy="34" rx="22" ry="18" fill="#474752"/><path d="M52 18V29M44 20L46 29M60 20L58 29M36 74Q52 66 68 74M32 90Q52 81 72 90M30 106Q52 97 74 106" fill="none" stroke="var(--k)" stroke-width="4" stroke-linecap="round"/>' +
+    '<g id="hands"><g id="wMH"><path d="M76 72L90 46" stroke="#474752" stroke-width="12" stroke-linecap="round"/><path d="M85 38L83 28M91 37L92 26M97 41L101 32" stroke="#e8e8ee" stroke-width="3" stroke-linecap="round"/></g><g id="wOH"></g></g>';
+
   // ---- a trainer: the sentence, the fight, then everything else in one column
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
@@ -121,12 +126,14 @@
   spec.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key) && spec.showPicker) { e.preventDefault(); try { spec.showPicker(); } catch (x) {} } });      // arrows on a closed menu would change page at once
   window.addEventListener('pageshow', function () { spec.value = here; });
 
-  // the start button and the line about your last press share one spot, just above the bars
-  var stage = make('section', 'stage'), slot = make('div', 'slot'), go = make('div', 'gos'), under = make('div', 'in under'), rest = make('div', 'in below');
+  // the settings and the start button go first, then the fight. The line about your last press sits just above the bars.
+  var stage = make('section', 'stage'), slot = make('div', 'slot'), go = make('div', 'gos'), setup = make('section', 'in setup'), again = make('button', 'btn again', 'Go again'), under = make('div', 'in under'), rest = make('div', 'in below');
   // The pages that run the sim keep their first panel round the fight, because theatre mode pins that panel over the window.
   var settings = all('.controls, details.more', play).filter(function (n) { return !n.parentElement.closest('details'); }), bars = $(sim ? '#mid' : '#cluster');
   stage.setAttribute('aria-label', 'The fight'); document.body.insertBefore(stage, wrap); stage.appendChild(sim ? play : screen);
-  slot.appendChild($('#verdict')); go.appendChild($('#start')); go.appendChild($('#rebind')); if (sim) go.appendChild($('#theatre')); slot.appendChild(go); bars.parentElement.insertBefore(slot, bars);
+  setup.setAttribute('aria-label', 'Settings'); settings.concat(go).forEach(function (n) { setup.appendChild(n); }); document.body.insertBefore(setup, stage);
+  go.appendChild($('#start')); go.appendChild($('#rebind')); if (sim) go.appendChild($('#theatre'));
+  slot.appendChild($('#verdict')); slot.appendChild(again); again.onclick = function () { this.blur(); $('#start').click(); }; bars.parentElement.insertBefore(slot, bars);
   if (sim) { document.body.classList.add('sim'); play.appendChild($('.stats', play)); $('.head', play).remove(); } else { stage.appendChild($('#next')); under.appendChild($('.stats', play)); }
   document.body.insertBefore(under, wrap);
   var feed = make('details', 'more presses', '<summary>every press</summary>'); feed.appendChild($('#feed')); under.appendChild(feed);
@@ -134,7 +141,6 @@
 
   function section(title, cls2, nodes) { var s = make('section', cls2, title ? '<h2>' + title + '</h2>' : ''); nodes.forEach(function (n) { s.appendChild(n); }); rest.appendChild(s); return s; }
   var notes = all('aside .panel');
-  section('before you start', 'settings fades', settings);
   $('h2', notes[0]).textContent = 'the list'; section('', 'order', [notes.shift()]);
   section('', 'notes fades', notes);
   document.body.insertBefore(rest, wrap);
@@ -147,6 +153,9 @@
     var on = /^Stop/.test(start.textContent) || sim && stop.classList.contains('on'); document.body.classList.toggle('binding', rebind.textContent === 'Done');
     if (on === fighting) return;
     fighting = on; document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = on;
+    if (!sim) (on ? screen : go).insertBefore(start, on ? null : go.firstChild);      // this button is also how you stop
+    if (!on) { document.body.classList.add('played'); return; }
+    var box = stage.getBoundingClientRect(); if (!document.body.classList.contains('theatre') && (box.top < 0 || box.bottom > innerHeight)) stage.scrollIntoView();
   }
   new MutationObserver(watch).observe(start, { childList: true, characterData: true, subtree: true });
   new MutationObserver(watch).observe(rebind, { childList: true, characterData: true, subtree: true });

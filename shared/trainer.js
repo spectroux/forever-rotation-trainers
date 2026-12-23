@@ -12,10 +12,10 @@
     LONG: 60          // a button with a cooldown this long is played on to the end of the fight instead
   };
   var SPEC = window.SPEC, SIM = window.SIM, $ = function (id) { return document.getElementById(id); };
-  var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto';
+  var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, elf: false, boots: 8737, rings: true, mouse: 1, speeds: null }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, mouse: 1, speeds: null }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
@@ -35,17 +35,22 @@
     worker.onmessage = function (ev) { var f = waiting[ev.data.id], r = JSON.parse(ev.data.out); delete waiting[ev.data.id]; if (r && r.error) console.error(r.error); else if (f) f(r); };
     try { worker.postMessage({ module: mod }); } catch (e) { worker.postMessage({ module: wasm }); }
   }
+  // the race picked on the page, and what the sim is asked for: the fight, who walks, and which racial and item are the player's own to press
+  var pickd = Object.assign({ race: '', racial: 'button' }, read(RACE, {}));
+  function race() { var f = SPEC.races.filter(function (x) { return x.id === (pickd.race || SPEC.race); }); return f[0] || SPEC.races.filter(function (x) { return x.id === SPEC.race; })[0]; }
+  function racial() { return SPEC.races && race().racial && pickd.racial !== 'trinket' ? race().racial : 0; }
+  function setup(req) { return { request: req, own: !!SPEC.walk, spells: racial() ? [racial()] : [], items: SPEC.tea ? [SPEC.tea] : [] }; }
   function request() {
     var r = JSON.parse(JSON.stringify(SPEC.request));
-    r.encounter.duration = opt.dur;
+    r.encounter.duration = opt.dur; if (SPEC.races) r.raid.parties[0].players[0].race = race().id;
     if (SPEC.walk) {
       var p = r.raid.parties[0].players[0]; p.hunter.options.classOptions.missedWeaves = 0;      // the list takes every weave, as something to aim at
-      if (opt.elf) p.race = 'RaceNightElf'; if (opt.boots) p.equipment.items[9].enchant = opt.boots; else delete p.equipment.items[9].enchant;
+      if (opt.boots) p.equipment.items[9].enchant = opt.boots; else delete p.equipment.items[9].enchant;
       ['melee', 'ranged'].forEach(function (k, i) { var it = weapon(p, i), v = opt.speeds && opt.speeds[k]; if (!it) return; if (v && v !== it.weaponSpeed) { var by = v / it.weaponSpeed; it.weaponSpeed = v; Object.keys(it.scalingOptions).forEach(function (q) { var o = it.scalingOptions[q]; o.weaponDamageMin *= by; o.weaponDamageMax *= by; }); } });
     }
     return r;
   }
-  function runSpeed() { return 7 * ({ 8737: 1.08, 911: 1.04 }[opt.boots] || 1) * (opt.elf ? 1.02 : 1); }      // for the page between fights; in a fight the sim says
+  function runSpeed() { return 7 * ({ 8737: 1.08, 911: 1.04 }[opt.boots] || 1) * (race().id === 'RaceNightElf' ? 1.02 : 1); }      // for the page between fights; in a fight the sim says
   // the player's own weapons: slot 14 is the main hand, 16 the ranged one. A new speed keeps the damage per second.
   function weapon(p, i) { var id = p.equipment.items[i ? 16 : 14].id; return p.database.items.filter(function (x) { return x.id === id; })[0]; }
   function preset(i) { return weapon(SPEC.request.raid.parties[0].players[0], i).weaponSpeed;
@@ -55,7 +60,8 @@
   var B = {}, byId = {}, order = [], tile = {}, keys = {}, auto = {}, info = {}, par = null, ready = false, loaded = 0;
   function keyOf(id) { return byId[id]; }
   function pick(buttons) {
-    buttons.forEach(function (b) { info[b.key] = b; if (!byId[b.id] || b.tag === 1) byId[b.id] = b.key; });
+    buttons.forEach(function (b) { b.id = b.id || b.item; info[b.key] = b; if (!byId[b.id] || b.tag === 1) byId[b.id] = b.key; });
+    if (SPEC.tea) SPEC.second = SPEC.second.concat(SPEC.tea); if (racial()) SPEC.second = SPEC.second.concat(racial());
     SPEC.main.concat(SPEC.second).forEach(function (id) {
       var k = byId[id]; if (!k || B[k]) return;
       B[k] = { key: k, id: id, name: SPEC.names[id], icon: SPEC.icons[id], row: SPEC.main.indexOf(id) >= 0 ? 'main' : 'second' }; order.push(k);
@@ -123,14 +129,23 @@
     el.innerHTML = '';
     items.forEach(function (it) { var b = document.createElement('button'); b.textContent = it[1]; b.className = get() === it[0] ? 'on' : ''; b.onclick = function () { if (running) return; set(it[0]); write(OPT, opt); controls(); }; el.appendChild(b); });
   }
+  function again_() { write(RACE, pickd); location.reload(); }      // another race has other buttons, so the page starts afresh
+  // the cooldowns a racial can go off with
+  function ties() { return order.filter(function (k) { return info[k].cd >= 60 && k !== byId[SPEC.tea] && k !== byId[race().racial] && [1857, 14185, 29166, 12051].indexOf(B[k].id) < 0; }); }
   function simple(id, name, items) { seg($(id), items, function () { return opt[name]; }, function (v) { opt[name] = v; }); }
   var ONOFF = [[true, 'On'], [false, 'Off']];
   function controls() {
     seg($('optDur'), [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']], function () { return opt.dur; }, function (v) { if (v !== opt.dur) { opt.dur = v; setTimeout(reload, 20); } });
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
+    if (SPEC.races) {
+      seg($('optRace'), SPEC.races.map(function (x) { return [x.id, x.name]; }), function () { return race().id; }, function (v) { if (v !== race().id) { pickd.race = v; again_(); } });
+      $('racialGroup').style.display = race().racial ? '' : 'none';
+      if (race().racial) { $('racialName').textContent = SPEC.names[race().racial]; seg($('optRacial'), [['button', 'Own button'], ['trinket', 'With trinkets, by itself']].concat(ties().map(function (k) { return [B[k].id, 'With ' + B[k].name]; })), function () { return pickd.racial; }, function (v) { if (v !== pickd.racial) { var now_ = pickd.racial === 'trinket' || v === 'trinket'; pickd.racial = v; write(RACE, pickd); if (now_) again_(); } }); }
+    }
+    if (SPEC.tea) { var tk = byId[SPEC.tea]; seg($('optTea'), [[false, 'Own button'], [true, 'Drunk for you']], function () { return !!auto[tk]; }, function (v) { auto[tk] = v; write(AUTO, auto); }); }
     if (SPEC.walk) {
-      [['optRace', 'elf', [[false, 'Orc'], [true, 'Night elf']]], ['optBoots', 'boots', [[8737, 'Speed, 8%'], [911, 'Minor Speed, 4%'], [1887, 'Agility, 7'], [0, 'None']]]].forEach(function (x) { seg($(x[0]), x[2], function () { return opt[x[1]]; }, function (v) { if (v !== opt[x[1]]) { opt[x[1]] = v; setTimeout(reload, 20); } }); });
+      [['optBoots', 'boots', [[8737, 'Speed, 8%'], [911, 'Minor Speed, 4%'], [1887, 'Agility, 7'], [0, 'None']]]].forEach(function (x) { seg($(x[0]), x[2], function () { return opt[x[1]]; }, function (v) { if (v !== opt[x[1]]) { opt[x[1]] = v; setTimeout(reload, 20); } }); });
       $('runSpeed').textContent = 'You run ' + runSpeed().toFixed(2) + ' yards a second.';
       simple('optAD', 'adStrafe', [[true, 'Strafe'], [false, 'Turn']]); simple('optRings', 'rings', ONOFF); simple('optMouse', 'mouse', [[0.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']]);
     }
@@ -180,6 +195,7 @@
     });
     SPEC.list.forEach(function (l) { var li = document.createElement('li'); li.innerHTML = l.text; l.el = li; l.keys = l.ids.map(keyOf); $('rules').appendChild(li); });
     if (SPEC.pet) SPEC.facts = SPEC.facts.concat('The pet frame is live from the sim: its swing or cast, its ' + (SPEC.pet.hawk || SPEC.id === 'mm' ? 'focus' : 'mana') + ', abilities, buffs and share of your damage. Its health stays full because nothing here attacks it.');
+    if (SPEC.races && race().fact) SPEC.facts = [race().fact].concat(SPEC.facts);
     SPEC.facts.forEach(function (f) { var li = document.createElement('li'); li.innerHTML = f; $('facts').appendChild(li); });
     $('hands').classList.toggle('on', SPEC.style === 'melee');
     if (SPEC.pet) petBuild();
@@ -258,6 +274,7 @@
     tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90);
     now = Math.max(now, (performance.now() - t0) / 1000);
     s = step(now);
+    if (racial() && pickd.racial === B[k].id) { var own = s.b.filter(function (x) { return x.key === k; })[0]; if (own && !own.why && own.r <= s.t + 0.4) act(byId[racial()]); }
     var res = act(k), id = B[k].id, stance = opt.macro && SPEC.macro && SPEC.macro[id];
     if (res === 'cannot' && stance && !has(s.self, stance)) { autoKeys[s.presses] = 1; if (act(keyOf(stance)) !== 'cast') delete autoKeys[s.presses]; else { after(); return; } }
     if (res === 'cast' || res === 'queued' || res === 'cancelled') { if (res === 'cast') after(); return; }
@@ -365,12 +382,18 @@
   function cut(off, crit) { if (document.hidden) return; var g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.setAttribute('viewBox', '0 0 180 120'); var y = Math.random() * 24; g.innerHTML = '<path d="' + (off ? 'M165 ' + (18 + y) + ' Q95 40 18 ' + (100 - y) : 'M15 ' + (18 + y) + ' Q85 40 162 ' + (100 - y)) + '" stroke="' + (crit ? '#ffd24a' : '#f2f4fa') + '" stroke-width="' + (crit ? 7 : 4) + '"/>'; $('fx').appendChild(g); setTimeout(function () { g.remove(); }, 260); }
   function bolt() { if (document.hidden) return; var i = document.createElement('i'); if (s.dist > 8 && SPEC.style === 'melee') i.className = 'far'; $('fx').appendChild(i); setTimeout(function () { i.remove(); }, 300); }
   function helped(ev) { if (!ev.item && byId[ev.id] && B[byId[ev.id]]) return; var n = ev.item ? SPEC.items[ev.item] : ev.other === 3 || ev.other === 4 || ev.other === 20 ? null : SPEC.names[ev.id]; if (!n) return; var d = document.createElement('div'); d.textContent = n + ' (used for you)'; $('helped').appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+  // energy that did not come from the steady refill, named on the energy bar
+  function gained(e) {
+    var d = document.createElement('span'), n = e.item ? SPEC.items[e.item] : SPEC.names[e.id] || (e.id ? '' : 'refund'), g = $('gain'); d.textContent = '+' + Math.round(e.n) + ' ' + (n || 'energy');
+    while (g.children.length > 1) g.firstChild.remove(); g.appendChild(d); setTimeout(function () { d.remove(); }, e.item ? 4000 : 2400); again($('res'), 'gained');
+  }
   function banner(t) { $('banner').textContent = t; $('banner').classList.add('on'); setTimeout(function () { $('banner').classList.remove('on'); }, 500); }
   function events() {
     var ev = s.ev || [], hitNow = false, i; s.ev = [];
     for (i = 0; i < ev.length; i++) {
       var e = ev[i];
       if (e.k === 'press') { if (B[shown(e.key)]) { if (SPEC.style !== 'melee' || (info[e.key] && info[e.key].range > 10)) bolt(); if (info[e.key] && info[e.key].cd >= 60) SOUND.big(); else if (SPEC.style === 'caster') SOUND.cast(); } else if (e.t >= 0) helped(e); continue; }
+      if (e.k === 'energy') { if (e.t >= 0 && e.n >= 0.5) gained(e); continue; }
       if (e.k !== 'dmg') continue;
       var white = e.other === 3 || e.other === 4, off = white && e.tag === 15;
       if (e.m) { number(e.m === 'miss' ? 'Miss' : e.m === 'dodge' ? 'Dodge' : 'Parry', 'no'); HIT.miss(); continue; }
@@ -555,10 +578,10 @@
   // ---- setting up
   function reload(first) {
     ready = false; $('start').disabled = $('tStart').disabled = true; $('start').textContent = $('tStart').textContent = 'Loading'; loaded++;
-    var mine = loaded, req = request(), got = call('load', { request: req, own: !!SPEC.walk });
+    var mine = loaded, req = request(), got = call('load', setup(req));
     if (first === true) { pick(got.buttons); keys = Object.assign(defaults(), read(KEYS, {})); auto = {}; (SPEC.auto || []).forEach(function (id) { if (byId[id]) auto[byId[id]] = true; }); auto = Object.assign(auto, read(AUTO, {})); build(); controls(); theatre(opt.theatre); }
-    if (SPEC.walk) ask('loadGhost', { request: req, own: true }, function () { ask('weaves', { seed: 9001, runs: 60 }, function (w) { par2 = w; }); });
-    ask('loadGhost', { request: req, own: !!SPEC.walk }, function () {
+    if (SPEC.walk) ask('loadGhost', setup(req), function () { ask('weaves', { seed: 9001, runs: 60 }, function (w) { par2 = w; }); });
+    ask('loadGhost', setup(req), function () {
       ask('par', { seed: 4001, runs: 300 }, function (p) {
         if (mine !== loaded) return;
         par = p; ready = true; $('start').disabled = $('tStart').disabled = false; $('start').textContent = $('tStart').textContent = 'Start (Enter)'; $('parLine').textContent = 'The list averages ' + num(p.dps) + ' damage a second here, give or take ' + num(p.sd) + ' from fight to fight.'; document.body.dataset.ready = '1';

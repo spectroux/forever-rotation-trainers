@@ -4,6 +4,7 @@
 
 - First public version, with five trainers: Arcane Fire, Fire and Frost mage, Affliction warlock and Fury warrior.
 - New look: pick a class on the hat, search by name or nickname, and change spec from inside a trainer. Classes still being built are marked as work in progress.
+- The settings and the Start button come before the fight on every trainer.
 - Fire and Arcane Fire use the spell damage from the mage changes of 23 December 2026.
 - Fire has three gear choices, after the sim changed its raid set: raid gear, raid gear with five Manaflare pieces, and pre-raid.
 - Each page says which version of the sim it was built from.
