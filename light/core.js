@@ -166,6 +166,7 @@ var LIGHT = (function () {
         s.dmg = s.dmg + p.n;
         if (M.gain && !p.miss && !p.tick) s.mana = Math.min(M.mana, s.mana + M.gain);
         if (M.hit && !p.miss && !p.tick) M.hit(M, s, p);
+        if (M.missed && p.miss) M.missed(M, s, p);      // a yellow attack that misses hands most of its energy back
         s.ev[s.ev.length] = { t: s.t, k: 'dmg', key: p.key, id: p.key === 'auto' || p.key === 'auto2' ? 0 : M.spells[p.key] ? M.spells[p.key].id : (p.id || 0), other: p.key === 'auto' ? (M.auto2 ? 3 : 4) : p.key === 'auto2' ? 3 : 0, tag: p.key === 'auto2' ? 15 : 0, n: p.n, c: p.crit, m: p.miss ? 'miss' : '', dot: p.tick };
       } else if (what === 5) { key = s.queued; s.queued = null; fire(M, s, key); }
       else if (what === 6) {
