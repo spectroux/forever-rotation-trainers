@@ -2,8 +2,8 @@
 // A trainer's own scripts run first and know nothing about this file, so a page still plays without it.
 (function () {
   'use strict';
-  var READY = ['arcane-fire', 'fire', 'frost', 'affliction', 'fury'];      // these have a page; every other build says "work in progress"
-  var BY_LINK = ['rogue'];      // left off the hat and the search. From one of its own pages, all of its builds can be opened
+  var TRIED = ['arcane-fire', 'fire', 'frost', 'affliction', 'fury'];      // every other build is marked "new", with a line asking for feedback
+  var DISCORD = 'https://discord.gg/4pSBaJEktU';
   var CLASSES = { druid: '#ff9a4d', hunter: '#aad372', mage: '#5fd3f0', paladin: '#f7a3c8', priest: '#ffffff', rogue: '#fff468', shaman: '#6fb4ff', warlock: '#a9aaf5', warrior: '#d3aa7c' };
   var BUILDS = [      // id, class, spec, build, other things people type
     ['balance', 'druid', 'balance', '', 'boomkin moonkin'], ['cat', 'druid', 'feral cat', '', 'kitty'],
@@ -15,7 +15,7 @@
     ['elemental', 'shaman', 'elemental', '', 'ele'], ['enhancement', 'shaman', 'enhancement', '', 'enh'],
     ['affliction', 'warlock', 'affliction', '', 'aff wrack lock'], ['demo-fire', 'warlock', 'demonology', 'fire brand', 'demo lock'], ['demo-shadow', 'warlock', 'demonology', 'shadow brand', 'demo lock'], ['destruction', 'warlock', 'destruction', '', 'destro lock'],
     ['fury', 'warrior', 'fury', 'dual wield', 'warr dw'], ['arms', 'warrior', 'arms', '', 'warr'], ['fury-2h', 'warrior', 'fury', 'two-hander', 'warr 2h']
-  ].map(function (b) { return { id: b[0], cls: b[1], name: b[2], build: b[3], full: b[2] + (b[3] ? ', ' + b[3] : ''), ready: READY.indexOf(b[0]) >= 0, words: b.slice(1).join(' ').split(' ') }; });
+  ].map(function (b) { return { id: b[0], cls: b[1], name: b[2], build: b[3], full: b[2] + (b[3] ? ', ' + b[3] : ''), fresh: TRIED.indexOf(b[0]) < 0, words: b.slice(1).join(' ').split(' ') }; });
   if (typeof document === 'undefined') { module.exports = { BUILDS: BUILDS, CLASSES: CLASSES }; return; }
 
   var tag = document.currentScript.dataset, here = tag.trainer || '', KEEP = 'trainers-class', fighting = false;
@@ -23,12 +23,10 @@
   function all(q, r) { return [].slice.call((r || document).querySelectorAll(q)); }
   function make(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function of(c) { return BUILDS.filter(function (b) { return b.cls === c; }); }
-  var mine = BUILDS.filter(function (b) { return b.id === here; })[0] || (tag.name ? { id: here, cls: tag.class, full: tag.name, ready: false } : null), cls = mine ? mine.cls : 'mage';
-  function hidden(c) { return BY_LINK.indexOf(c) >= 0 && !(mine && mine.cls === c); }
-  function opens(b) { return b.ready || !!mine && b.cls === mine.cls && BY_LINK.indexOf(b.cls) >= 0; }
-  var names = Object.keys(CLASSES).filter(function (c) { return !hidden(c); }), step = 360 / names.length;
+  var mine = BUILDS.filter(function (b) { return b.id === here; })[0] || (tag.name ? { id: here, cls: tag.class, full: tag.name } : null), cls = mine ? mine.cls : 'mage';
+  var names = Object.keys(CLASSES), step = 360 / names.length;
   try { if (!mine && names.indexOf(localStorage.getItem(KEEP)) >= 0) cls = localStorage.getItem(KEEP); } catch (e) {}
-  function keep(c) { if (BY_LINK.indexOf(c) < 0) try { localStorage.setItem(KEEP, c); } catch (e) {} }
+  function keep(c) { try { localStorage.setItem(KEEP, c); } catch (e) {} }
 
   // ---- the hat, seen from above, with a class on each panel
   function at(r, deg) { var a = deg * Math.PI / 180; return [(220 + r * Math.sin(a)).toFixed(1), (220 - r * Math.cos(a)).toFixed(1)]; }
@@ -39,24 +37,25 @@
     }).join('') + '<g class="prop"><path d="M220 220C196 190 190 150 204 122Q220 108 236 122C250 150 244 190 220 220Z" fill="#d9402f"/><path d="M220 220C196 250 190 290 204 318Q220 332 236 318C250 290 244 250 220 220Z" fill="#fff0cf"/><circle cx="220" cy="220" r="17" fill="#f6bd45"/></g></svg>';
   }
   var search = '<div class="find"><label><input id="find" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="or type it: ret, bm, destro" aria-label="Find a class or spec"></label></div>';
+  function away(url, text) { return '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>'; }
+  var NOTE = '<p class="fresh">the new ones could use a second pair of eyes. if something\'s off, ' + away(DISCORD, 'tell me on discord') + '.</p>';
   function row(b, withClass) {
     var small = [b.build, withClass ? b.cls : ''].filter(Boolean).join(', '), inner = '<b>' + b.name + '</b>' + (small ? '<span>' + small + '</span>' : '');
-    return opens(b) ? '<li><a href="' + b.id + '.html"' + (b.id === here ? ' aria-current="page"' : '') + '>' + inner + '</a></li>' : '<li class="wip">' + inner + '<em>work in progress</em></li>';
+    return '<li><a href="' + b.id + '.html"' + (b.id === here ? ' aria-current="page"' : '') + '>' + inner + (b.fresh ? '<em>new</em>' : '') + '</a></li>';
   }
 
   function paint() {
-    var f = $('#find'), q = f ? f.value.trim().toLowerCase() : '', list = $('.specs'), title = $('.cname'), soon = $('.soon');
+    var f = $('#find'), q = f ? f.value.trim().toLowerCase() : '', list = $('.specs'), title = $('.cname'), note = $('.fresh');
     document.body.style.setProperty('--k', CLASSES[mine && !open() ? mine.cls : cls]);
     all('.hat [role=radio]').forEach(function (g) { var on = g.dataset.c === cls; g.setAttribute('aria-checked', on); g.setAttribute('tabindex', on ? 0 : -1); });
     all('.prop').forEach(function (p) { var a = names.indexOf(cls) * step, was = +p.dataset.a || 0; a += 360 * Math.round((was - a) / 360); p.dataset.a = a; p.style.transform = 'rotate(' + a + 'deg)'; });
     document.body.classList.toggle('finding', !!q);
     if (!q) {
       list.innerHTML = of(cls).map(function (b) { return row(b); }).join(''); title.textContent = cls;
-      soon.hidden = of(cls).some(opens); return;
+      note.hidden = !of(cls).some(function (b) { return b.fresh; }); return;
     }
-    soon.hidden = true;
-    var words = q.split(/\s+/), hits = BUILDS.filter(function (b) { return !hidden(b.cls) && words.every(function (w) { return b.words.some(function (x) { return x.indexOf(w) === 0; }); }); });
-    hits.sort(function (a, b) { return opens(b) - opens(a); });
+    var words = q.split(/\s+/), hits = BUILDS.filter(function (b) { return words.every(function (w) { return b.words.some(function (x) { return x.indexOf(w) === 0; }); }); });
+    note.hidden = !hits.some(function (b) { return b.fresh; });
     list.innerHTML = hits.length ? hits.map(function (b) { return row(b, true); }).join('') : '<li class="none">nothing by that name. try the class instead.</li>';
     title.textContent = hits.length === 1 ? 'just the one' : hits.length + ' found';
   }
@@ -99,8 +98,7 @@
   }, true);
 
   // ---- the strip along the top of every page: where to send feedback, then spectroux's other places
-  function away(url, text) { return '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>'; }
-  var links = make('nav', 'links', '<div class="in"><p><span class="long">any feedback or reports?</span><span class="short">feedback?</span> ' + away('https://discord.gg/5vVY5JHUvr', 'join the discord') + '</p><p class="places">' +
+  var links = make('nav', 'links', '<div class="in"><p><span class="long">any feedback or reports?</span><span class="short">feedback?</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
     away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux', 'github') + '</p></div>');
   links.setAttribute('aria-label', 'Feedback and links'); document.body.insertBefore(links, document.body.firstChild);
   links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
@@ -109,7 +107,7 @@
   if (!mine) {
     var top = $('#picker');
     top.innerHTML = '<div class="lead"><p class="brand"><img src="look/mage.png" alt="" width="200" height="189">spectroux\'s rotation trainers</p>' + search + '</div><div class="hatbox">' + hat() + '</div>' +
-      '<div class="choice"><h1 class="say">i want to practice <span class="cname"></span></h1><ul class="specs" aria-live="polite"></ul><p class="soon">nothing to play here yet. mage, warlock and warrior have trainers that are ready.</p></div>';
+      '<div class="choice"><h1 class="say">i want to practice <span class="cname"></span></h1><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div>';
     wire(top); paint(); return;
   }
 
@@ -122,9 +120,9 @@
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
   var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="./"><img src="look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
-    '<select id="wspec" aria-label="Spec">' + of(mine.cls).concat(BUILDS.indexOf(mine) < 0 ? mine : []).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : opens(b) ? '' : ' disabled') + '>' + b.full + (opens(b) ? '' : ' (work in progress)') + '</option>'; }).join('') +
+    '<select id="wspec" aria-label="Spec">' + of(mine.cls).concat(BUILDS.indexOf(mine) < 0 ? mine : []).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + '>' + b.full + '</option>'; }).join('') +
     '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
-    '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul><p class="soon">nothing to play here yet. mage, warlock and warrior have trainers that are ready.</p></div></div></div>');
+    '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div></div></div>');
   var wrap = $('.wrap'), screen = $('#screen'), sim = !!$('#tbar'), play = screen.closest('.panel'), sub = $('.sub'), madeBy = $('.made');
   if (sub) $('.headline > div', head).appendChild(sub);
   document.body.insertBefore(head, wrap); wire(head);

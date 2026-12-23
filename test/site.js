@@ -20,10 +20,11 @@ for (const f of pages) {
   assert.ok(home.includes('href="' + f + '"'), 'the front page lists ' + f);
   for (const [name, text] of [['the front page', home], ['the README', readme]]) assert.ok(text.includes(built[1]), name + ' gives the same version as ' + f);
 }
-// The picker: a build marked ready has a listed page, and one that isn't has no page here or an unlisted one.
+// The picker: every build in it has a listed page.
 const { BUILDS } = require('../look/look.js');
 for (const b of BUILDS) {
-  assert.ok(b.ready === home.includes('href="' + b.id + '.html"'), 'the picker and the front page agree about ' + b.id);
-  if (b.ready) assert.ok(read(b.id + '.html').includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look'); else if (pages.includes(b.id + '.html')) assert.ok(read(b.id + '.html').includes('content="noindex"'), b.id + ' is unlisted');
+  assert.ok(home.includes('href="' + b.id + '.html"'), 'the front page lists ' + b.id);
+  assert.ok(read(b.id + '.html').includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look');
+  assert.ok(!read(b.id + '.html').includes('content="noindex"'), b.id + ' is listed');
 }
 console.log(pages.length + ' pages checked');

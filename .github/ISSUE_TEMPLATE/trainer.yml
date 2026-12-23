@@ -17,6 +17,31 @@ body:
         - Frost
         - Affliction
         - Fury
+        - Balance, druid
+        - Feral cat, druid
+        - Beast mastery, hunter
+        - Marksmanship, hunter
+        - Survival (ranged), hunter
+        - Survival (weaving), hunter
+        - Survival (melee), hunter
+        - Arcane, mage
+        - Frostfire bolt, mage
+        - Retribution (unsealed wrath), paladin
+        - Retribution (holy shock), paladin
+        - Shadow, priest
+        - Assassination (mutilate), rogue
+        - Combat (venom), rogue
+        - Combat (adrenaline rush), rogue
+        - Combat (backstab), rogue
+        - Subtlety (death mark), rogue
+        - Subtlety (slice and dice), rogue
+        - Elemental, shaman
+        - Enhancement, shaman
+        - Demonology (fire brand), warlock
+        - Demonology (shadow brand), warlock
+        - Destruction, warlock
+        - Arms, warrior
+        - Fury (two-hander), warrior
     validations:
       required: true
 
