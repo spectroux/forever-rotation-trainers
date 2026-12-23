@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Survival hunter, at range trainer for WoW Forever, light model test</title>
-<meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every press is checked against the WoWSims Forever sim.">
+<meta name="description" content="A free, unofficial rotation trainer that runs in your browser. A test build on a small fight model.">
 <link rel="stylesheet" href="shared/trainer.css">
 <style>:root { --cls: #AAD372; --dotc: #AAD372; --glow: #e6f7c4; --res: #2f62c4; }</style>
 <meta name="theme-color" content="#aad372">
@@ -85,7 +85,7 @@
     <div class="panel"><h2>The list, one target</h2><ol class="list" id="rules"></ol><p class="small" id="parLine" style="margin:8px 0 0"></p></div>
     <div class="panel"><h2>Good to know</h2><ul class="facts" id="facts"></ul></div>
     <div class="panel"><h2>What is done for you</h2><ul class="facts">
-      <li>Trinkets, potions, runes and engineering items go off by themselves when the list would use them. The name shows at the top right.</li>
+      <li>Racials, trinkets, potions, runes and engineering items are not played one by one here. Their damage is spread into every hit, a little more in the first half minute.</li>
       <li><span id="beforePull">So does everything before the pull, and any walking.</span></li>
       <li>Any button can be handed over under More settings. It is then pressed when the list wants it, and not counted.</li>
     </ul></div>
@@ -95,7 +95,7 @@
       <li>To move it off T, press Change keys and click the Theatre button.</li>
     </ul></div>
     <div class="panel"><h2>How a press is graded</h2><ul class="facts">
-      <li>The sim plays the fight on for 45 seconds from your press (to the end of the fight for cooldowns of a minute or more), and again from the same moment with the list deciding, 80 times or more with the same luck on both sides. The difference is what the press cost.</li>
+      <li>The model plays the fight on for 45 seconds from your press (to the end of the fight for cooldowns of a minute or more), and again from the same moment with the list deciding, 80 times or more with the same luck on both sides. The difference is what the press cost.</li>
       <li>Under 0.2 seconds of the list's damage counts as good. From 0.75 seconds it is a real mistake. Between the two it is "slightly behind".</li>
       <li>Waiting counts as well: a late press is priced from the moment you were free.</li>
       <li>Esc drops a cast and never ends the fight: the Stop button does that. Whether the game hands back the global cooldown when you do is unconfirmed; here it does not.</li>

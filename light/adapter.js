@@ -5,6 +5,7 @@ var LIGHT_ENGINE = (function () {
   function auras(s, target) {
     var out = [], k, sh, d;
     for (k in M.shown) { sh = M.shown[k]; if (!!sh.target === target && (s.aura[k] || 0) > s.t) out.push({ id: sh.id, l: sh.l, s: s.auraFrom[k] || 0, e: s.aura[k], m: !!sh.target }); }
+    if (!target && M.streamShown) for (k = 0; k < s.streams.length; k++) if (s.streams[k].to > s.t) out.push({ id: M.streamShown.id, tag: k + 1, l: M.streamShown.l + ' ' + (k + 1), s: s.streams[k].from, e: s.streams[k].to });
     if (target) for (k in s.dot) { d = s.dot[k]; out.push({ id: M.spells[k].id, l: M.spells[k].name || '', s: d.end - d.r.dur, e: d.end, m: true }); }
     return out;
   }
@@ -14,7 +15,7 @@ var LIGHT_ENGINE = (function () {
     return { t: s.t, dur: s.dur, over: s.over, dmg: s.dmg, hp: Math.max(0, 1 - s.t / s.dur), mana: s.mana, mmana: M.mana, en: 0, men: 0, rage: 0, mrage: 0, cp: 0, health: 1, mhealth: 1,
       gcd: s.gcd, cast: s.cast ? { key: s.cast.key, id: s.cast.id, s: s.cast.s, e: s.cast.e } : null, q: s.queued || '', mh: null, oh: null,
       rng: s.auto ? [s.auto.last, s.auto.next, s.auto.dur] : null, mov: false, shot: s.auto ? s.auto.last : 0, swing: 0, mhn: null, rngn: s.auto ? [s.auto.next, s.auto.dur] : null,
-      spd: 7, wind: 0, dist: M.dist || 0, b: b, self: auras(s, false), target: auras(s, true), ev: ev, presses: s.hist.length, pets: [], petdmg: 0 };
+      spd: 7, wind: 0, dist: M.dist || 0, b: b, self: auras(s, false), target: auras(s, true), ev: ev, presses: s.hist.length, pets: [], petdmg: s.pet };
   }
   function info() {
     var out = [], k, sp;

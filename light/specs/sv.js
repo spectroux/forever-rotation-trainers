@@ -10,8 +10,8 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var sting8 = { cost: 230, dot: { dur: 15, every: 3, dmg: { kind: 4, hit: 298, crit: 650, critP: 0.269, spread: 0.04 } } };
   var sting4 = { cost: 80, dot: { dur: 15, every: 3, dmg: { kind: 4, hit: 120, crit: 262, critP: 0.269, spread: 0.04 } } };
   var M = {
-    id: 'sv', dur: 180, mana: 4300, manaRate: 25.8, gain: 29.5, travel: 0.3,
-    haste: { rf: 1.4, qs: 1.3 },
+    id: 'sv', dur: 180, mana: 4300, manaRate: 25.8, gain: 29.5, travel: 0.3, far: { until: 2.5, travel: 0.62 },
+    haste: { rf: 1.4, qs: 1.3 }, burst: { from: 5, to: 35, mult: 1.05 },
     start: { aura: { mark: 98 } },
     auto: { first: 0.43, speed: 2.8696, dmg: { kind: 1, hit: 723, crit: 1580, critP: 0.2713, spread: 0.08 }, proc: { name: 'qs', chance: 0.059, dur: 12 } },
     spells: {},

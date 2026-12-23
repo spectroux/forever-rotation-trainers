@@ -24,14 +24,25 @@ var LIGHT = (function () {
     for (k in M.haste) if ((s.aura[k] || 0) > s.t) h = h * M.haste[k];
     return h;
   }
+  function travel(M, s) { return M.far && s.t < M.far.until ? M.far.travel : (M.travel || 0); }      // the walk in at the pull is not played, only its longer flight time
+  function overlap(a, b, c, d) { var lo = a > c ? a : c, hi = b < d ? b : d; return hi > lo ? hi - lo : 0; }
+  // Damage that needs no presses between s.t and t: the pet, stronger while its boost is up, and whatever was summoned.
+  function side(M, s, t) {
+    var d = 0, i, st;
+    if (M.pet) { d = M.pet.dps * (t - s.t); if (M.pet.boost) d = d + M.pet.dps * (M.pet.boost.mult - 1) * overlap(s.t, t, s.auraFrom[M.pet.boost.aura] || 0, s.aura[M.pet.boost.aura] || 0); }
+    for (i = 0; i < s.streams.length; i++) { st = s.streams[i]; d = d + st.dps * overlap(s.t, t, st.from, st.to); }
+    s.pet = s.pet + d; s.dmg = s.dmg + d;
+  }
   function up(s, name) { return (s.aura[name] || 0) > s.t; }
 
   function begin(M, seed, dur) {
     var s = { t: 0, dur: dur || M.dur, luck: seed, rolls: {}, dmg: 0, mana: M.mana, gcd: 0, cast: null, queued: null,
-      cd: {}, aura: {}, auraFrom: {}, dot: {}, pend: [], hist: [], ev: [], over: false, casts: {}, last: -9, auto: null, used: {} };
+      cd: {}, aura: {}, auraFrom: {}, dot: {}, pend: [], hist: [], ev: [], over: false, casts: {}, free: 0, pet: 0, streams: [], seq: 0, auto: null, used: {} };
     var k;
     for (k in M.start.aura) { s.aura[k] = M.start.aura[k]; s.auraFrom[k] = 0; }
     if (M.auto) s.auto = { last: 0, next: M.auto.first, dur: M.auto.speed };
+    for (k in (M.start.cd || {})) s.cd[k] = M.start.cd[k];
+    if (M.start.land) for (k = 0; k < M.start.land.length; k++) { s.t = M.start.land[k].at; land(M, s, M.start.land[k].key); s.t = 0; }      // a cast from before the pull lands
     return s;
   }
 
@@ -41,6 +52,7 @@ var LIGHT = (function () {
     else {
       p.crit = roll(s, d.kind * 3 + 2) < d.critP;
       p.n = (p.crit ? d.crit : d.hit) * (1 + (roll(s, d.kind * 3 + 3) - 0.5) * (d.spread || 0));
+      if (M.burst && at >= M.burst.from && at < M.burst.to) p.n = p.n * M.burst.mult;      // the opening cooldowns that go by themselves: racial, trinkets, potion
     }
     s.pend[s.pend.length] = p;
   }
@@ -48,15 +60,16 @@ var LIGHT = (function () {
   // What a press does once its cast is over.
   function land(M, s, key) {
     var sp = M.spells[key], r = sp.pick ? sp.pick(s) : sp;
-    if (r.dmg) hurt(M, s, r.dmg, key, s.t + (M.travel || 0), false);
-    if (r.dot) s.dot[key] = { end: s.t + r.dot.dur, next: s.t + r.dot.every, r: r.dot };
+    if (r.dmg) hurt(M, s, r.dmg, key, s.t + travel(M, s), false);
+    if (r.dot) s.dot[key] = { end: s.t + travel(M, s) + r.dot.dur, next: s.t + travel(M, s) + r.dot.every, r: r.dot };
+    if (r.stream) { if (s.streams.length >= r.stream.max) s.streams.splice(0, 1); s.streams[s.streams.length] = { dps: r.stream.dps, from: s.t, to: s.t + r.stream.dur }; }      // a summons: the oldest leaves when there are too many
     if (sp.aura) { s.aura[sp.aura.name] = s.t + sp.aura.dur; s.auraFrom[sp.aura.name] = s.t; }
-    if (sp.also && roll(s, 91) < sp.also.chance) hurt(M, s, sp.also, sp.also.key, s.t + (M.travel || 0), false);      // an extra hit some presses bring
+    if (sp.also && roll(s, 91) < sp.also.chance) hurt(M, s, sp.also, sp.also.key, s.t + travel(M, s), false);      // an extra hit some presses bring
   }
 
   function ready(M, s, key) {           // when the button can next go, cost aside
     var sp = M.spells[key], at = s.cd[key] || 0;
-    if (sp.gcd > 0) { if (s.gcd > at) at = s.gcd; if (s.cast && s.cast.end > at) at = s.cast.end; }
+    if (sp.gcd > 0) { if (s.gcd > at) at = s.gcd; if (s.cast && s.cast.e > at) at = s.cast.e; }
     return at;
   }
   function cost(M, s, key) { var sp = M.spells[key]; return sp.pick ? sp.pick(s).cost : sp.cost; }
@@ -69,7 +82,9 @@ var LIGHT = (function () {
     s.hist[s.hist.length] = { At: Math.round(s.t * 1e9), Key: key, Ready: Math.round(Math.min(s.t, s.free) * 1e9), Off: sp.gcd === 0 };
     s.ev[s.ev.length] = { t: s.t, k: 'press', key: key, id: sp.id };
     s.casts[key] = (s.casts[key] || 0) + 1;
-    if (sp.cd > 0) s.cd[key] = s.t + sp.cd;      // a cast with `cdAfter` starts its cooldown when it lands, below
+    if (sp.cd > 0) s.cd[key] = s.t + sp.cd;
+    if (sp.shares) s.cd[sp.shares] = s.t + sp.cd;
+    if (M.pressed) M.pressed(M, s, key);      // a cast with `cdAfter` starts its cooldown when it lands, below
     if (sp.gcd > 0) { s.gcd = s.t + sp.gcd; s.free = s.gcd; }
     if (sp.cast > 0) {
       h = sp.hasted ? haste(M, s) : 1;
@@ -113,11 +128,11 @@ var LIGHT = (function () {
       for (i = 0; i < s.pend.length; i++) if (s.pend[i].at < t) { t = s.pend[i].at; what = 4; d = i; }
       if (s.queued) { at = ready(M, s, s.queued); if (at < t) { t = at; what = 5; } }
       if (list) { at = M.list(M, s, true); if (at !== null && at < t) { t = at < s.t ? s.t : at; what = 6; } }
-      if (t > s.t) { s.mana = s.mana + M.manaRate * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; s.t = t; }
+      if (t > s.t) { s.mana = s.mana + M.manaRate * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; side(M, s, t); s.t = t; }
       if (what === 0) break;
       if (what === 1) { key = s.cast.key; s.cast = null; land(M, s, key); }
       else if (what === 2) {
-        hurt(M, s, M.auto.dmg, 'auto', s.t + (M.travel || 0), false);
+        hurt(M, s, M.auto.dmg, 'auto', s.t + travel(M, s), false);
         if (M.auto.proc && roll(s, 90) < M.auto.proc.chance) { s.aura[M.auto.proc.name] = s.t + M.auto.proc.dur; s.auraFrom[M.auto.proc.name] = s.t; }
         h = haste(M, s); s.auto.last = s.t; s.auto.dur = M.auto.speed / h; s.auto.next = s.t + s.auto.dur;
       } else if (what === 3) {
