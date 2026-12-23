@@ -130,6 +130,7 @@ button.pickw[aria-expanded=true] svg { transform: rotate(180deg); }
 .stage #play { border: 0; border-radius: 0; padding: 0; background: #0b0b0b; }
 .stage .btn:disabled, .gos .btn:disabled, #start.btn:disabled { opacity: 1; background: #242424; border-color: #242424; color: #c8c8c8; }
 .sim .stage #stop { top: 12px; }
+@media (max-width: 480px) { .sim:not(.theatre) .stage #uierr { left: 76px; right: 8px; font-size: 15px; } }      /* clear of the Stop button */
 .sim .stage #weaveLine { text-align: center; padding-inline: 12px; font-size: 15px; }
 .sim .stage #weaveLine.ok { color: #d8d8d8; } .sim .stage #weaveLine.bad { color: #ffb454; } .sim .stage #weaveLine.note { color: #fff; }
 .sim .stage .stats { text-align: center; padding: 8px 12px 2px; font-size: 17px; }
