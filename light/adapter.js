@@ -4,7 +4,7 @@ var LIGHT_ENGINE = (function () {
   var M = null, dur = 180, seed = 1, live = null;
   function auras(s, target) {
     var out = [], k, sh, d;
-    for (k in M.shown) { sh = M.shown[k]; if (!!sh.target === target && (s.aura[k] || 0) > s.t) out.push({ id: sh.id, l: sh.l, n: sh.stacks ? s.x[sh.stacks] : 0, s: s.auraFrom[k] || 0, e: s.aura[k], m: !!sh.mine }); }
+    for (k in M.shown) { sh = M.shown[k]; if (!!sh.target === target && (s.aura[k] || 0) > s.t) out.push({ id: sh.id, l: sh.l, n: sh.stacks ? s.x[sh.stacks] : 0, s: s.auraFrom[k] || 0, e: s.aura[k] - s.t > 5000 ? -1 : s.aura[k], m: !!sh.mine }); }
     if (!target && M.streamShown) for (k = 0; k < s.streams.length; k++) if (s.streams[k].to > s.t) out.push({ id: M.streamShown.id, tag: k + 1, l: M.streamShown.l + ' ' + (k + 1), s: s.streams[k].from, e: s.streams[k].to });
     if (target) for (k in s.dot) { d = s.dot[k]; out.push({ id: M.spells[k].id, l: M.spells[k].name || '', s: d.end - d.r.dur, e: d.end, m: true }); }
     return out;
@@ -13,7 +13,7 @@ var LIGHT_ENGINE = (function () {
     var b = [], k, sp, c, ev = s.ev; s.ev = [];
     for (k in M.spells) { sp = M.spells[k]; c = LIGHT.cost(M, s, k); b.push({ key: k, r: Math.max(0, s.cd[k] || 0), cd: sp.cd, why: c > s.mana ? 'cost' : '', cost: c, cast: sp.cast }); }
     return { t: s.t, dur: s.dur, over: s.over, dmg: s.dmg, hp: Math.max(0, 1 - s.t / s.dur), mana: M.power ? 0 : s.mana, mmana: M.power ? 0 : M.mana, en: M.power === 'energy' ? s.mana : 0, men: M.power === 'energy' ? M.mana : 0, rage: M.power === 'rage' ? s.mana : 0, mrage: M.power === 'rage' ? M.mana : 0, cp: s.x.cp || 0, health: 1, mhealth: 1,
-      gcd: s.gcd, cast: s.cast ? { key: s.cast.key, id: s.cast.id, s: s.cast.s, e: s.cast.e } : null, q: s.queued || '', mh: s.auto && M.melee ? [s.auto.last, s.auto.next, s.auto.dur] : null, oh: s.auto2 ? [s.auto2.last, s.auto2.next, s.auto2.dur] : null,
+      gcd: s.gcd, cast: s.cast ? { key: s.cast.key, id: s.cast.id, s: s.cast.s, e: s.cast.e } : null, q: s.queued || '', mh: M.weave ? (s.auto2.next > s.t + 100 ? [s.auto2.last, s.auto.next + M.weaveIn, s.auto.next + M.weaveIn - s.auto2.last] : [s.auto2.last, s.auto2.next, s.auto2.next - s.auto2.last]) :      /* weaving: the next melee swing follows the next Auto Shot */ s.auto && M.melee ? [s.auto.last, s.auto.next, s.auto.dur] : null, oh: s.auto2 && !M.weave ? [s.auto2.last, s.auto2.next, s.auto2.dur] : null,
       rng: s.auto && !M.melee ? [s.auto.last, s.auto.next, s.auto.dur] : null, mov: false, shot: s.auto ? s.auto.last : 0, swing: 0, mhn: null, rngn: s.auto && !M.melee ? [s.auto.next, s.auto.dur] : null,
       spd: 7, wind: 0, dist: M.dist || 0, b: b, self: auras(s, false), target: auras(s, true), ev: ev, presses: s.hist.length, pets: [], petdmg: s.pet };
   }
