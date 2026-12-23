@@ -167,6 +167,7 @@
         <div class="group"><span>Setting</span><div class="seg" id="optMode"></div></div>
         <div class="group" id="gearBox"><span>Gear</span><div class="seg" id="optGear"></div></div>
         <div class="group" id="groupBox"><span>Raid mana</span><div class="seg" id="optGroup"></div></div>
+        <div class="group"><span>Under 30% mana</span><div class="seg" id="optLow"></div></div>
         <div class="group"><button class="btn go" id="start">Start (Enter)</button><button class="btn" id="rebind">Change keys</button></div>
       </div>
       <details class="more" data-sec="char"><summary>Race</summary><div class="controls">
@@ -261,6 +262,7 @@
           <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_fire_soulburn.jpg)"></i><b>scorch</b> <span>until fire vulnerability is at 5</span></li>
           <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_arcane_blast.jpg)"></i><b>arcane blast</b> <span>if you have no stack of it</span></li>
           <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_nature_starfall.jpg)"></i><b>arcane missiles</b> <span>with missile barrage (free)</span></li>
+          <li id="guideLow" hidden><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_fire_flamebolt.jpg)"></i><b>rank 1 fireball</b> <span>under 30% mana, instead of the next two</span></li>
           <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_fire_flamebolt.jpg)"></i><b>fireball</b> <span>if fire blast is 3+ seconds away</span></li>
           <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_fire_soulburn.jpg)"></i><b>scorch</b> <span>if it isn't</span></li>
         </ol>
@@ -304,6 +306,13 @@
       <p class="small" style="margin:0"><b>One Arcane Blast</b> every 18 seconds: a little spell damage, and a 40% chance of Missile Barrage. With that up, Arcane Missiles is free.</p>
     </div>
     <div class="panel" style="margin-top:16px">
+      <h2>When mana is short</h2>
+      <p class="small" style="margin:0 0 8px"><b>The swap.</b> With <i>Under 30% mana</i> set to Rank 1 Fireball, it takes the place of Fireball and the filler Scorch once your mana drops below 30%. It costs 30 mana against their 395 and 150, a crit still gives Heating Up, and in the sim it can bring Missile Barrage. Keep scorching to hold Fire Vulnerability at 5.</p>
+      <p class="small" style="margin:0 0 8px"><b>When it pays.</b> With every mana buff the sim has it 5% ahead at 8 minutes, level at 3 and 1% behind at 5. With Blessing of Wisdom only, it's level at 3 minutes, 15% ahead at 5 and 28% ahead at 8.</p>
+      <p class="small" style="margin:0 0 8px"><b>The line is soft.</b> Swapping anywhere from 20% to 40% mana sims within about 1% of 30%, so neither choice is a slip in between. The mana bar turns amber at 30% as your cue.</p>
+      <p class="small" style="margin:0"><b>Still to check in game.</b> The sim gives Rank 1 Fireball a 20% chance of Missile Barrage. That chance, and its damage at rank 1, haven't been confirmed.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
       <h2>Which fire build</h2>
       <table class="costs">
         <tr><th></th><th>2 min</th><th>3</th><th>5</th><th>8</th></tr>
@@ -312,7 +321,7 @@
         <tr><td>Frostfire 0/29/22</td><td class="num">1,034</td><td class="num">1,052</td><td class="num">827</td><td class="num">712</td></tr>
       </table>
       <p class="small" style="margin:8px 0 8px">Damage a second in the sim, each in its own raid gear with every raid buff. Fire leads Arcane Fire by 2 to 5% at every length, with Blessing of Wisdom as the only mana buff too (973 against 952 at 5 minutes).</p>
-      <p class="small" style="margin:0 0 8px"><b>Rank 1 Fireball when mana is short.</b> In fights well past 5 minutes, or with Blessing of Wisdom only, Fire needs it to keep that lead: under 30% mana, cast Rank 1 Fireball (30 mana) in place of both Fireball and the filler Scorch, and keep scorching to hold Fire Vulnerability at 5. Without it, Fire does 1,034 at 8 minutes here, and 848 at 5 minutes with Blessing of Wisdom only. The table uses it where it scores higher. Arcane Fire has Rank 1 Fireball as its filler and its best number of Arcane Blasts. For both specs, the sim's 20% chance of Missile Barrage from Rank 1 Fireball still needs checking in game. The list on this page doesn't include this swap yet.</p>
+      <p class="small" style="margin:0 0 8px">Both use Rank 1 Fireball in the table: Fire under 30% mana at 3 and 8 minutes, where that scores higher, and Arcane Fire as its filler, with its best number of Arcane Blasts. In long or low-mana fights Fire needs it to stay ahead. The sim's chance of Missile Barrage from it still needs checking in game.</p>
       <p class="small" style="margin:0"><b>Talents.</b> Arcane: Improved Channeling 5, Arcane Subtlety 2, Arcane Concentration 5, Missile Barrage 2, Arcane Blast, Arcane Meditation 1. Fire: Incineration 5, Accelerant 5, Ignite 5, Pyroblast, Improved Fire Blast 2, Improved Scorch 3, Heating Up, Master of Elements 3, Critical Mass 3, Fire Power 3, Combustion. Frost: Precision 3. The sim's Skyborne build for fights over 3 minutes moves one point from Accelerant to Arcane Meditation.</p>
     </div>
     <div class="panel" style="margin-top:16px">
@@ -362,11 +371,17 @@ var Engine = (function () {
       EVO_NEAR = 0.1,        // the list goes to Evocation below a Pyroblast's cost (about 6%); up to here is as good (see ties)
       MANA_WARN = 0.15,
       FB_WAIT = 0.62,        // the sim's list holds the next spell for a Fire Blast this close; a Scorch first is as good
+      // Rank 1 Fireball in place of Fireball and the filler Scorch under LOW mana, when that is asked for. In the sim the line itself matters
+      // little: anywhere from 20% to 40% is within about 1% (23 Dec 2026, 6,000 fights a figure), so in that band either is as good.
+      LOW = 0.3, LOW_FROM = 0.2, LOW_TO = 0.4,
       FV_MAX = 5, FV_SECS = 30, FV_AT = 5,        // the list renews Fire Vulnerability with this much of it left
       FV_EARLY = 15, FV_LATE = 3,                 // anywhere between these is as good
       HEAT_MAX = 3, HEAT_SECS = 20, CH_SECS = 18, BAR_SECS = 15;
   var SPELLS = {
     fball:  { name: 'Fireball',         ab: 'FBall', school: 'fire',  cast: 3, cost: 395, lo: 460, hi: 584, coef: 1, fly: true },
+    // rank 1, from the sim: the same spell power share as Scorch, a second to cast with all of Accelerant (the global cooldown is still 1.5),
+    // a crit gives Heating Up, and Missile Barrage comes as from any Fireball. Its burn is 2 damage, left out but for what Fire Power makes of it.
+    r1:     { name: 'Rank 1 Fireball',  ab: 'R1',   school: 'fire',   cast: 1, cost: 30, lo: 16, hi: 25, coef: 0.429, fly: true },
     scorch: { name: 'Scorch',           ab: 'Sc',   school: 'fire',   cast: 1.5, cost: 150, lo: 190, hi: 223, coef: 0.429, crit: 0.09 },
     fb:     { name: 'Fire Blast',       ab: 'FB',   school: 'fire',   cast: 0, cost: 340, cd: 6, lo: 452, hi: 532, coef: 0.429, crit: 0.09 },
     pyro:   { name: 'Pyroblast',        ab: 'Pyro', school: 'fire',   cast: 6, cost: 440, lo: 604, hi: 745, coef: 1, fly: true },
@@ -379,7 +394,7 @@ var Engine = (function () {
     pot:    { name: 'Mana potion',      ab: 'Pot',  school: 'util',   off: true, item: true, cd: 120, mana: 1800 },
     race:   { name: 'Racial',           ab: 'Race', school: 'util' }
   };
-  var ORDER = ['fball', 'scorch', 'fb', 'pyro', 'ab', 'am', 'comb', 'evo', 'gem', 'robe', 'pot', 'race'];
+  var ORDER = ['fball', 'scorch', 'fb', 'pyro', 'ab', 'am', 'r1', 'comb', 'evo', 'gem', 'robe', 'pot', 'race'];
   // sky: the sim's own talents for a Skyborne over 3 minutes and more take a point out of Accelerant for Arcane Meditation.
   // Fireball is then 3.1 seconds before the racial haste, so Fire Blast, Fireball and Scorch still fill Fire Blast's 6 seconds.
   var RACES = {
@@ -409,9 +424,9 @@ var Engine = (function () {
     little: { name: 'Blessing of Wisdom only' }
   };
 
-  function rules(race) {
+  function rules(race, low) {
     var R = (RACES[race] || RACES.skyborne).racial;
-    return [
+    var out = [
       ['evo', 'Evocation when you cannot pay for a Pyroblast (anything under ' + Math.round(EVO_NEAR * 100) + '% mana is fine)' + (R && R.kind === 'regen' ? ', with ' + R.name + ' just before it' : '')],
       ['pyro', 'Pyroblast at 3 stacks of Heating Up'],
       ['fb', 'Fire Blast whenever it is ready, or back within half a second'],
@@ -422,6 +437,8 @@ var Engine = (function () {
       ['fball', 'Fireball, if it will be done before Fire Blast is back'],
       ['scorch', 'Scorch to fill the gap']
     ];
+    if (low) out.splice(7, 0, ['low', 'Rank 1 Fireball under ' + Math.round(LOW * 100) + '% mana, in place of the two below']);
+    return out;
   }
 
   function rng(seed) {
@@ -447,7 +464,7 @@ var Engine = (function () {
     if (R.spirit) { P.regen *= 1 + (R.spirit - 1) * P.spirit; P.evoMul = R.spirit; }
     return {
       P: P, mode: mode, gear: gear, group: group, dur: opts.dur || 180, r: rng(opts.seed == null ? 1 : opts.seed),
-      race: race, attuned: !!opts.attuned, raceEnd: -99, graveAt: -99, seq: !!opts.seq, seqStep: 0, queueWin: opts.queue || QUEUE,
+      race: race, attuned: !!opts.attuned, raceEnd: -99, graveAt: -99, low: !!opts.low, seq: !!opts.seq, seqStep: 0, queueWin: opts.queue || QUEUE,
       t: -PREPULL, t0: 0, pulled: false, over: false,
       mana: P.maxMana, cast: null, queue: null, gcdEnd: -99, cd: {}, batch: [],
       heatN: 0, heatEnd: -99, heatWas: 0, heatAt: -99, fvN: 0, fvEnd: -99, fvWas: 0, fvAt: -99, chN: 0, chEnd: -99, barEnd: -99, barAt: -99, ccEnd: -99,
@@ -485,7 +502,7 @@ var Engine = (function () {
     var sp = SPELLS[id];
     if (id === 'am') return ms(sp.channel * (barrage(s) ? 0.5 : 1) / speed(s));
     if (sp.channel) return sp.channel;
-    var c = id === 'fball' ? s.P.fball : sp.cast || 0;
+    var c = id === 'fball' ? s.P.fball : id === 'r1' ? sp.cast + s.P.fball - SPELLS.fball.cast : sp.cast || 0;
     if (id === 'pyro') c *= 1 - 0.25 * heat(s);
     return c ? ms(c / speed(s)) : 0;
   }
@@ -521,6 +538,7 @@ var Engine = (function () {
       return { id: 'scorch', rule: 'fv', why: v.fv < FV_MAX ? 'Fire Vulnerability is at ' + v.fv + ' of 5 stacks' : 'Fire Vulnerability has ' + Math.max(0, fl).toFixed(0) + ' seconds left' };
     if (!skip.ab && s.chEnd - v.at < castTime(s, 'ab') && v.on !== 'ab' && can('ab')) return { id: 'ab', rule: 'ab', why: s.chEnd <= v.at ? 'no Arcane Blast stack is up' : 'the Arcane Blast stack is about to go' };
     if (!skip.am && v.bar) return { id: 'am', rule: 'am', why: 'Missile Barrage is up' };
+    if (s.low && !skip.low && pct < LOW && can('r1')) return { id: 'r1', rule: 'low', why: 'mana is under ' + Math.round(LOW * 100) + '%, so the cheap Fireball' };
     if (!skip.fball && readyAt(s, 'fb') - v.at >= castTime(s, 'fball') - 1e-6 && can('fball')) return { id: 'fball', rule: 'fball', why: 'Fire Blast is ' + Math.max(0, readyAt(s, 'fb') - v.at).toFixed(1) + ' seconds away, long enough for a Fireball' };
     if (can('scorch')) return { id: 'scorch', rule: 'scorch', why: 'Fire Blast is ' + Math.max(0, readyAt(s, 'fb') - v.at).toFixed(1) + ' seconds away, too close for a Fireball' };
     if (rdy('evo')) return ley ? { id: 'race', rule: 'evo', why: 'no mana for anything: ' + R.name + ' first, then Evocation' } : { id: 'evo', rule: 'evo', why: 'no mana for anything' };
@@ -566,6 +584,7 @@ var Engine = (function () {
       var n = (id === 'fb' ? 1 : 0) + (h.crit && id !== 'pyro' ? 1 : 0);
       if (n) s.batch.push({ at: s.t + BATCH, kind: 'heat', n: n });
       if (id === 'fball') { deal(s, id, 4 * 14 * fireMul(s)); s.fdEnd = s.t + 8; }
+      if (id === 'r1') s.fdEnd = Math.max(s.fdEnd, s.t + 4);
       if (id === 'pyro') s.pyroDot = { next: s.t + 3, left: 4 };
     }
     if (id !== 'am' && s.r() < P.cc) s.ccEnd = s.t + 15;
@@ -598,7 +617,7 @@ var Engine = (function () {
     if (id === 'pyro') { if (s.log.length && s.t - s.t0 > 1) s.st.pyros.push(heat(s)); s.heatN = 0; s.heatEnd = -99; }
     if (id === 'scorch' && h.ok) { s.fvWas = fv(s); s.fvN = Math.min(FV_MAX, s.fvWas + 1); s.fvEnd = s.t + FV_SECS; if (s.fvN === FV_MAX && s.fvWas < FV_MAX) { s.st.five = true; note(s, 'five'); } }
     if (h.ok && id === 'ab') barrageRoll(s, 0.4);
-    if (h.ok && id === 'fball') barrageRoll(s, 0.2);
+    if (h.ok && (id === 'fball' || id === 'r1')) barrageRoll(s, 0.2);
     if (sp.fly) { h.at = s.t + FLIGHT; s.fly.push(h); } else arrive(s, h);
   }
 
@@ -610,7 +629,9 @@ var Engine = (function () {
     if (id === 'fb' && want.id === 'pyro') return true;                                        // either order of the two
     if (id === 'scorch' && want.rule !== 'evo' && (v.fv < FV_MAX || fl < (want.id === 'pyro' ? FV_AT : FV_EARLY))) return true;                // Fire Vulnerability early, or ahead of Fire Blast and Pyroblast
     if (id === 'am' && v.bar && want.rule !== 'evo') return true;                              // a Missile Barrage used at once
-    if (want.id === 'ab' && id === 'fball') { var f = advise(s, v, false, { ab: true, am: true }); if (f.id === 'fball') return true; }     // Arcane Blast after the Fireball
+    if (want.id === 'ab' && (id === 'fball' || id === 'r1')) { var f = advise(s, v, false, { ab: true, am: true }); if (f.id === id) return true; }     // Arcane Blast after the Fireball
+    if (s.low && id === 'r1' && (want.rule === 'fball' || want.rule === 'scorch') && pct <= LOW_TO) return true;      // the swap a little early
+    if (want.rule === 'low' && pct >= LOW_FROM) { var d = advise(s, v, false, { low: true }); if (d.id === id) return true; }                        // or a little late
     if (want.id === 'fb' && want.wait) { var b = advise(s, v, false, { fb: true }); if (b.id === id) return true; }                                  // Fire Blast not quite back: the spell after it on the list
     // passing over the upkeep while it can still wait
     var skip = { fv: v.fv >= FV_MAX && fl > FV_LATE }, w = skip.fv ? advise(s, v, false, skip) : want;
@@ -792,14 +813,14 @@ var Engine = (function () {
     var sum = 0, sq = 0, n = runs || 60, keys = ['idle', 'fbIdle', 'heatIdle', 'heatOver', 'fvLow', 'chDown', 'combIdle', 'barProcs', 'barLost'], o = {};
     keys.forEach(function (k) { o[k] = 0; });
     for (var i = 0; i < n; i++) {
-      var b = bot({ mode: opts.mode, gear: opts.gear, group: opts.group, dur: opts.dur, race: opts.race, attuned: opts.attuned, seed: 1000 + i * 7919 }), d = b.total / opts.dur;
+      var b = bot({ mode: opts.mode, gear: opts.gear, group: opts.group, dur: opts.dur, race: opts.race, attuned: opts.attuned, low: opts.low, seed: 1000 + i * 7919 }), d = b.total / opts.dur;
       sum += d; sq += d * d; keys.forEach(function (k) { o[k] += b.st[k] / n; });
     }
     o.mean = sum / n; o.sd = Math.sqrt(Math.max(0, sq / n - o.mean * o.mean));
     return o;
   }
 
-  return { FB_WAIT: FB_WAIT, EVO_NEAR: EVO_NEAR, MANA_WARN: MANA_WARN, FV_MAX: FV_MAX, FV_EARLY: FV_EARLY, HEAT_MAX: HEAT_MAX, REACT: REACT, BATCH: BATCH, FLIGHT: FLIGHT, SPELLS: SPELLS, ORDER: ORDER, GEAR: GEAR, GROUP: GROUP, RACES: RACES,
+  return { LOW: LOW, LOW_FROM: LOW_FROM, LOW_TO: LOW_TO, FB_WAIT: FB_WAIT, EVO_NEAR: EVO_NEAR, MANA_WARN: MANA_WARN, FV_MAX: FV_MAX, FV_EARLY: FV_EARLY, HEAT_MAX: HEAT_MAX, REACT: REACT, BATCH: BATCH, FLIGHT: FLIGHT, SPELLS: SPELLS, ORDER: ORDER, GEAR: GEAR, GROUP: GROUP, RACES: RACES,
            GCD: GCD, PREPULL: PREPULL, rules: rules, create: create, press: press, advance: advance, advise: advise, view: view, barWord: barWord, bot: bot, par: par, heat: heat, fv: fv, charges: charges, barrage: barrage,
            givesNow: givesNow, clear: clear, racial: racial, raceUp: raceUp, ready: ready, readyAt: readyAt, speed: speed, gcdOf: gcdOf, costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
 })();
@@ -812,18 +833,20 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var KEY = 'fireTrainer.shared.v1';
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
-  var opt = { dur: saved.dur || 180, mode: saved.mode || 'raid', gear: E.GEAR[saved.gear] ? saved.gear : 'raid', race: E.RACES[saved.race] ? saved.race : 'skyborne', attuned: !!saved.attuned, group: E.GROUP[saved.group] ? saved.group : 'full',
+  var opt = { dur: saved.dur || 180, mode: saved.mode || 'raid', gear: E.GEAR[saved.gear] ? saved.gear : 'raid', race: E.RACES[saved.race] ? saved.race : 'skyborne', attuned: !!saved.attuned, low: !!saved.low, group: E.GROUP[saved.group] ? saved.group : 'full',
               open: saved.open || {}, gemRobe: saved.gemRobe !== false, guard: saved.guard !== false, words: saved.words !== false, seq: !!saved.seq, queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, histN: saved.histN || 10,
               quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', sound: saved.sound !== false, keysBar: saved.keysBar !== false };
   var ROW = E.ORDER;
-  var DEFAULT_KEYS = { fball: '1', scorch: '2', fb: '3', pyro: '4', ab: '5', am: '6', comb: 'q', evo: 'r', gem: 'f', robe: '', pot: 'g', race: 't' };
+  var DEFAULT_KEYS = { fball: '1', scorch: '2', fb: '3', pyro: '4', ab: '5', am: '6', r1: '7', comb: 'q', evo: 'r', gem: 'f', robe: '', pot: 'g', race: 't' };
   var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
+  // Rank 1 Fireball came later: where 7 is already bound to something else, it starts without a key.
+  if (saved.keys && saved.keys.r1 == null) ROW.forEach(function (id) { if (id !== 'r1' && keys[id] === keys.r1) keys.r1 = ''; });
   var s = null, running = false, last = 0, hintOn = false, rebinding = false, listenFor = null, parCache = {}, shown = 0, seenEv = 0;
   var MAIN = ['fb', 'comb'], UTILITY = ['evo', 'gem', 'robe', 'race'], CONSUM = ['pot'];
   var BUFFS = [['heat', 'HU', 'fire'], ['bar', 'MB', 'arcane'], ['ch', 'AB', 'arcane'], ['comb', 'Comb', 'fire'], ['cc', 'CC', 'util'], ['race', 'Race', 'util']];
 
   function groupView() { $('groupBox').style.display = $('gearBox').style.display = opt.mode === 'raid' ? '' : 'none'; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, gear: opt.gear, group: opt.group, open: opt.open, race: opt.race, attuned: opt.attuned, gemRobe: opt.gemRobe, guard: opt.guard, words: opt.words, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, sound: opt.sound, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, gear: opt.gear, group: opt.group, open: opt.open, race: opt.race, attuned: opt.attuned, low: opt.low, gemRobe: opt.gemRobe, guard: opt.guard, words: opt.words, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, sound: opt.sound, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
   function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
@@ -875,7 +898,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   // ---- controls
   var KINDS = [['pyro', 'Pyroblast'], ['fb', 'Fire Blast'], ['fv', 'Fire Vulnerability'], ['comb', 'Combustion'], ['ab', 'Arcane Blast'], ['am', 'Missile Barrage'], ['filler', 'Fireball or Scorch'], ['evo', 'Evocation'], ['clip', 'Channel cut short'], ['idle', 'Nothing cast'], ['mana', 'No mana'], ['pull', 'Before the pull']];
-  var KIND_OF = { pyro: 'pyro', fb: 'fb', fv: 'fv', comb: 'comb', ab: 'ab', am: 'am', fball: 'filler', scorch: 'filler', evo: 'evo', '': 'pull', pull: 'pull' };
+  var KIND_OF = { pyro: 'pyro', fb: 'fb', fv: 'fv', comb: 'comb', ab: 'ab', am: 'am', fball: 'filler', scorch: 'filler', low: 'filler', evo: 'evo', '': 'pull', pull: 'pull' };
   function kindName(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][1]; return k; }
   function quietView() {
     var el = $('optQuiet'); el.innerHTML = '';
@@ -893,6 +916,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     seg($('optMode'), [['raid', 'Raid'], ['dungeon', 'Dungeon, own buffs']], function () { return opt.mode; }, function (v) { opt.mode = v; groupView(); });
     seg($('optGear'), [['raid', 'Raid (the sim\'s preset)'], ['tier', 'Raid, five Manaflare pieces'], ['pre', 'Pre-raid']], function () { return opt.gear; }, function (v) { opt.gear = v; });
     seg($('optGroup'), [['full', 'Every buff (20-man)'], ['some', 'Wisdom and Mana Spring'], ['little', 'Blessing of Wisdom only (10-man)']], function () { return opt.group; }, function (v) { opt.group = v; });
+    seg($('optLow'), [[false, 'Same list'], [true, 'Rank 1 Fireball']], function () { return opt.low; }, function (v) { opt.low = v; lowView(); listView(); });
     groupView();
     [].forEach.call(document.querySelectorAll('details.more'), function (d) {
       d.open = !!opt.open[d.dataset.sec];
@@ -916,7 +940,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   // ---- icons: the cooldown rows, and the key row under them
   var icons = {}, keyBtn = {}, buffEl = {};
   // Icons from Wowhead's image server, by the game's icon names; letters where they cannot be loaded.
-  var ICON_NAMES = { fball: 'spell_fire_flamebolt', scorch: 'spell_fire_soulburn', fb: 'spell_fire_fireball', pyro: 'spell_fire_fireball02', ab: 'spell_arcane_blast', am: 'spell_nature_starfall', comb: 'spell_fire_sealoffire',
+  var ICON_NAMES = { fball: 'spell_fire_flamebolt', r1: 'spell_fire_flamebolt', scorch: 'spell_fire_soulburn', fb: 'spell_fire_fireball', pyro: 'spell_fire_fireball02', ab: 'spell_arcane_blast', am: 'spell_nature_starfall', comb: 'spell_fire_sealoffire',
     evo: 'spell_nature_purge', gem: 'inv_misc_gem_ruby_01', pot: 'inv_potion_76', robe: 'inv_chest_cloth_38', heat: 'spell_fire_firebolt', bar: 'ability_mage_missilebarrage', ch: 'spell_arcane_blast', vuln: 'spell_fire_soulburn',
     cc: 'spell_shadow_manaburn', ley: 'ability_mage_incantersabsorbtion', eureka: 'inv_gnometoy', berserk: 'racial_troll_berserk' };
   function art(el, key) {
@@ -937,6 +961,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
       if (R) art(o.el, R.icon); else o.el.artKey = '';
     });
     $('attunedBox').style.display = $('seqBox').style.display = R && R.kind === 'regen' ? '' : 'none';
+  }
+  // Rank 1 Fireball's button and its line in the short version are there only while the setting asks for it.
+  function lowView() {
+    keyBtn.r1.el.style.display = opt.low ? '' : 'none';
+    $('guideLow').hidden = !opt.low;
   }
   function makeIcon(id, row) {
     var d = document.createElement('div');
@@ -965,7 +994,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       if (b[0] !== 'race') art(d, b[0]);
       (b[0] === 'vuln' ? $('debuffs') : bf).appendChild(d); buffEl[b[0]] = { el: d, t: d.querySelector('.t'), n: d.querySelector('.n') };
     });
-    raceView(); paintKeys();
+    raceView(); lowView(); paintKeys();
   }
   function keyLabel(k) { return (k || '').replace('wheelup', 'W↑').replace('wheeldown', 'W↓').replace('mouse', 'M').replace('shift+', 'S-').replace('ctrl+', 'C-').replace('alt+', 'A-').toUpperCase(); }
   function paintKeys() { ROW.forEach(function (id) { keyBtn[id].k.textContent = keyLabel(keys[id]); keyBtn[id].el.classList.toggle('listen', listenFor === id); }); }
@@ -995,7 +1024,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   function fire(c) {
     if (listenFor) { bind(c); return true; }
-    for (var i = 0; i < ROW.length; i++) if (keys[ROW[i]] === c) { doPress(ROW[i]); return true; }
+    for (var i = 0; i < ROW.length; i++) if (keys[ROW[i]] === c && (ROW[i] !== 'r1' || opt.low)) { doPress(ROW[i]); return true; }
     return false;
   }
   window.addEventListener('keydown', function (ev) {
@@ -1049,12 +1078,16 @@ if (typeof module !== 'undefined') module.exports = Engine;
             'Cue: 3 or more on Fire Blast\'s tile.'],
     scorch: ['Fire Blast is back too soon for a Fireball, so Scorch fills the gap, and it renews Fire Vulnerability while it is at it.',
              'Cue: under 3 on Fire Blast\'s tile.'],
+    low: ['Under ' + Math.round(E.LOW * 100) + '% mana, Rank 1 Fireball costs 30 where Fireball costs 395 and Scorch 150, so there is mana left for Pyroblast and Fire Blast.',
+          'Cue: the mana bar turns amber.',
+          'Habit: keep a Scorch for Fire Vulnerability before its icon turns gold.'],
     pull: ['Before the pull, hard-cast Pyroblast so that it leaves as the fight starts; then Fire Blast.']
   };
+  function warnAt() { return s.low ? E.LOW : E.MANA_WARN; }
   function evoTips() {
     var L = leyName(), at = Math.round(E.EVO_NEAR * 100) + '%';
     return [(L ? 'Under ' + at + ' mana: ' + L + ' (half a second), then Evocation. ' + L + ' makes the channel give half as much again.' : 'Under ' + at + ' mana: Evocation.') + '',
-            'Cue: the mana bar turns amber at ' + Math.round(E.MANA_WARN * 100) + '% and red at ' + at + '.',
+            'Cue: the mana bar turns amber at ' + Math.round(warnAt() * 100) + '% and red at ' + at + '.',
             L ? 'Habit: set Evocation\'s key to the sequence, so the pair is one key pressed twice.' : 'Habit: use the gem and the potion first, then Evocation.'];
   }
   function rulesTips(e) { var r = e.rule || 'pull'; return r === 'evo' ? evoTips() : (TIPS[r] || []); }
@@ -1065,6 +1098,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (e.id === 'pyro' && e.pulled && e.h < 3) return 'Pyroblast on ' + e.h + ' stack' + (e.h === 1 ? '' : 's') + ' of Heating Up took ' + e.ct.toFixed(1) + ' seconds. Wait for the flame: at 2 stacks every time costs about 5%.';
     if (e.id === 'am' && !e.bar) return 'Arcane Missiles without Missile Barrage costs 655 mana and takes 5 seconds.';
     if (e.id === 'ab' && e.c >= 1) return 'Your Arcane Blast stack was still up. A second costs ' + 182 * (1 + e.c) + ' mana for a little more spell damage; building to 2 every time costs about 3% over 3 minutes and 7% over 8.';
+    if (e.rule === 'low' && (e.id === 'fball' || e.id === 'scorch')) return 'Your mana was under ' + Math.round(E.LOW * 100) + '%, so the list wanted Rank 1 Fireball, for 30 mana.';
+    if (e.id === 'r1' && (e.rule === 'fball' || e.rule === 'scorch')) return 'Rank 1 Fireball is for under ' + Math.round(E.LOW * 100) + '% mana. You had more than that, so ' + nameOf(e.want) + ' does more damage.';
     if (e.id === 'fball' && e.fbIn > 0 && e.fbIn < e.ct) return 'Fire Blast was back in ' + e.fbIn.toFixed(1) + ' seconds and a Fireball takes ' + e.ct.toFixed(1) + ', so it holds Fire Blast up.';
     if (e.id === 'scorch' && e.want === 'fball') return 'Fire Blast was ' + e.fbIn.toFixed(1) + ' seconds away, time enough for a Fireball, which does more than two Scorches.';
     if (e.want === 'fb' && /wait for it/.test(e.why)) return 'Fire Blast was all but back. A cast now holds it up by more than a second, and the next Heating Up with it: keep pressing Fire Blast until it goes.';
@@ -1074,7 +1109,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   // where the list only wanted the filler, the slip and its advice are about what was pressed
   function castAdvice(e) {
-    var filler = e.rule === 'scorch' || e.rule === 'fball', about = filler && e.id !== 'scorch' && e.id !== 'fball' ? (e.id === 'race' ? 'evo' : e.id) : e.rule || '', t = rulesTips({ rule: about }).slice(), p = pressedTip(e);
+    var filler = e.rule === 'scorch' || e.rule === 'fball' || e.rule === 'low', about = filler && e.id !== 'scorch' && e.id !== 'fball' && e.id !== 'r1' ? (e.id === 'race' ? 'evo' : e.id) : e.rule || '', t = rulesTips({ rule: about }).slice(), p = pressedTip(e);
     if (p) t.unshift(p);
     if (e.id === 'comb') return { kind: 'comb', title: 'Combustion before five stacks', what: p, tips: t.slice(1) };
     return { kind: KIND_OF[about] || 'pull', title: S[e.id].name + (e.pulled ? ' at ' + clock(e.t) : ' before the pull') + ': the list wanted ' + nameOf(e.want), what: 'Why: ' + e.why + '.', tips: t };
@@ -1148,7 +1183,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   function start() {
     if (rebinding) return;
-    s = E.create({ mode: opt.mode, gear: opt.gear, group: opt.group, dur: opt.dur, race: opt.race, attuned: opt.attuned, seq: opt.seq, guard: opt.guard, queue: opt.queue, seed: (Math.random() * 4294967296) >>> 0 });
+    s = E.create({ mode: opt.mode, gear: opt.gear, group: opt.group, dur: opt.dur, race: opt.race, attuned: opt.attuned, low: opt.low, seq: opt.seq, guard: opt.guard, queue: opt.queue, seed: (Math.random() * 4294967296) >>> 0 });
     running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0;
     unpause(); freeAt = null; lastKeyT = s.t;
     $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop (Esc)';
@@ -1245,7 +1280,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     } else { cb.className = 'ubar'; cb.firstElementChild.style.width = '0%'; $('castName').textContent = ''; $('castLeft').textContent = ''; }
     var mp = s.mana / P.maxMana, mana = $('mana');
     mana.firstElementChild.style.width = 100 * mp + '%';
-    mana.classList.toggle('evo', s.pulled && mp <= E.EVO_NEAR); mana.classList.toggle('warn', s.pulled && mp > E.EVO_NEAR && mp <= E.MANA_WARN);
+    mana.classList.toggle('evo', s.pulled && mp <= E.EVO_NEAR); mana.classList.toggle('warn', s.pulled && mp > E.EVO_NEAR && mp <= warnAt());
     $('manaTick').style.left = 100 * E.EVO_NEAR + '%';
     $('manaText').textContent = num(s.mana);
 
@@ -1302,7 +1337,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       o.n++;
     });
     var list = Object.keys(slips).map(function (k) { return slips[k]; }).sort(function (a, b) { return b.n - a.n; });
-    return { at: Date.now(), dur: Math.round(ft), early: !!early, pauses: st.pauses || 0, flagged: st.flagged || 0, mode: s.mode, gear: s.gear, group: s.mode === 'raid' ? s.group : undefined, race: s.race, attuned: s.attuned,
+    return { at: Date.now(), dur: Math.round(ft), early: !!early, pauses: st.pauses || 0, flagged: st.flagged || 0, mode: s.mode, gear: s.gear, group: s.mode === 'raid' ? s.group : undefined, race: s.race, attuned: s.attuned, low: s.low,
       dps: Math.round(dps), par: Math.round(par.mean), pct: Math.round(100 * dps / par.mean), ok: okN, n: s.log.length, busy: Math.round(busy), slips: list, fixes: fixes.slice(0, 4).map(function (f) { return f[1]; }),
       st: { idle: Math.round(st.idle), pyros: st.pyros.length, pyroLow: st.pyros.filter(function (n) { return n < 3; }).length, heatIdle: Math.round(st.heatIdle), heatOver: st.heatOver, fbIdle: Math.round(st.fbIdle), fvLow: Math.round(st.fvLow),
             fvFell: st.fvFell, abOver: st.abs.filter(function (n) { return n > 1; }).length, barProcs: st.barProcs, barLost: st.barLost, combIdle: Math.round(st.combIdle), clips: st.clips, evoBare: st.evoBare || 0, noMana: st.noMana, manaMin: Math.round(100 * st.manaMin) } };
@@ -1341,7 +1376,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       }).join('') + '</table></div><div><h2>The last ' + pl(Math.min(12, all.length), 'attempt') + '</h2><table><tr><th>When</th><th>Fight</th><th>DPS</th><th>Of the list</th><th>On the list</th><th>Most often</th></tr>' +
       all.slice(-12).reverse().map(function (r) {
         var when = new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-        return '<tr><td style="white-space:nowrap">' + when + '</td><td>' + clock(r.dur) + (r.early ? ' (stopped)' : '') + (r.pauses ? ' (paused ' + pl(r.pauses, 'time') + ')' : '') + (r.flagged ? ' (' + r.flagged + ' flagged)' : '') + ' ' + r.mode + (r.group && r.group !== 'full' ? ' (' + E.GROUP[r.group].name + ')' : '') + (r.mode === 'raid' && r.gear === 'pre' ? ', pre-raid gear' : '') + '</td><td class="num">' + num(r.dps) +
+        return '<tr><td style="white-space:nowrap">' + when + '</td><td>' + clock(r.dur) + (r.early ? ' (stopped)' : '') + (r.pauses ? ' (paused ' + pl(r.pauses, 'time') + ')' : '') + (r.flagged ? ' (' + r.flagged + ' flagged)' : '') + ' ' + r.mode + (r.group && r.group !== 'full' ? ' (' + E.GROUP[r.group].name + ')' : '') + (r.mode === 'raid' && r.gear === 'pre' ? ', pre-raid gear' : '') + (r.low ? ', Rank 1 Fireball under 30% mana' : '') + '</td><td class="num">' + num(r.dps) +
           '</td><td class="num">' + r.pct + '%</td><td class="num">' + r.ok + ' of ' + r.n + '</td><td>' + (r.slips && r.slips[0] ? slipText(r.slips[0]) + ' (' + r.slips[0].n + ')' : '') + '</td></tr>';
       }).join('') + '</table><p style="margin-top:10px"><button class="btn" id="logExport">Export</button> <button class="btn" id="logClear">Clear the log</button></p></div></div>';
     el.innerHTML = h; el.className = 'panel on';
@@ -1360,8 +1395,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
 
   function summary(early) {
-    var st = s.st, ft = s.dur, dps = s.total / ft, key = [s.mode, s.gear, s.group, s.race, s.attuned, Math.round(ft)].join(':');
-    var par = parCache[key] || (parCache[key] = E.par({ mode: s.mode, gear: s.gear, group: s.group, dur: Math.round(ft), race: s.race, attuned: s.attuned }, 60));
+    var st = s.st, ft = s.dur, dps = s.total / ft, key = [s.mode, s.gear, s.group, s.race, s.attuned, s.low, Math.round(ft)].join(':');
+    var par = parCache[key] || (parCache[key] = E.par({ mode: s.mode, gear: s.gear, group: s.group, dur: Math.round(ft), race: s.race, attuned: s.attuned, low: s.low }, 60));
     var okN = s.log.filter(function (e) { return e.ok; }).length, busy = 100 * (1 - st.idle / ft), scale = ft / Math.round(ft), share = dps / par.mean;
     var low = st.pyros.filter(function (n) { return n < 3; }), over = st.abs.filter(function (n) { return n > 1; }), early2 = s.log.filter(function (e) { return e.id === 'comb' && !e.ok; }), fixes = [];
     function more(k) { return st[k] - par[k] * scale; }
@@ -1412,12 +1447,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   function idleView() {
     if (running) return;
-    s = E.create({ mode: opt.mode, gear: opt.gear, group: opt.group, dur: opt.dur, race: opt.race, attuned: opt.attuned, queue: opt.queue, seed: 1 }); paint();
+    s = E.create({ mode: opt.mode, gear: opt.gear, group: opt.group, dur: opt.dur, race: opt.race, attuned: opt.attuned, low: opt.low, queue: opt.queue, seed: 1 }); paint();
     $('sTime').textContent = '0:00';
   }
 
   $('start').onclick = function () { if (running) finish(true); else start(); };
-  function listView() { $('list').innerHTML = E.rules(opt.race).map(function (r) { return '<li data-rule="' + r[0] + '">' + r[1] + '</li>'; }).join(''); }
+  function listView() { $('list').innerHTML = E.rules(opt.race, opt.low).map(function (r) { return '<li data-rule="' + r[0] + '">' + r[1] + '</li>'; }).join(''); }
   listView(); historyView();
   controls(); build(); idleView();
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; }, press: doPress };   // for checking the pictures

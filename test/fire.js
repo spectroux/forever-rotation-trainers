@@ -101,6 +101,24 @@ for (const [race, gear, group, dur, dps, want] of SIM) {
   assert.ok(Math.abs(t / dps - 1) < 0.035, `${name}: ${t.toFixed(0)} against the sim's ${dps}`);
   IDS.forEach((k, i) => assert.ok(Math.abs(c[k] - want[i]) < Math.max(1.5, 0.08 * want[i]), `${name} ${k}: ${c[k].toFixed(1)} against ${want[i]}`));
 }
+// Rank 1 Fireball under 30% mana, when it is asked for: the same two lists run in the sim on 23 Dec 2026 (the Fire preset, human, 10,000 fights)
+{
+  const at = (o, low = true) => { const x = fight(o); x.low = low; return x; }, rate = (o, id) => { const x = at(o); assert.ok(E.press(x, id).ok); return lastLog(x).ok; };
+  assert.deepStrictEqual(E.rules('skyborne', true).map(r => r[0]), ['evo', 'pyro', 'fb', 'fv', 'comb', 'ab', 'am', 'low', 'fball', 'scorch']);
+  assert.strictEqual(E.advise(at({ mana: 0.25 })).id, 'r1'); assert.strictEqual(E.advise(at({ mana: 0.25, fb: 2.5 })).id, 'r1', 'in place of the filler Scorch too');
+  assert.strictEqual(E.advise(at({ mana: 0.25 }, false)).id, 'fball', 'only when asked for'); assert.strictEqual(E.advise(at({ mana: 0.5 })).id, 'fball');
+  assert.strictEqual(E.advise(at({ mana: 0.25, fvLeft: 4 })).rule, 'fv', 'the upkeep still comes first'); assert.strictEqual(E.advise(at({ mana: 0.25, heat: 3 })).id, 'pyro');
+  assert.ok(rate({ mana: 0.35 }, 'r1') && rate({ mana: 0.25 }, 'fball') && !rate({ mana: 0.6 }, 'r1') && !rate({ mana: 0.15 }, 'fball'), 'either from 20% to 40%');
+  const x = at({ mana: 0.25 }, true); E.press(x, 'r1'); assert.ok(near(x.cast.end - x.t, 1) && near(x.gcdEnd - x.t, 1.5), 'a second to cast, on the whole global cooldown');
+  for (const [group, dur, dps] of [['full', 180, 1121], ['full', 480, 1084], ['little', 300, 973], ['little', 480, 919]]) {
+    let t = 0; const n = 100;
+    for (let i = 0; i < n; i++) {
+      const b = E.bot({ mode: 'raid', group, dur, race: 'human', low: true, seed: 11 + i * 7919 }); t += b.total / dur / n;
+      const bad = b.log.filter(e => !e.ok && e.id !== 'comb'); assert.strictEqual(bad.length, 0, JSON.stringify(bad[0]));
+    }
+    assert.ok(Math.abs(t / dps - 1) < 0.04, `the swap, ${group} ${dur}: ${t.toFixed(0)} against the sim's ${dps}`);
+  }
+}
 // the habits cost what the sim says they do, near enough
 function play(choose, setup) {
   let t = 0; const n = 200;

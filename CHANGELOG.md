@@ -7,6 +7,7 @@
 - Survival weaving shows the walking in and out. It can be done for you, or you walk it yourself.
 - New look: pick a class on the hat, search by name or nickname, and change spec from inside a trainer.
 - Arcane Fire can use Rank 1 Fireball as the filler, and starts on it. Scorch is still there as a setting, and the list follows the choice.
+- Fire has a setting for when mana is short: Rank 1 Fireball in place of Fireball and the filler Scorch under 30% mana.
 - The settings and the Start button come before the fight on every trainer.
 - The mouse wheel button can be a key on every trainer, and the side buttons no longer move the browser back or forward during a fight or while keys are being changed.
 - The three older mage trainers show the list and the opener at a glance, and say where the full raid guides are.
