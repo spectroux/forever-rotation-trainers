@@ -327,6 +327,21 @@ assert.strictEqual(s.st.holds.length, 0, 'Fire Blast already back when free is n
 const bh = E.bot({ mode: 'raid', dur: 180, seed: 5 });
 assert.ok(bh.st.holds.length > 0 && bh.st.holds.every(x => x.h <= x.lim + 1e-9), 'the list itself waits, never too long');
 console.log('waits for Fire Blast measured: the list waits', bh.st.holds.length, 'times, the longest', Math.max(...bh.st.holds.map(x => x.h)).toFixed(2) + 's');
+// 23 Dec: a Fire Blast pressed early into the spell queue is judged by the wait it cost. Pressed 0.35 s out during a cast that ends
+// after it is back, there is no wait at all, and it used to be a slip
+if (E.FILLERS) {
+  for (const [back, ok] of [[1.45, true], [1.75, true], [1.85, false]]) {
+    s = pull(fresh()); s.cd.aw = 999; s.cd.pom = 999; s.ccEnd = -99; s.barEnd = -99;
+    const t0 = s.t; s.cd.fb = t0 + back; E.press(s, 'ab');
+    const end = s.cast.end;
+    go(s, Math.max(back, end - t0) - 0.39); assert.ok(E.press(s, 'fb').queued, 'queued');
+    s.r = () => 0.99; go(s, 0.5);
+    const e = s.log[s.log.length - 1];
+    assert.strictEqual(e.id, 'fb'); assert.strictEqual(e.ok, ok, 'Fire Blast back ' + (t0 + back - end).toFixed(2) + ' s after the cast: ' + (ok ? 'fine' : 'a slip'));
+    if (!ok) assert.ok(/^you waited 0\.\d+ seconds for Fire Blast/.test(e.why), e.why);
+  }
+  console.log('a Fire Blast queued early is judged by the wait it cost');
+}
 // 16 Dec: Arcane Wrath back inside the spell queue counts as ready, as the sim queues it: at 4 stacks, Arcane Wrath, not Scorch
 for (const [awBack, want] of [[0.15, 'aw'], [0.5, 'scorch']]) {
   s = pull(fresh({ build: 2, queue: 0.2 })); s.cd.fb = 999; s.cd.pom = 999; s.cd.aw = 999;

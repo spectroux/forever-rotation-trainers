@@ -316,7 +316,7 @@
     <div class="panel" style="margin-top:16px">
       <h2>About the numbers</h2>
       <p class="small" style="margin:0 0 8px">Cast times, costs, cooldowns and proc rules follow Forever's tooltips and the mage code of <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a>. Damage and mana are a simple model tuned to land near the sim's figures for a raid-geared mage, so read your score against the list's score here, not against logs.</p>
-      <p class="small" style="margin:0 0 8px">Like the sim, the list reacts to a proc 0.35 seconds after it appears, waits for Fire Blast when it is back within 0.2 seconds, and a press in the spell queue window is queued. A new spell during a channel cuts it short.</p>
+      <p class="small" style="margin:0 0 8px">Like the sim, the list reacts to a proc 0.35 seconds after it appears, waits for Fire Blast when it is back within 0.2 seconds, and a press in the spell queue window is queued. A Fire Blast pressed early is judged by how long you then stood waiting for it: up to 0.3 seconds is no slip, or 1 second in place of the filler. A new spell during a channel cuts it short.</p>
       <p class="small" style="margin:0">Icons load from Wowhead; offline the tiles show letters. Settings and attempts stay in this browser.</p>
       <p class="small" style="margin:8px 0 0">An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment.</p>
     </div>
@@ -646,6 +646,16 @@ var Engine = (function () {
     return advise(s, true).id === id;
   }
 
+  // How long you stood free waiting for Fire Blast to come back, and how long is fine. A slow press after it is back is no part of it.
+  function fbHeld(s) {
+    var back = s.cd.fb == null ? -99 : s.cd.fb;
+    return Math.min(s.t, back) - (s.freeSince == null ? s.t : s.freeSince);
+  }
+  function fbLimit(s) { return charges(s) >= s.cap || (s.mana / s.P.maxMana <= MANA_WARN && ready(s, 'evo')) ? HOLD_SCORCH : HOLD_AB; }
+  // A Fire Blast pressed early and queued is judged by the wait it cost, none if it came back before the cast or the global
+  // cooldown ended. How far off it was when you pressed does not matter.
+  function fbQueued(s, id) { return id === 'fb' && s.pulled && s.decideAt != null && fbHeld(s) <= fbLimit(s) + 1e-9; }
+
   // The low band (near Evocation, spending procs and Fire Blast and starting no new Arcane Blast, whose window
   // would run into the channel): with Evocation ready and mana at MANA_WARN or under, an Arcane Blast and a Scorch or
   // Arcane Wrath in its place are both fine. The sim had no Arcane Blast there level or ahead.
@@ -671,7 +681,8 @@ var Engine = (function () {
       s.st.noMana++; s.events.push({ kind: 'nomana', id: id, t: s.t });
       return { ok: false, why: 'not enough mana' };
     }
-    var want = advise(s), good = want.id === id || (!s.pulled && (id === 'aw' || id === 'race')) || nearEvo(s, id, want) || fbOverPyro(s, id, want) || wrathWindow(s, id, want) || wrathSoon(s, id, want) || lowBand(s, id, want);
+    var want = advise(s), good = want.id === id || (!s.pulled && (id === 'aw' || id === 'race')) || nearEvo(s, id, want) || fbOverPyro(s, id, want) || wrathWindow(s, id, want) || wrathSoon(s, id, want) || lowBand(s, id, want) || fbQueued(s, id);
+    if (!good && id === 'fb' && s.pulled && fbHeld(s) > 0.02) want.why = 'you waited ' + fbHeld(s).toFixed(2) + ' seconds for Fire Blast, and up to ' + fbLimit(s) + ' is fine here; ' + want.why;
     var withBarrage = id === 'am' && barrage(s), ct = castTime(s, id), usedPom = id !== 'race' && s.pom && !sp.channel && sp.cast > 0;
     s.log.push({ t: s.t - s.t0, id: id, want: want.id, rule: want.rule, why: want.why, ok: good, pulled: s.pulled, n: charges(s), h: heat(s), bar: seesBarrage(s) });
     if (id !== 'am' && seesBarrage(s)) s.barMissed = true;
@@ -681,9 +692,9 @@ var Engine = (function () {
     }
     if (s.pulled) {
       // the wait is from when you were free until Fire Blast came back: a slow press after that is Fire Blast sitting ready, apart
-      var since = s.freeSince == null ? s.t : s.freeSince, back = s.cd.fb == null ? -99 : s.cd.fb, held = Math.min(s.t, back) - since;
+      var held = fbHeld(s);
       if (id === 'fb' && held > 0.02) {
-        var lim = charges(s) >= s.cap || (s.mana / s.P.maxMana <= MANA_WARN && ready(s, 'evo')) ? HOLD_SCORCH : HOLD_AB;
+        var lim = fbLimit(s);
         s.st.holds.push({ h: held, lim: lim, t: s.t - s.t0 });
         if (held > lim) s.events.push({ kind: 'holdlong', id: 'fb', t: s.t, h: held, lim: lim });
       }
