@@ -966,15 +966,21 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var b = baseOf(ev); if (!b) return;
     if (fire(combo(ev, b)) || running) ev.preventDefault();
   });
+  // The browser's own use of the wheel, the wheel button and the side buttons (scrolling, back and forward) is held off in a fight, for two
+  // seconds after it and while keys are being changed. The buttons are also held off wherever the cursor is on the fight.
+  var endedAt = -1e9;
+  function busy() { return running || rebinding || !!listenFor || performance.now() - endedAt < 2000; }
+  function ours(ev) { return (ev.button === 1 || ev.button >= 3) && (busy() || !!(ev.target.closest && ev.target.closest('#screen'))); }
   window.addEventListener('wheel', function (ev) {
-    if (!running && !listenFor) return;
-    if (fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown')) || running) ev.preventDefault();
+    if (!busy()) return;
+    if (running || listenFor) fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown'));
+    if (running || listenFor || !rebinding) ev.preventDefault();
   }, { passive: false });
   window.addEventListener('mousedown', function (ev) {
-    if (ev.button < 3) return;
-    if (fire(combo(ev, 'mouse' + (ev.button + 1))) || running) ev.preventDefault();
+    if (!ours(ev)) return;
+    ev.preventDefault(); fire(combo(ev, 'mouse' + (ev.button === 1 ? 3 : ev.button + 1)));
   });
-  window.addEventListener('mouseup', function (ev) { if (ev.button >= 3 && running) ev.preventDefault(); });
+  ['mouseup', 'auxclick'].forEach(function (n) { window.addEventListener(n, function (ev) { if (ours(ev)) ev.preventDefault(); }); });
 
   // ---- stop on a slip: the fight pauses, says what went wrong and how to keep from it
   var paused = null, freeAt = null, lastKeyT = 0, IDLE_SLIP = 2, IDLE_STOP = 15;
@@ -1065,7 +1071,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
                                : ['Evocation gives mana with every second of the channel: let it run to the end, or until the bar is full.'] };
   }
   function abandon() {
-    running = false; unpause(); $('start').textContent = 'Start (Enter)'; paint();
+    running = false; endedAt = performance.now(); unpause(); $('start').textContent = 'Start (Enter)'; paint();
     say('Stopped: no key pressed for ' + IDLE_STOP + ' seconds, so this fight is not kept in the log.', 'note');
   }
 
@@ -1215,7 +1221,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     for (var k = 0; k < items.length; k++) items[k].className = rule && items[k].getAttribute('data-rule') === rule ? 'now' : '';
   }
   function finish(early) {
-    unpause(); running = false; $('start').textContent = 'Start (Enter)'; paint();
+    unpause(); running = false; endedAt = performance.now(); $('start').textContent = 'Start (Enter)'; paint();
     if (early) { say('Stopped.', 'note'); if (!s.pulled || E.fightTime(s) < 15) return; s.dur = E.fightTime(s); }
     else say('Done. The summary is below.', 'note');
     summary(early);
