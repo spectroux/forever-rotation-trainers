@@ -15,6 +15,7 @@ window.Arena = function (api) {
   function toTarget() { return Math.atan2(-me.x, -me.y); }
   function away() { return Math.abs(wrap(toTarget() - me.yaw)) > Math.PI / 2; }
   function zone(d) { return d <= MELEE ? 'melee' : d < SHOOT ? 'dead' : 'range'; }
+  function place(d) { var k = dist() || 1; me.x *= d / k; me.y *= d / k; if (!me.x && !me.y) me.y = -d; }      // the same bearing, at this distance
   function reset() { me = { x: 0, y: -25, yaw: 0 }; look = 0; sent = null; walking = false; fx = []; up = rise = 0; fly = null; leap = false; }
 
   // one frame: move, then tell the sim if there is something to tell
@@ -24,6 +25,11 @@ window.Arena = function (api) {
     me.yaw = wrap(me.yaw + turn * TURN * dt);
     var f = ((held.fwd || (rmb && lmb)) ? 1 : 0) - (held.back ? 1 : 0), side = (held.sright ? 1 : 0) - (held.sleft ? 1 : 0) + (strafe ? (held.right ? 1 : 0) - (held.left ? 1 : 0) : 0);
     side = Math.max(-1, Math.min(1, side)); walking = !!(f || side);
+    var led = api.led();
+    if (led && (walking || leap)) { api.take(); led = null; }      // a movement key takes the walking over
+    if (led) {      // the list walks: straight in and out, facing the target, at a run both ways as the sim has it
+      leap = false; var was = dist(); place(Math.max(0.5, led.dist)); me.yaw = toTarget(); walking = led.moving; step += Math.abs(dist() - was); if (!lmb) look *= Math.pow(0.001, dt); return;
+    }
     var vx = 0, vy = 0;
     if (walking) { var v = speed * (f < 0 ? BACK : 1) / Math.hypot(f, side), s = Math.sin(me.yaw), c = Math.cos(me.yaw); vx = (s * f + c * side) * v; vy = (c * f - s * side) * v; }
     if (leap && !fly) { fly = { x: vx, y: vy }; rise = RISE; } leap = false;
@@ -61,7 +67,7 @@ window.Arena = function (api) {
   function draw() {
     var r = window.devicePixelRatio || 1, W = scr.clientWidth, H = scr.clientHeight; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
     g.setTransform(r, 0, 0, r, 0, 0);
-    var yaw = me.yaw + look, sy = Math.sin(yaw), cy = Math.cos(yaw), far = 11, cx = me.x - sy * far * Math.cos(tilt), cyy = me.y - cy * far * Math.cos(tilt), ch = 1.6 + far * Math.sin(tilt), f = H * 0.95, st = Math.sin(tilt), ct = Math.cos(tilt), midY = H * 0.44;
+    var yaw = me.yaw + look, sy = Math.sin(yaw), cy = Math.cos(yaw), far = 11, cx = me.x - sy * far * Math.cos(tilt), cyy = me.y - cy * far * Math.cos(tilt), ch = 1.6 + far * Math.sin(tilt), f = H * 0.95, st = Math.sin(tilt), ct = Math.cos(tilt), midY = H * 0.44, feet = Math.min(api.floor() - 18, H * 0.86), c1 = (far * st - ch) * ct, c2 = far * ct * ct + ch * st; midY = Math.max(H * 0.16, Math.min(midY, feet + f * c1 / c2));      // the hunter's feet stay above the bars and the words
     function cam(x, y, z) { var dx = x - cx, dy = y - cyy, dz = z - ch, fw = dx * sy + dy * cy, rt = dx * cy - dy * sy; return [rt, dz * ct + fw * st, fw * ct - dz * st]; }
     function pt(x, y, z) { var c = cam(x, y, z || 0); return c[2] < 0.4 ? null : [W / 2 + f * c[0] / c[2], midY - f * c[1] / c[2], f / c[2]]; }
     var hor = midY - f * Math.tan(tilt) * -1; hor = midY - f * Math.tan(tilt);
@@ -89,5 +95,5 @@ window.Arena = function (api) {
       else { g.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(b[0], b[1], b[2] * 1.5, 3.6 + k, 5.4 + k); g.stroke(); }
     });
   }
-  return { tick: tick, draw: draw, key: key, drop: drop, reset: reset, zone: function () { return zone(dist()); }, dist: dist, away: away, turning: function () { return rmb || lmb; }, moving: function () { return walking; }, flying: function () { return !!fly; }, me: function () { return me; }, turn: function (a) { me.yaw = wrap(a); }, hit: function (shot) { fx.push({ t: performance.now() / 1000, f: 0.28, shot: shot }); } };
+  return { place: place, tick: tick, draw: draw, key: key, drop: drop, reset: reset, zone: function () { return zone(dist()); }, dist: dist, away: away, turning: function () { return rmb || lmb; }, moving: function () { return walking; }, flying: function () { return !!fly; }, me: function () { return me; }, turn: function (a) { me.yaw = wrap(a); }, hit: function (shot) { fx.push({ t: performance.now() / 1000, f: 0.28, shot: shot }); } };
 };

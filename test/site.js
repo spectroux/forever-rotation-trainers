@@ -3,7 +3,8 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html')), home = read('index.html'), readme = read('README.md');
 for (const f of pages) {
-  const html = read(f);
+  const html = read(f), moved = html.match(/http-equiv="refresh" content="0; ?url=([^"]+)"/i);
+  if (moved) { assert.ok(pages.includes(moved[1]), f + ' sends people to a page that exists'); continue; }
   assert.ok(html.includes('href="https://github.com/wowsims/forever"'), f + ' links to WoWSims');
   assert.ok(/unofficial fan project/i.test(html), f + ' says it is unofficial');
   assert.ok(!/data:(audio|image)/.test(html), f + ' holds no sound or picture files');

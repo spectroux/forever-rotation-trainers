@@ -4,6 +4,7 @@
 
 - First public version, with five trainers: Arcane Fire, Fire and Frost mage, Affliction warlock and Fury warrior.
 - Another 25 trainers, marked as new, so every class has at least one. These run the sim itself in the page.
+- Survival weaving shows the walking in and out. It can be done for you, or you walk it yourself.
 - New look: pick a class on the hat, search by name or nickname, and change spec from inside a trainer.
 - The settings and the Start button come before the fight on every trainer.
 - The mouse wheel button can be a key on every trainer, and the side buttons no longer move the browser back or forward during a fight or while keys are being changed.

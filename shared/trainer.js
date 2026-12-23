@@ -15,7 +15,7 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, dots: 'bars', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, dots: 'bars', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
@@ -176,6 +176,7 @@
     if (SPEC.tea) { var tk = byId[SPEC.tea]; seg($('optTea'), [[false, 'Own button'], [true, 'Drunk for you']], function () { return !!auto[tk]; }, function (v) { auto[tk] = v; write(AUTO, auto); }); }
     if (SPEC.walk) {
       [['optBoots', 'boots', [[8737, 'Speed, 8%'], [911, 'Minor Speed, 4%'], [1887, 'Agility, 7'], [0, 'None']]]].forEach(function (x) { seg($(x[0]), x[2], function () { return opt[x[1]]; }, function (v) { if (v !== opt[x[1]]) { opt[x[1]] = v; setTimeout(reload, 20); } }); });
+      simple('optWalk', 'walker', [['auto', 'Done for you'], ['own', 'You walk']]);
       $('runSpeed').textContent = 'You run ' + runSpeed().toFixed(2) + ' yards a second.';
       simple('optAD', 'adStrafe', [[true, 'Strafe'], [false, 'Turn']]); simple('optRings', 'rings', ONOFF); simple('optMouse', 'mouse', [[0.6, 'Slow'], [1, 'Normal'], [1.6, 'Fast']]);
     }
@@ -311,12 +312,13 @@
     if (!ready || running || rebinding) return;
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
     seed = 1 + Math.floor(Math.random() * 2e9); judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
-    weaves = []; weaveAt = 0; if (arena) arena.reset();
+    weaves = []; weaveAt = 0; weaveOwn = walkMine = false; tookAt = null; lastDist = null; if (arena) { arena.reset(); $('weaveLine').textContent = ''; $('weaveLine').className = ''; $('stepHint').textContent = ''; }
     s = call('start', { seed: seed }); from0 = ownPull() ? Math.min(-3, pullAt - 3) : -3; s = call('advance', { to: from0 });
     now = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
     $('summary').className = 'panel'; $('feed').innerHTML = ''; $('fct').innerHTML = ''; $('stop').classList.add('on'); $('start').disabled = $('tStart').disabled = true; document.body.classList.remove('fought'); $('coach').className = '';
     track.forEach(function (o) { o.was = o.seen = false; o.end = 0; });
-    say(ownPull() ? pullText() : SPEC.opener || '', 'note'); requestAnimationFrame(frame);
+    if (arena) { arena.place(s.dist); if (opt.walker === 'own') takeWalk(true); }
+    say(arena ? (walkMine ? 'You start ' + Math.round(s.dist) + ' yards away. The walking is yours.' : 'The walking is done for you. Watch when it goes in and out, and press a movement key to take it over.') : ownPull() ? pullText() : SPEC.opener || '', 'note'); requestAnimationFrame(frame);
   }
   function pullText() {      // what to press in the countdown, in the list's order
     var n = {}, l = []; SPEC.pull.forEach(function (id) { var x = SPEC.names[id]; if (!n[x]) { n[x] = 0; l.push(x); } n[x]++; });
@@ -476,7 +478,10 @@
     el.style.display = w || (keep && el.dataset.seen) ? '' : 'none'; if (!w) { el.firstElementChild.style.width = '0'; txt.textContent = ''; return; }
     var share = s.t < 0 || w[1] < 0 ? 0 : Math.max(0, Math.min(1, 1 - (w[1] - s.t) / (w[2] || 1))); el.firstElementChild.style.width = 100 * share + '%'; txt.textContent = s.t < 0 || w[1] < 0 ? '' : Math.max(0, w[1] - s.t).toFixed(1);
   }
-  function lost() { var c = 0, to = 0; weaves.forEach(function (w) { if (w.cost !== null) { c += w.cost; to = Math.max(to, w.to); } }); judged.forEach(function (e) { if (e.at > to) c += e.cost; }); return Math.max(0, c); }
+  function lost() {      // a weave the player walked is priced whole, presses and all; any other press by itself
+    var c = 0, done = weaves.filter(function (w) { return w.cost !== null; }); done.forEach(function (w) { c += w.cost; });
+    judged.forEach(function (e) { if (!done.some(function (w) { return e.at > w.from && e.at <= w.to; })) c += e.cost; }); return Math.max(0, c);
+  }
   function scoreNow() { var t = Math.max(1, s.t); return Math.max(0, 1 - lost() / (par.dps * t)); }
   function counted() { return judged.filter(function (e) { return e.state !== 'auto' && e.state !== 'cancel'; }); }
   function paint() {
@@ -600,11 +605,22 @@
 
   // ---- weaving: the page where the player does the walking. One weave runs from an Auto Shot to the next, and is priced
   // whole: the presses inside it, the walking and the waiting.
-  var arena = null, weaves = [], weaveAt = 0, weaveSwing = 0, stepWant = null, par2 = null;
+  var arena = null, weaves = [], weaveAt = 0, weaveSwing = 0, stepWant = null, par2 = null, walkMine = false, weaveOwn = false, tookAt = null, lastDist = null, ledWay = '';
+  // Until the player takes it, the walking is the list's own, played by the sim as on any other page: the ground only shows
+  // it. A movement key during the fight hands it over from where the hunter stands, and from then on the sim is told.
+  function takeWalk(atStart) {
+    if (!running || paused || walkMine) return;
+    s = mergeState(call('take')); walkMine = weaveOwn = true; tookAt = s.t; arena.place(s.dist); $('stepHint').textContent = '';
+    if (!atStart) say('The walking is yours from here.', 'note');
+  }
+  // how far down the fight the hunter's feet may come: above the words and bars that lie over the ground
+  function floorY() { var top = $('screen').getBoundingClientRect().top, y = 1e9; ['yard', 'mid', 'verdict'].forEach(function (id) { var el = $(id); if (el && $('screen').contains(el)) y = Math.min(y, el.getBoundingClientRect().top - top); }); return y; }
   function moveKeys() { $('moveKeys').innerHTML = ''; Object.keys(EXTRA).forEach(function (k) { if (!EXTRA[k].hold) return; var b = document.createElement('button'); b.textContent = EXTRA[k].name + ' ' + (keyLabel(keys[k]) || 'none'); b.className = listenFor === k ? 'on' : ''; b.onclick = function () { if (!running) listen(k); this.blur(); }; $('moveKeys').appendChild(b); }); }
   function walkSetup() {
     document.body.classList.add('walk');
-    arena = window.Arena({ opt: function () { return opt; }, walk: function (d, m, a) { if (running && !paused) s = mergeState(call('walk', { dist: d, moving: m, away: a })); } });
+    var yard = document.createElement('div'); yard.id = 'yard'; ['pull', 'stepHint', 'zone'].forEach(function (id) { yard.appendChild($(id)); }); $('mid').insertBefore(yard, $('mid').firstChild);      // off the two figures
+    arena = window.Arena({ opt: function () { return opt; }, walk: function (d, m, a) { if (running && !paused && walkMine) s = mergeState(call('walk', { dist: d, moving: m, away: a })); },
+      led: function () { return running && !walkMine ? { dist: s.dist, moving: !!s.mov } : null; }, take: function () { takeWalk(false); }, floor: floorY });
     document.addEventListener('pointerlockchange', function () { if (!document.pointerLockElement && arena.turning()) escape(); });
     var idleAt = performance.now(); (function idle() { var at = performance.now(), dt = (at - idleAt) / 1000; idleAt = at; if (!running && !paused) { arena.tick(0, dt, runSpeed()); arena.draw(); zoneLine(arena.dist()); } requestAnimationFrame(idle); })();
     ['melee', 'ranged'].forEach(function (k, i) { var el = $(k + 'Speed'); el.value = (opt.speeds && opt.speeds[k]) || preset(i); el.onchange = function () { if (running) return; var v = Math.max(1, Math.min(5, parseFloat(el.value.replace(',', '.')) || preset(i))); el.value = v; opt.speeds = Object.assign({}, opt.speeds); opt.speeds[k] = v; write(OPT, opt); reload(); }; });
@@ -617,12 +633,17 @@
     zoneLine(arena.dist());
     function bar(el, txt, w, ready) { if (!w) return; var left = w[0] - s.t, on = s.t >= 0; el.style.display = ''; el.firstElementChild.style.width = on ? 100 * Math.max(0, Math.min(1, 1 - left / (w[1] || 1))) + '%' : '0'; txt.textContent = !on ? '' : left > 0.05 ? left.toFixed(1) : ready; el.classList.toggle('due', on && left <= 0.05); }
     bar($('swMH'), $('swMHt'), s.mhn, 'ready'); bar($('swOH'), $('swOHt'), s.rngn, s.wind ? 'shooting' : arena.moving() ? 'ready: stand still' : arena.zone() === 'range' ? 'ready' : 'ready: get out');
+    if (!walkMine) {      // say what the walking is doing, as it does it
+      if (lastDist !== null && s.mov && Math.abs(s.dist - lastDist) > 0.001) ledWay = s.dist < lastDist ? 'in' : 'out'; if (!s.mov) ledWay = ''; lastDist = s.dist;
+      $('stepHint').textContent = s.t < 0 ? '' : ledWay === 'in' ? 'In for the swing' : ledWay === 'out' ? 'Out for the shot' : arena.zone() === 'melee' ? 'Swinging' : 'Shooting'; return;
+    }
     var show = opt.hint === 'always' || (opt.hint === 'slip' && slipHint); $('stepHint').textContent = show && stepWant && stepWant.at - now < 0.4 ? (stepWant.key === 'in' ? 'Walk in and swing' : 'Walk out and shoot') : '';
   }
   function weaving() {
     if (s.swing > weaveAt) weaveSwing = s.swing;
     if (s.t < 0) return;
     var cut = s.shot > weaveAt + 0.05 ? s.shot : s.t - weaveAt > 9 ? s.t : 0; if (!cut) return;
+    var own = weaveOwn; weaveOwn = walkMine; if (!own) { weaveAt = cut + 0.001; return; }      // walked for the player: nothing of theirs to price
     var w = { from: weaveAt, to: cut + 0.001, swing: weaveSwing > weaveAt && weaveSwing <= cut ? weaveSwing : null, shot: cut === s.shot, cost: null }, fight = fightNo; weaveAt = cut + 0.001; weaves.push(w);
     ask('stretch', { seed: seed, history: call('history'), walks: call('walks'), from: w.from, to: w.to, runs: 120, horizon: 32 }, function (g) { if (fight !== fightNo) return; w.cost = g.cost; w.err = g.err; weaveSay(w); if (summed) summary(); });
   }
@@ -670,7 +691,7 @@
   function summary() {
     var el = $('summary'), g = groups(), dps = summed.dmg / summed.t, score = Math.max(0, 1 - lost() / (par.dps * summed.t)), c = counted(), left = judged.filter(function (e) { return e.state === 'asking'; }).length, bad = c.filter(function (e) { return e.state === 'bad'; }).length;
     el.className = 'panel on'; el.innerHTML = '<h2>This fight</h2><p id="sumLine"></p><div class="cols"><div><h2>Fix first</h2><div class="fixes" id="fixes"></div></div><div><h2>You against the list</h2><table id="versus"></table><p class="small" id="versusNote"></p></div></div>';
-    $('sumLine').textContent = (arena ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.');
+    $('sumLine').textContent = (tookAt !== null ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.') + (!arena ? '' : tookAt === null ? ' The walking was done for you.' : tookAt > 0.5 ? ' The walking was done for you until ' + clock(tookAt) + ', and is counted from there.' : '');
     var f = $('fixes'); g.slice(0, 3).forEach(function (o) { f.appendChild(fixRow(o)); }); if (!g.length) f.innerHTML = '<p class="small">' + (left ? 'Measuring.' : 'Nothing cost enough to mention.') + '</p>';
     if (g.length > 3) { var r = document.createElement('details'); r.className = 'rest'; r.innerHTML = '<summary>' + pl(g.length - 3, 'smaller one') + '</summary>'; g.slice(3).forEach(function (o) { r.appendChild(fixRow(o)); }); f.appendChild(r); }
     var share = summed.t / summed.dur, rows = '<tr><th>Button</th><th class="num">You</th><th class="num">The list</th></tr>', sums = {};
@@ -690,7 +711,7 @@
   function reload(first) {
     ready = false; $('start').disabled = $('tStart').disabled = true; $('start').textContent = $('tStart').textContent = 'Loading'; loaded++;
     var mine = loaded, req = request(), got = call('load', setup(req)); pullAt = got.pull || 0;
-    if (first === true) { pick(got.buttons); keys = Object.assign(defaults(), read(KEYS, {})); auto = {}; (SPEC.auto || []).forEach(function (id) { if (byId[id]) auto[byId[id]] = true; }); auto = Object.assign(auto, read(AUTO, {})); build(); controls(); theatre(opt.theatre); }
+    if (first === true) { pick(got.buttons); keys = Object.assign(defaults(), read(KEYS, {})); if (SPEC.walk && order.some(function (k) { return keys[k] && holding(keys[k]); })) {      /* a button saved on a movement key, from before this page had walking */ var fresh_ = defaults(); order.forEach(function (k) { keys[k] = fresh_[k]; }); } auto = {}; (SPEC.auto || []).forEach(function (id) { if (byId[id]) auto[byId[id]] = true; }); auto = Object.assign(auto, read(AUTO, {})); build(); controls(); theatre(opt.theatre); }
     if (SPEC.walk) ask('loadGhost', setup(req), function () { ask('weaves', { seed: 9001, runs: 60 }, function (w) { par2 = w; }); });
     ask('loadGhost', setup(req), function () {
       ask('par', { seed: 4001, runs: 300 }, function (p) {

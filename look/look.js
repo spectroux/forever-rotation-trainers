@@ -23,7 +23,7 @@
   function all(q, r) { return [].slice.call((r || document).querySelectorAll(q)); }
   function make(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function of(c) { return BUILDS.filter(function (b) { return b.cls === c; }); }
-  var mine = BUILDS.filter(function (b) { return b.id === here; })[0] || (tag.name ? { id: here, cls: tag.class, full: tag.name } : null), cls = mine ? mine.cls : 'mage';
+  var mine = BUILDS.filter(function (b) { return b.id === here; })[0], cls = mine ? mine.cls : 'mage';
   var names = Object.keys(CLASSES), step = 360 / names.length;
   try { if (!mine && names.indexOf(localStorage.getItem(KEEP)) >= 0) cls = localStorage.getItem(KEEP); } catch (e) {}
   function keep(c) { try { localStorage.setItem(KEEP, c); } catch (e) {} }
@@ -120,7 +120,7 @@
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
   var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="./"><img src="look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
-    '<select id="wspec" aria-label="Spec">' + of(mine.cls).concat(BUILDS.indexOf(mine) < 0 ? mine : []).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + '>' + b.full + '</option>'; }).join('') +
+    '<select id="wspec" aria-label="Spec">' + of(mine.cls).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + '>' + b.full + '</option>'; }).join('') +
     '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
     '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div></div></div>');
   var wrap = $('.wrap'), screen = $('#screen'), sim = !!$('#tbar'), play = screen.closest('.panel'), sub = $('.sub'), madeBy = $('.made');

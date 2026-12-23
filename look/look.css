@@ -230,3 +230,5 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 @media (prefers-reduced-motion: reduce) { .prop, .hat [role=radio], .fades, .top-bar > .in { transition: none; } }
 @media (max-width: 380px) { .links { font-size: 14px; } .links .in, .places { gap: 11px; } }
 @media (min-width: 761px) { .about { grid-template-rows: auto auto 1fr; } .about > :nth-child(2) { grid-column: 2; grid-row: 1 / 4; } }
+/* the walking page has a taller scene than the rest, so it gives some up on a short window and the buttons stay in view */
+@media (min-width: 561px) and (max-height: 880px) { .walk:not(.theatre) #world { height: 285px; } }
