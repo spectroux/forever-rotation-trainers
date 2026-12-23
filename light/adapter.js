@@ -4,7 +4,7 @@ var LIGHT_ENGINE = (function () {
   var M = null, dur = 180, seed = 1, live = null;
   function auras(s, target) {
     var out = [], k, sh, d;
-    for (k in M.shown) { sh = M.shown[k]; if (!!sh.target === target && (s.aura[k] || 0) > s.t) out.push({ id: sh.id, l: sh.l, s: s.auraFrom[k] || 0, e: s.aura[k], m: !!sh.target }); }
+    for (k in M.shown) { sh = M.shown[k]; if (!!sh.target === target && (s.aura[k] || 0) > s.t) out.push({ id: sh.id, l: sh.l, n: sh.stacks ? s.x[sh.stacks] : 0, s: s.auraFrom[k] || 0, e: s.aura[k], m: !!sh.mine }); }
     if (!target && M.streamShown) for (k = 0; k < s.streams.length; k++) if (s.streams[k].to > s.t) out.push({ id: M.streamShown.id, tag: k + 1, l: M.streamShown.l + ' ' + (k + 1), s: s.streams[k].from, e: s.streams[k].to });
     if (target) for (k in s.dot) { d = s.dot[k]; out.push({ id: M.spells[k].id, l: M.spells[k].name || '', s: d.end - d.r.dur, e: d.end, m: true }); }
     return out;

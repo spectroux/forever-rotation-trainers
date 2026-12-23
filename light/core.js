@@ -37,9 +37,11 @@ var LIGHT = (function () {
 
   function begin(M, seed, dur) {
     var s = { t: 0, dur: dur || M.dur, luck: seed, rolls: {}, dmg: 0, mana: M.mana, gcd: 0, cast: null, queued: null,
-      cd: {}, aura: {}, auraFrom: {}, dot: {}, pend: [], hist: [], ev: [], over: false, casts: {}, free: 0, pet: 0, streams: [], seq: 0, auto: null, used: {} };
+      cd: {}, aura: {}, auraFrom: {}, dot: {}, pend: [], hist: [], ev: [], over: false, casts: {}, free: 0, pet: 0, streams: [], seq: 0, idle: 0, x: {}, auto: null, used: {} };
     var k;
     for (k in M.start.aura) { s.aura[k] = M.start.aura[k]; s.auraFrom[k] = 0; }
+    if (M.start.mana) s.mana = M.start.mana;
+    for (k in (M.start.x || {})) s.x[k] = M.start.x[k];
     if (M.auto) s.auto = { last: 0, next: M.auto.first, dur: M.auto.speed };
     for (k in (M.start.cd || {})) s.cd[k] = M.start.cd[k];
     if (M.start.land) for (k = 0; k < M.start.land.length; k++) { s.t = M.start.land[k].at; land(M, s, M.start.land[k].key); s.t = 0; }      // a cast from before the pull lands
@@ -47,11 +49,13 @@ var LIGHT = (function () {
   }
 
   function hurt(M, s, d, key, at, tick) {
-    var p = { at: at, key: key, id: d.id, n: 0, crit: false, miss: false, tick: tick };
+    var p = { at: at, key: key, id: d.id, n: 0, crit: false, miss: false, tick: tick }, c = d.critP;
+    if (M.crit && !tick) c = c + M.crit(M, s, key);
     if (d.miss && roll(s, d.kind * 3 + 1) < d.miss) p.miss = true;
     else {
-      p.crit = roll(s, d.kind * 3 + 2) < d.critP;
+      p.crit = roll(s, d.kind * 3 + 2) < c;
       p.n = (p.crit ? d.crit : d.hit) * (1 + (roll(s, d.kind * 3 + 3) - 0.5) * (d.spread || 0));
+      if (M.scale) p.n = p.n * M.scale(M, s, key, p, d);      // what the spec adds: stacks on the target, a bonus on crits
       if (M.burst && at >= M.burst.from && at < M.burst.to) p.n = p.n * M.burst.mult;      // the opening cooldowns that go by themselves: racial, trinkets, potion
     }
     s.pend[s.pend.length] = p;
@@ -60,7 +64,8 @@ var LIGHT = (function () {
   // What a press does once its cast is over.
   function land(M, s, key) {
     var sp = M.spells[key], r = sp.pick ? sp.pick(s) : sp;
-    if (r.dmg) hurt(M, s, r.dmg, key, s.t + travel(M, s), false);
+    if (r.dmg) hurt(M, s, r.dmg, key, s.t + (r.travel !== undefined ? r.travel : travel(M, s)), false);
+    if (r.mana) s.mana = Math.min(M.mana, s.mana + r.mana);
     if (r.dot) s.dot[key] = { end: s.t + travel(M, s) + r.dot.dur, next: s.t + travel(M, s) + r.dot.every, r: r.dot };
     if (r.stream) { if (s.streams.length >= r.stream.max) s.streams.splice(0, 1); s.streams[s.streams.length] = { dps: r.stream.dps, from: s.t, to: s.t + r.stream.dur }; }      // a summons: the oldest leaves when there are too many
     if (sp.aura) { s.aura[sp.aura.name] = s.t + sp.aura.dur; s.auraFrom[sp.aura.name] = s.t; }
@@ -83,15 +88,15 @@ var LIGHT = (function () {
     s.ev[s.ev.length] = { t: s.t, k: 'press', key: key, id: sp.id };
     s.casts[key] = (s.casts[key] || 0) + 1;
     if (sp.cd > 0) s.cd[key] = s.t + sp.cd;
-    if (sp.shares) s.cd[sp.shares] = s.t + sp.cd;
-    if (M.pressed) M.pressed(M, s, key);      // a cast with `cdAfter` starts its cooldown when it lands, below
+    if (sp.shares) s.cd[sp.shares] = s.t + sp.cd;      // a cast with `cdAfter` starts its cooldown when it lands, below
     if (sp.gcd > 0) { s.gcd = s.t + sp.gcd; s.free = s.gcd; }
     if (sp.cast > 0) {
       h = sp.hasted ? haste(M, s) : 1;
-      s.cast = { key: key, id: sp.id, s: s.t, e: s.t + sp.cast / h };
+      s.cast = { key: key, id: sp.id, s: s.t, e: s.t + (sp.castFor ? sp.castFor(s) : sp.cast) / h };
       if (sp.cdAfter) s.cd[key] = s.cast.e + sp.cd;
       if (s.cast.e > s.gcd) s.free = s.cast.e;
     } else land(M, s, key);
+    if (M.pressed) M.pressed(M, s, key);
     return 'cast';
   }
 
@@ -127,7 +132,7 @@ var LIGHT = (function () {
       for (k in s.dot) if (s.dot[k].next < t) { t = s.dot[k].next; what = 3; key = k; }
       for (i = 0; i < s.pend.length; i++) if (s.pend[i].at < t) { t = s.pend[i].at; what = 4; d = i; }
       if (s.queued) { at = ready(M, s, s.queued); if (at < t) { t = at; what = 5; } }
-      if (list) { at = M.list(M, s, true); if (at !== null && at < t) { t = at < s.t ? s.t : at; what = 6; } }
+      if (list) { at = M.list(M, s, true); if (at !== null && at < s.idle) at = s.idle; if (at !== null && at < t) { t = at < s.t ? s.t : at; what = 6; } }
       if (t > s.t) { s.mana = s.mana + M.manaRate * (t - s.t); if (s.mana > M.mana) s.mana = M.mana; side(M, s, t); s.t = t; }
       if (what === 0) break;
       if (what === 1) { key = s.cast.key; s.cast = null; land(M, s, key); }
@@ -144,11 +149,13 @@ var LIGHT = (function () {
         p = s.pend[d]; s.pend.splice(d, 1);
         s.dmg = s.dmg + p.n;
         if (M.gain && !p.miss && !p.tick) s.mana = Math.min(M.mana, s.mana + M.gain);
+        if (M.hit && !p.miss && !p.tick) M.hit(M, s, p);
         s.ev[s.ev.length] = { t: s.t, k: 'dmg', key: p.key, id: p.key === 'auto' ? 0 : M.spells[p.key] ? M.spells[p.key].id : (p.id || 0), other: p.key === 'auto' ? 4 : 0, n: p.n, c: p.crit, m: p.miss ? 'miss' : '', dot: p.tick };
       } else if (what === 5) { key = s.queued; s.queued = null; fire(M, s, key); }
       else if (what === 6) {
         key = M.list(M, s, false);
-        if (key) { if (seen) seen(key, s.t, M.spells[key].gcd === 0); if (fire(M, s, key) !== 'cast') break; }
+        if (key) { if (seen) seen(key, s.t, M.spells[key].gcd === 0); if (fire(M, s, key) !== 'cast') s.idle = s.t + 0.25; }
+        else s.idle = s.t + 0.25;      // nothing it can press: look again shortly
       }
     }
     if (s.t >= s.dur - 1e-9) s.over = true;
