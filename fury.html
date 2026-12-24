@@ -197,6 +197,7 @@
   @media (max-width: 1180px) { .wrap { grid-template-columns: 1fr; } } @media (max-width: 1060px) { .cols { grid-template-columns: 1fr; } }
 </style>
 <link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="shared/fx.css">
 <link rel="stylesheet" href="look/look.css">
 </head>
 <body style="--k: #d3aa7c">
@@ -226,6 +227,7 @@
           <div class="group"><span>Battle Shout</span><div class="seg" id="optShout"></div></div>
           <div class="group"><span>Spell queue</span><div class="seg" id="optQueue"></div></div>
           <div class="group"><span>Stop on a slip</span><div class="seg" id="optCoach"></div></div>
+          <div class="group"><span>Effects</span><div class="seg" id="optFx"></div></div>
           <div class="group"><span>Sound</span><div class="seg" id="optSound"></div></div>
           <div class="group"><span>Volume</span><div class="seg" id="optVol"></div></div>
           <div class="group"><span>Hit sounds</span><div class="seg" id="optHits"></div></div>
@@ -894,6 +896,7 @@ var Engine = (function () {
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 
+<script src="shared/fx.js"></script>
 <script>
 (function () {
   var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
@@ -901,7 +904,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   var opt = { mode: saved.mode === 'dungeon' ? 'dungeon' : 'raid', dur: saved.dur || 180, level: E.LEVELS[saved.level] == null ? 'full' : saved.level, wf: saved.wf !== false, hint: saved.hint || 'slip',
-              stance: !!saved.stance, shout: !!saved.shout, macro: saved.macro === false ? false : saved.macro === 'one' ? 'one' : 'two', queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, sound: saved.sound !== false, hits: saved.hits !== false, nums: saved.nums !== false,
+              stance: !!saved.stance, shout: !!saved.shout, macro: saved.macro === false ? false : saved.macro === 'one' ? 'one' : 'two', queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, fx: saved.fx !== false, sound: saved.sound !== false, hits: saved.hits !== false, nums: saved.nums !== false,
               shake: saved.shake == null ? !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : !!saved.shake, vol: [0.45, 1, 1.6].indexOf(saved.vol) < 0 ? 1 : saved.vol };
   var DEFAULT_KEYS = { bt: '1', ww: '2', ex: '3', hs: '4', ham: '5', op: 'q', rend: 'e', ss: 'r', st: 'z', dw: 'f', rs: 'g', br: 'c', zr: 'v', pot: 't', shout: 'b' };
   var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
@@ -917,7 +920,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var s = null, running = false, last = 0, rebinding = false, listenFor = null, shown = 0, seenEv = 0, par = null, paused = null, lastKeyT = 0, slipHint = false, IDLE_STOP = 25, STOP_LEAST = 5;
   var tile = {}, buffEl = {}, bannerTimer = null, errTimer = null, capTimer = null;
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: opt.mode, dur: opt.dur, level: opt.level, wf: opt.wf, hint: opt.hint, stance: opt.stance, shout: opt.shout, macro: opt.macro, queue: opt.queue, coach: opt.coach, sound: opt.sound, hits: opt.hits, nums: opt.nums, shake: opt.shake, vol: opt.vol, keys: keys })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: opt.mode, dur: opt.dur, level: opt.level, wf: opt.wf, hint: opt.hint, stance: opt.stance, shout: opt.shout, macro: opt.macro, queue: opt.queue, coach: opt.coach, fx: opt.fx, sound: opt.sound, hits: opt.hits, nums: opt.nums, shake: opt.shake, vol: opt.vol, keys: keys })); } catch (e) {} }
   function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
@@ -1019,6 +1022,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     seg($('optQueue'), [[0.4, '400 ms'], [0.2, '200 ms']], function () { return opt.queue; }, function (v) { opt.queue = v; });
     seg($('optCoach'), [[false, 'Off'], [true, 'On']], function () { return opt.coach; }, function (v) { opt.coach = v; });
     seg($('optSound'), [[true, 'On'], [false, 'Off']], function () { return opt.sound; }, function (v) { opt.sound = v; });
+    seg($('optFx'), [[true, 'On'], [false, 'Off']], function () { return opt.fx; }, function (v) { opt.fx = v; Fx.set(v); }); Fx.set(opt.fx);
     seg($('optHits'), [[true, 'On'], [false, 'Off']], function () { return opt.hits; }, function (v) { opt.hits = v; });
     seg($('optVol'), [[0.45, 'Quiet'], [1, 'Normal'], [1.6, 'Loud']], function () { return opt.vol; }, function (v) { opt.vol = v; });
     seg($('optShake'), [[true, 'On'], [false, 'Off']], function () { return opt.shake; }, function (v) { opt.shake = v; });
@@ -1199,7 +1203,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     e.textContent = ERR[why] || (why.charAt(0).toUpperCase() + why.slice(1)); e.className = 'on'; if (/rage/.test(why)) $('rage').classList.add('refused');
     clearTimeout(errTimer);
     errTimer = setTimeout(function () { e.className = ''; $('rage').classList.remove('refused'); }, 800);
-    if (performance.now() - lastKnock > 600) { lastKnock = performance.now(); SOUND.refused(); }
+    var now = performance.now(); if (now - lastKnock > 1200) SOUND.refused(); lastKnock = now;      // a hammered key sounds once, then stays quiet until it has been left alone for a moment
   }
   function banner(text, cls, ms) {
     var b = $('banner'); b.textContent = text; b.className = 'on ' + cls;
@@ -1248,7 +1252,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (id === 'ww' && !off) HIT.ww();
     if (h.o === 'miss' || h.o === 'dodge') { numberText(h.o === 'miss' ? 'Miss' : 'Dodge', 'no'); HIT[h.o](); return; }
     numberText(Math.round(h.d), (white ? 'w' : 'y') + (crit ? ' crit' : ''));
-    slash(id === 'wf' ? 'wf' : id === 'ex' ? 'ex' : white ? 'w' : 'y', off, crit); reel(off, crit, !white);
+    slash(id === 'wf' ? 'wf' : id === 'ex' ? 'ex' : white ? 'w' : 'y', off, crit); Fx.hit(id === 'wf' ? '#8fe0ff' : white ? '#f2f4fa' : '#ffd24a', crit); reel(off, crit, !white);
     if (id === 'ex') HIT.ex(); else if (off) HIT.oh(); else if (white) HIT.mh(); else HIT.strike();
     if (crit && !off) HIT.crit();
   }
@@ -1348,7 +1352,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var a = E.advise(s), out = {};
     if (a.off.hs) out.hs = 1; if (a.off.br) out.br = 1; if (a.off.pot) out.pot = 1;
     if (a.gcd === 'bs' || a.gcd === 'zs') { if (opt.stance) out.st = 1; if (a.gcd === 'bs' && S[a.rule]) out[a.rule] = 1; if (a.gcd === 'zs' && !opt.stance) out.ww = 1; }
-    else if (a.gcd !== 'wait' && E.gcdLeft(s) <= opt.queue) out[a.gcd] = 1;
+    else if (a.gcd !== 'wait') out[a.gcd] = E.gcdLeft(s) <= opt.queue ? 1 : 'soon';      // soon: shown softly until a press would be taken
     return { a: a, ids: out };
   }
   function paint() {
@@ -1403,7 +1407,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       o.el.classList.toggle('cool', cd > 0.05 && id !== 'st');
       o.el.classList.toggle('poor', !(cd > 0.05) && s.t >= 0 && !usable(id));
       o.el.classList.toggle('gold', (id === 'hs' && s.hs) || (id === 'op' && opOn && cd <= 0.05) || (id === 'ex' && ex && s.rage >= sp.cost));
-      o.el.classList.toggle('hint', !!(w && w.ids[id]));
+      o.el.classList.toggle('hint', !!w && w.ids[id] === 1); o.el.classList.toggle('soon', !!w && w.ids[id] === 'soon');
     });
     var nx = '';
     if (w) {

@@ -1,0 +1,43 @@
+/* Hit effects for the five older trainers: goes with fx.js, and look.css calms both this and the newer trainers' version.
+   The same look as "the livelier look" in trainer.css, which these pages don't load. */
+body:not(.fx) #fx { display: none; }
+#fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.fx #dummy.hit { animation: rock .22s ease-out; } .fx #dummy.crit { animation: rockcrit .36s ease-out; }
+.imp { position: absolute; width: 0; height: 0; pointer-events: none; }
+.imp::before { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--sc) 38%, transparent 70%); animation: impFlash .26s ease-out forwards; }
+.imp::after { content: ''; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--sc); animation: impRing .4s ease-out forwards; }
+.imp.crit::before { left: -36px; top: -36px; width: 72px; height: 72px; } .imp.crit::after { left: -30px; top: -30px; width: 60px; height: 60px; border-width: 4px; }
+.imp u { position: absolute; left: -2px; top: -5px; width: 4px; height: 11px; border-radius: 2px; background: #e2c168; text-decoration: none; animation: impBit .44s ease-out forwards; }
+@keyframes impFlash { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes impRing { from { transform: scale(.4); opacity: .95; } to { transform: scale(2.1); opacity: 0; } }
+@keyframes impBit { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+.fx #fct span { animation-name: fctUp; animation-duration: 1.25s; } .fx #fct span.crit { animation-name: fctUpCrit; font-size: 36px; } .fx #fct span.w.crit { font-size: 28px; } .fx #fct span.t.crit, .fx #fct span.p.crit { font-size: 17px; }
+@keyframes fctUp { 0% { opacity: 0; margin-top: 10px; } 10%, 68% { opacity: 1; } 100% { opacity: 0; margin-top: -64px; } }
+@keyframes fctUpCrit { 0% { opacity: 0; transform: translateX(-50%) scale(2.2); } 13% { opacity: 1; transform: translateX(-50%) scale(.92); } 22% { transform: translateX(-50%) scale(1); } 74% { opacity: 1; } 100% { opacity: 0; margin-top: -52px; } }
+@media (prefers-reduced-motion: reduce) { .fx #dummy { animation: none !important; } .fx #fct span { animation-name: fct; } }
+/* a proc's button, and the list's next press before it would be taken */
+.fx .ic.lit { z-index: 2; filter: none; box-shadow: 0 0 0 2px #ffe9a8; }
+.ic.soon { outline: 2px dashed color-mix(in srgb, var(--ok) 70%, transparent); outline-offset: -1px; z-index: 2; filter: none; }
+.fx .pic.on { animation: none; }
+
+/* Fury: smaller proc arcs, close to the character */
+.fx:not(.ranged) #arcL, .fx:not(.ranged) #arcR { width: 48px; height: 90px; bottom: 16px; }
+.fx:not(.ranged) #arcL { left: calc(50% - 112px); } .fx:not(.ranged) #arcR { left: calc(50% + 64px); }
+.fx:not(.ranged) #opText { left: calc(50% + 118px); bottom: 54px; }
+
+/* the caster pages: the dummy in the middle, the caster back and to the left with the proc pictures, and the spells fly over */
+.caster:not(.fx) #dummy, .caster:not(.fx) #fct { display: none; }
+.caster #dummy { position: absolute; left: 50%; bottom: 34px; margin-left: -78px; width: 156px; height: 187px; transform-origin: 50% 100%; }
+@keyframes rock { 25% { transform: rotate(3deg) translateX(2px); filter: brightness(1.45); } }
+@keyframes rockcrit { 18% { transform: rotate(7deg) translateX(5px); filter: brightness(1.6); } 55% { transform: rotate(-3deg); } }
+.caster #fct { position: absolute; left: 50%; top: 96px; width: 0; height: 0; pointer-events: none; z-index: 6; }
+.caster #fct span { position: absolute; transform: translateX(-50%); white-space: nowrap; font-weight: 800; text-shadow: 0 0 3px #000, 0 2px 3px #000; animation: fctUp 1.25s ease-out forwards; }
+.caster #fct span.y { color: #ffd100; font-size: 20px; } .caster #fct span.t { color: #d8d8d8; font-size: 13px; font-weight: 600; }
+.caster { --out: 180px; }
+.ranged #me { left: calc(50% - var(--out)); transform: translateX(-50%) scale(.8); transform-origin: 50% 100%; opacity: .8; }
+.ranged #arcL, .ranged #arcR { width: 32px; height: 84px; bottom: 20px; }
+.ranged #arcL { left: calc(50% - var(--out) - 66px); } .ranged #arcR { left: calc(50% - var(--out) + 34px); }
+.ranged #flare { left: calc(50% - var(--out) - 40px); top: auto; bottom: 126px; width: 80px; height: 40px; }
+#fx i.shot { position: absolute; left: 50%; bottom: 122px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--sc) 50%, transparent 75%); box-shadow: 0 0 14px 3px var(--sc); animation: shotFly .15s linear forwards; }
+@keyframes shotFly { from { transform: translate(calc(12px - var(--out)), 56px) scale(.7); } to { transform: translate(0, 0) scale(1.2); } }
+@media (max-width: 560px) { .caster { --out: 128px; } }

@@ -154,6 +154,7 @@
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
 <link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="shared/fx.css">
 <link rel="stylesheet" href="look/look.css">
 </head>
 <body style="--k: #5fd3f0">
@@ -191,6 +192,7 @@
         <div class="group"><span>Keep in the log</span><div class="seg" id="optMinSave"></div></div>
       </div></details>
       <details class="more" data-sec="look"><summary>Sound and display</summary><div class="controls">
+        <div class="group"><span>Effects</span><div class="seg" id="optFx"></div></div>
         <div class="group"><span>Sounds</span><div class="seg" id="optSound"></div></div>
         <div class="group"><span>Missile Barrage ping</span><div class="seg" id="optPing"></div></div>
         <div class="group"><span>Key row</span><div class="seg" id="optKeys"></div></div>
@@ -558,6 +560,20 @@ var Engine = (function () {
     if (ready(s, 'evo')) return ley ? { id: 'race', rule: 'evo', why: 'no mana for anything: ' + R.name + ' first, then Evocation' } : { id: 'evo', rule: 'evo', why: 'no mana for anything' };
     return { id: 'wait', rule: '', why: 'no mana: use the gem or the potion' };
   }
+  // The same list, asked early: what it will want once the cast or the global cooldown under way has ended, for the "up next" glow.
+  // It counts what is sure (the price, an Arcane Blast's own stack, a spent Heating Up), never a crit or a proc still to come.
+  function upNext(s) {
+    var c = s.cast, at = Math.max(s.t, s.gcdEnd, c ? c.end : -99);
+    if (at <= s.t || !s.pulled && !c) return advise(s);
+    var o = Object.create(s); o.t = at; o.cast = null; o.queue = null; o.decideAt = null; o.pulled = true;
+    if (c && !c.channel) {
+      o.mana = Math.max(0, s.mana - (c.free ? 0 : costOf(s, c.id)));
+      if (c.id === 'ab') { if (!charges(o)) { o.chN = 0; o.chEnd = at + 18; } o.chN = Math.min(4, o.chN + 1); }
+      if (c.id === 'pyro') { o.heatN = 0; o.heatEnd = -99; }
+      if (c.id === 'aw') { o.cd = Object.create(s.cd); o.cd.aw = at + SPELLS.aw.cd; }
+    } else if (c && c.id === 'evo') o.mana = Math.min(s.P.maxMana, s.mana + c.left * 0.075 * s.P.maxMana * (s.P.evo || 1) * (raceUp(s, 'regen') ? 1 + leyBonus(s) : 1));
+    return advise(o);
+  }
 
   function note(s, kind, id) { s.events.push({ kind: kind, id: id, t: s.t }); }
 
@@ -570,6 +586,7 @@ var Engine = (function () {
       if (school === 'fire') { var ign = d * 0.4; s.dmg.ignite = (s.dmg.ignite || 0) + ign; s.total += ign; }
     }
     s.dmg[id] = (s.dmg[id] || 0) + d; s.total += d;
+    if (s.hits) s.hits.push({ id: id, d: d, crit: crit, tick: school === 'dot' });      // for the page to show
     // Touch of the Grave: 30% of hits, once in 15 seconds, 4% of your health, with nothing added to it
     if (RACES[s.race].grave && school !== 'dot' && s.t >= s.graveAt && s.r() < 0.3) {
       s.graveAt = s.t + 15; var g = 0.04 * P.health; s.dmg.grave = (s.dmg.grave || 0) + g; s.total += g;
@@ -876,19 +893,20 @@ var Engine = (function () {
   }
 
   return { cancel: cancel, lowBand: lowBand, EVO_AT: EVO_AT, MANA_WARN: MANA_WARN, HOLD_AB: HOLD_AB, HOLD_SCORCH: HOLD_SCORCH, FILLERS: FILLERS, PLANS: PLANS, planOf: planOf, SPELLS: SPELLS, ORDER: ORDER, MODES: MODES, GROUP: GROUP, RACES: RACES, rules: rules, barWord: barWord, racial: racial, raceUp: raceUp, wrathEarly: wrathEarly, seesBarrage: seesBarrage, seesHeat: seesHeat, REACT: REACT, FB_WAIT: FB_WAIT, readyAt: readyAt, speed: speed, gcdOf: gcdOf, GCD: GCD, PREPULL: PREPULL, create: create, press: press, advance: advance,
-           advise: advise, bot: bot, par: par, charges: charges, heat: heat, barrage: barrage, clear: clear, power: power, ready: ready,
+           advise: advise, upNext: upNext, bot: bot, par: par, charges: charges, heat: heat, barrage: barrage, clear: clear, power: power, ready: ready,
            costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 
+<script src="shared/fx.js"></script>
 <script>
 (function () {
   var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
   var KEY = 'arcaneFireTrainer.shared.v1';
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
-  var opt = { dur: saved.dur || 180, mode: saved.mode || 'raid', build: E.PLANS[saved.build] ? saved.build : 4, race: E.RACES[saved.race] ? saved.race : 'skyborne', attuned: !!saved.attuned, filler: E.FILLERS[saved.filler] ? saved.filler : 'fball', hold: saved.hold || 'dim', group: E.GROUP[saved.group] ? saved.group : 'full', open: saved.open || {}, guard: !!saved.guard, apFb: saved.apFb !== false, gemRobe: saved.gemRobe !== false, words: saved.words !== false, wordBlast: saved.wordBlast !== false, seq: !!saved.seq, queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, histN: saved.histN || 10, quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', sound: saved.sound !== false, ping: saved.ping === true, keysBar: saved.keysBar !== false };
+  var opt = { dur: saved.dur || 180, mode: saved.mode || 'raid', build: E.PLANS[saved.build] ? saved.build : 4, race: E.RACES[saved.race] ? saved.race : 'skyborne', attuned: !!saved.attuned, filler: E.FILLERS[saved.filler] ? saved.filler : 'fball', hold: saved.hold || 'dim', group: E.GROUP[saved.group] ? saved.group : 'full', open: saved.open || {}, guard: !!saved.guard, apFb: saved.apFb !== false, gemRobe: saved.gemRobe !== false, words: saved.words !== false, wordBlast: saved.wordBlast !== false, seq: !!saved.seq, queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, histN: saved.histN || 10, quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', fx: saved.fx !== false, sound: saved.sound !== false, ping: saved.ping === true, keysBar: saved.keysBar !== false };
   // One press for three, as a macro does it: Presence of Mind and Arcane Power (both off the global cooldown), then Arcane Wrath.
   S.burst = { name: 'Presence of Mind, Arcane Power, then Arcane Wrath', ab: 'Burst', school: 'arcane' };
   // The two fillers share one button and one key, kept under scorch; fillSlot gives the spell on it.
@@ -906,7 +924,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var BUFFS = [['heat', 'HU', 'fire'], ['bar', 'MB', 'arcane'], ['ch', 'AB', 'arcane'], ['ap', 'AP', 'util'], ['cc', 'CC', 'util'], ['pom', 'PoM', 'util'], ['race', 'Race', 'util']];
 
   function groupView() { $('groupBox').style.display = opt.mode === 'raid' ? '' : 'none'; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, group: opt.group, open: opt.open, build: opt.build, race: opt.race, attuned: opt.attuned, filler: opt.filler, hold: opt.hold, guard: opt.guard, apFb: opt.apFb, gemRobe: opt.gemRobe, words: opt.words, wordBlast: opt.wordBlast, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, sound: opt.sound, ping: opt.ping, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, group: opt.group, open: opt.open, build: opt.build, race: opt.race, attuned: opt.attuned, filler: opt.filler, hold: opt.hold, guard: opt.guard, apFb: opt.apFb, gemRobe: opt.gemRobe, words: opt.words, wordBlast: opt.wordBlast, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, fx: opt.fx, sound: opt.sound, ping: opt.ping, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
   function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
@@ -914,8 +932,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   // ---- sounds, made in the page
   var actx = null;
-  function knock() {
-    if (!opt.sound) return;
+  var lastKnock = -9999;
+  function knock() {      // a hammered key sounds once, then stays quiet until it has been left alone for a moment
+    var now = performance.now(), again = now - lastKnock < 1200; lastKnock = now;
+    if (again || !opt.sound) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       var t0 = actx.currentTime, g = actx.createGain(), o = actx.createOscillator();
@@ -1010,6 +1030,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     seg($('optAttuned'), [[false, '+50%'], [true, 'Attuned: +100%']], function () { return opt.attuned; }, function (v) { opt.attuned = v; });
     seg($('optHint'), [['off', 'Never', 1], ['slip', 'After a slip', 1], ['always', 'Always', 1]], function () { return opt.hint; }, function (v) { opt.hint = v; hintOn = v === 'always'; });
     seg($('optSound'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.sound; }, function (v) { opt.sound = v; if (v) SOUND.heat3(); });
+    seg($('optFx'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.fx; }, function (v) { opt.fx = v; Fx.set(v); }); Fx.set(opt.fx);
     seg($('optWords'), [[true, 'Yes'], [false, 'The filler only']], function () { return opt.words; }, function (v) { opt.words = v; });
     seg($('optWordBlast'), [[true, 'Shown'], [false, 'Left out']], function () { return opt.wordBlast; }, function (v) { opt.wordBlast = v; });
     seg($('optPing'), [[false, 'Off', 1], [true, 'On', 1]], function () { return opt.ping; }, function (v) { opt.ping = v; if (v) ping(); });
@@ -1326,6 +1347,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var dt = (now - last) / 1000; last = now;
     if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
     E.advance(s, s.t + dt);
+    Fx.play(s, S);
     showNew();
     while (seenEv < s.events.length) {
       var ev = s.events[seenEv++];
@@ -1380,6 +1402,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (on) { b.t.textContent = secs == null ? '' : Math.ceil(secs); b.n.textContent = count || ''; }
   }
 
+  // the green glow on the list's next press, soft until it would be taken, and the light round a button a proc has made worth pressing
+  function glow(el, id, lit, near) {
+    el.classList.toggle('hint', lit && near); el.classList.toggle('soon', lit && !near);
+    el.classList.toggle('lit', running && (id === 'pyro' ? E.heat(s) >= 3 : id === 'am' && E.barrage(s)));
+  }
   function paint() {
     var P = s.P, ft = E.fightTime(s), pulled = s.pulled, leftT = Math.max(0, E.left(s));
     $('sTime').textContent = pulled ? clock(ft) : '-' + Math.ceil(-s.t);
@@ -1428,13 +1455,13 @@ if (typeof module !== 'undefined') module.exports = Engine;
     $('manaTick').style.left = 100 * E.EVO_AT + '%';
     $('manaText').textContent = num(s.mana);
 
-    var free = !s.cast && s.t >= s.gcdEnd, soon = free || (s.cast && s.cast.end - s.t < 0.5) || (!s.cast && s.gcdEnd - s.t < 0.5);
-    var want = running && hintOn && soon ? E.advise(s) : null;
+    var free = !s.cast && s.t >= s.gcdEnd, near = free || Math.max(s.gcdEnd, s.cast ? s.cast.end : -99) - s.t < 0.4;      // a press is taken now; before that the next one shows softly
+    var want = running && hintOn ? E.upNext(s) : null;
     ROW.forEach(function (id) {
       var lit = id === 'burst' ? !!(want && want.id === 'aw' && want.pom) : !!(want && (want.id === fillSlot(id) || (want.pom && id === 'pom')));
       if (id === 'burst') paintIcon(keyBtn[id], 'aw', true, 'pom'); else paintIcon(keyBtn[id], fillSlot(id), true);
-      keyBtn[id].el.classList.toggle('hint', lit);
-      if (icons[id]) { paintIcon(icons[id], id, false); icons[id].el.classList.toggle('hint', lit); }
+      glow(keyBtn[id].el, id, lit, near);
+      if (icons[id]) { paintIcon(icons[id], id, false); glow(icons[id].el, id, lit, near); }
     });
     var early = opt.hold !== 'off' && running && E.wrathEarly(s);
     icons.aw.el.classList.toggle('held', early); keyBtn.aw.el.classList.toggle('held', early);

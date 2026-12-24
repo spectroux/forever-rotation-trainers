@@ -174,6 +174,7 @@
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
 <link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="shared/fx.css">
 <link rel="stylesheet" href="look/look.css">
 </head>
 <body style="--k: #a9aaf5">
@@ -201,6 +202,7 @@
         <div class="group"><span>Keep in the log</span><div class="seg" id="optMinSave"></div></div>
       </div></details>
       <details class="more" data-sec="look"><summary>Sound and display</summary><div class="controls">
+        <div class="group"><span>Effects</span><div class="seg" id="optFx"></div></div>
         <div class="group"><span>Sounds</span><div class="seg" id="optSound"></div></div>
         <div class="group"><span>A strip naming what to press</span><div class="seg" id="optWords"></div></div>
         <div class="group"><span>Effect bars show</span><div class="seg" id="optSpan"></div></div>
@@ -507,7 +509,7 @@ var Engine = (function () {
     else if (id === 'agony') { var e = s.t - d.start, dur = SPELLS.agony.dot; base = (P.agonyBase * (3 * e <= dur + 1e-6 ? 0.5 : 3 * e <= 2 * dur + 1e-6 ? 1 : 1.5) + P.agonySp) * (d.amp ? 1.5 : 1); }
     else base = P[id];
     var dmg = base * mul(s) * (s.r() < CRIT ? 2 : 1);
-    deal(s, id, dmg);
+    deal(s, id, dmg); if (s.hits) s.hits.push({ id: id, d: dmg, tick: true });      // for the page to show
     if (half) s.st.half += dmg;
     if (id === 'siphon') s.hp = Math.min(P.health, s.hp + dmg);
     if (id === 'corr' || id === 'wrack') nightfall(s);
@@ -539,12 +541,12 @@ var Engine = (function () {
     if (id === 'coe') { s.coeEnd = s.t + COE_SECS; return; }
     if (SPELLS[id].dot) { apply(s, id); return; }
     if (id === 'wrack') { s.cast = { id: 'wrack', channel: true, start: s.t, end: s.t + SPELLS.wrack.channel, next: s.t + 1, left: SPELLS.wrack.ticks, n: SPELLS.wrack.ticks }; return; }
-    if (id === 'coil') { deal(s, 'coil', (P.coilLo + s.r() * (P.coilHi - P.coilLo)) * mul(s)); return; }
+    if (id === 'coil') { var cd = (P.coilLo + s.r() * (P.coilHi - P.coilLo)) * mul(s); deal(s, 'coil', cd); if (s.hits) s.hits.push({ id: 'coil', d: cd }); return; }
     if (id === 'sb') { var crit = s.r() < CRIT; s.fly.push({ at: s.t + FLIGHT, d: (P.sbLo + s.r() * (P.sbHi - P.sbLo)) * (crit ? P.sbCrit : 1), crit: crit }); }
   }
   function arrive(s, h) {
     pull(s);
-    deal(s, 'sb', h.d * mul(s));
+    var sb = h.d * mul(s); deal(s, 'sb', sb); if (s.hits) s.hits.push({ id: 'sb', d: sb, crit: h.crit });
     if (h.crit) { s.isbEnd = s.t + ISB_SECS; note(s, 'isb'); }
   }
 
@@ -771,6 +773,7 @@ var Engine = (function () {
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 
+<script src="shared/fx.js"></script>
 <script>
 (function () {
   var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
@@ -778,7 +781,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   var opt = { dur: saved.dur || 180, group: E.GROUP[saved.group] ? saved.group : 'full', open: saved.open || {}, ampKey: saved.ampKey !== false, words: saved.strip === true, span: saved.span === 6 ? 6 : 0, wcue: saved.wcue !== false, miss: saved.miss !== false, queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, histN: saved.histN || 10,
-              quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', sound: saved.sound !== false, keysBar: saved.keysBar !== false };
+              quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', fx: saved.fx !== false, sound: saved.sound !== false, keysBar: saved.keysBar !== false };
   var ROW = E.ORDER;
   var DEFAULT_KEYS = { wrack: '1', corr: '2', agony: '3', siphon: '4', sb: '5', tap: 'q', coe: '6', amp: 'e', coil: 'r', rune: 'f', pot: 'g' };
   var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
@@ -786,7 +789,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var MAIN = ['coe', 'amp', 'coil'], UTILITY = ['tap'], CONSUM = ['rune', 'pot'];
   var BUFFS = [['trance', 'ST', 'shadow'], ['ampd', 'Amp', 'shadow']], DEBUFFS = [['corr', 'Corr', 'shadow'], ['agony', 'Ag', 'shadow'], ['siphon', 'Siph', 'shadow'], ['coe', 'CoE', 'shadow'], ['isb', 'ISB', 'shadow']];
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, group: opt.group, open: opt.open, ampKey: opt.ampKey, strip: opt.words, span: opt.span, wcue: opt.wcue, miss: opt.miss, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, sound: opt.sound, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, group: opt.group, open: opt.open, ampKey: opt.ampKey, strip: opt.words, span: opt.span, wcue: opt.wcue, miss: opt.miss, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, fx: opt.fx, sound: opt.sound, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
   function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
@@ -794,8 +797,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   // ---- sounds, made in the page
   var actx = null;
-  function knock() {
-    if (!opt.sound) return;
+  var lastKnock = -9999;
+  function knock() {      // a hammered key sounds once, then stays quiet until it has been left alone for a moment
+    var now = performance.now(), again = now - lastKnock < 1200; lastKnock = now;
+    if (again || !opt.sound) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       var t0 = actx.currentTime, g = actx.createGain(), o = actx.createOscillator();
@@ -868,6 +873,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     seg($('optQueue'), [[0.2, '200 ms'], [0.4, '400 ms (game default)']], function () { return opt.queue; }, function (v) { opt.queue = v; });
     seg($('optHint'), [['off', 'Never', 1], ['slip', 'After a slip', 1], ['always', 'Always', 1]], function () { return opt.hint; }, function (v) { opt.hint = v; hintOn = v === 'always'; });
     seg($('optSound'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.sound; }, function (v) { opt.sound = v; if (v) SOUND.trance(); });
+    seg($('optFx'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.fx; }, function (v) { opt.fx = v; Fx.set(v); }); Fx.set(opt.fx);
     seg($('optWords'), [[false, 'Hidden'], [true, 'Shown']], function () { return opt.words; }, function (v) { opt.words = v; });
     seg($('optSpan'), [[0, 'The whole effect', true], [6, 'The next 6 seconds', true]], function () { return opt.span; }, function (v) { opt.span = v; });
     seg($('optWcue'), [[true, 'Quiet bars, a flash to cut', true], [false, 'As at any other time', true]], function () { return opt.wcue; }, function (v) { opt.wcue = v; });
@@ -1115,6 +1121,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var dt = (now - last) / 1000; last = now;
     if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
     E.advance(s, s.t + dt);
+    Fx.play(s, S);
     showNew();
     while (seenEv < s.events.length) {
       var ev = s.events[seenEv++];
@@ -1160,6 +1167,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (on) { b.t.textContent = secs == null ? '' : Math.ceil(secs); b.n.textContent = count || ''; }
   }
   var WORD = { coe: 'CURSE OF THE ELEMENTS', corr: 'CORRUPTION', agony: 'BANE OF AGONY', siphon: 'SIPHON LIFE', sb: 'SHADOW BOLT' };
+  // the green glow on the list's next press, soft until it would be taken, and the light round a button a proc has made worth pressing
+  function glow(el, id, lit, near) {
+    el.classList.toggle('hint', lit && near); el.classList.toggle('soon', lit && !near);
+    el.classList.toggle('lit', running && (id === 'sb' && E.trance(s)));
+  }
   function paint() {
     var P = s.P, ft = E.fightTime(s), pulled = s.pulled, leftT = Math.max(0, E.left(s));
     $('sTime').textContent = pulled ? clock(ft) : '-' + Math.ceil(-s.t);
@@ -1221,13 +1233,14 @@ if (typeof module !== 'undefined') module.exports = Engine;
     $('manaText').textContent = num(s.mana);
     $('stop').classList.toggle('on', running);
 
-    var free = !s.cast && s.t >= s.gcdEnd, chanNow = E.channel(s), soon = free || chanNow || (s.cast && s.cast.end - s.t < 0.6) || (!s.cast && s.gcdEnd - s.t < 0.6);
-    var want = running && hintOn && soon ? E.advise(s) : null;
-    if (want && want.keep) want = chanNow.end - s.t < 0.6 ? E.advise(s, { end: true }) : null;      // mid-channel there is nothing to press
+    var free = !s.cast && s.t >= s.gcdEnd, chanNow = E.channel(s), near = free || Math.max(s.gcdEnd, s.cast ? s.cast.end : -99) - s.t < 0.4;      // a press is taken now; before that the next one shows softly
+    var want = running && hintOn ? E.advise(s) : null;
+    if (want && want.keep) want = chanNow.end - s.t < 1.5 ? E.advise(s, { end: true }) : null;      // mid-channel there is nothing to press: what comes after it shows for the last second and a half
+    if (want && want.cut) near = true;
     ROW.forEach(function (id) {
       var lit = !!(want && want.id === id) || (id === 'amp' && !!want && want.id === 'agony' && !opt.ampKey && E.ready(s, 'amp') && !E.amped(s));
-      paintIcon(keyBtn[id], id, true); keyBtn[id].el.classList.toggle('hint', lit);
-      if (icons[id]) { paintIcon(icons[id], id, false); icons[id].el.classList.toggle('hint', lit); }
+      paintIcon(keyBtn[id], id, true); glow(keyBtn[id].el, id, lit, near);
+      if (icons[id]) { paintIcon(icons[id], id, false); glow(icons[id].el, id, lit, near); }
       if (id === 'coe' && icons.coe) {                    // the curse's tile on the main row: its time while it is on the target, grey while it is not
         var cOn = E.coe(s), cLeft = s.coeEnd - s.t;
         icons.coe.el.classList.toggle('cool', !cOn);

@@ -152,6 +152,7 @@
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
 <link rel="icon" href="look/mage.png">
+<link rel="stylesheet" href="shared/fx.css">
 <link rel="stylesheet" href="look/look.css">
 </head>
 <body style="--k: #5fd3f0">
@@ -187,6 +188,7 @@
         <div class="group"><span>Keep in the log</span><div class="seg" id="optMinSave"></div></div>
       </div></details>
       <details class="more" data-sec="look"><summary>Sound and display</summary><div class="controls">
+        <div class="group"><span>Effects</span><div class="seg" id="optFx"></div></div>
         <div class="group"><span>Sounds</span><div class="seg" id="optSound"></div></div>
         <div class="group"><span>Spell names on the bar</span><div class="seg" id="optWords"></div></div>
         <div class="group"><span>Key row</span><div class="seg" id="optKeys"></div></div>
@@ -571,7 +573,7 @@ var Engine = (function () {
   function arrive(s, h) {
     var P = s.P, id = h.id;
     if (!h.ok) return;
-    deal(s, id, h.d);
+    deal(s, id, h.d); if (s.hits) s.hits.push(h);      // for the page to show
     if (SPELLS[id].school === 'fire') {
       if (s.combN > 0) {
         s.combUp = Math.min(10, s.combUp + 1);
@@ -847,6 +849,7 @@ var Engine = (function () {
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 
+<script src="shared/fx.js"></script>
 <script>
 (function () {
   var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
@@ -855,7 +858,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   var opt = { dur: saved.dur || 180, mode: saved.mode || 'raid', gear: E.GEAR[saved.gear] ? saved.gear : 'raid', race: E.RACES[saved.race] ? saved.race : 'skyborne', attuned: !!saved.attuned, low: !!saved.low, group: E.GROUP[saved.group] ? saved.group : 'full',
               open: saved.open || {}, gemRobe: saved.gemRobe !== false, guard: saved.guard !== false, words: saved.words !== false, seq: !!saved.seq, queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, histN: saved.histN || 10,
-              quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', sound: saved.sound !== false, keysBar: saved.keysBar !== false };
+              quiet: saved.quiet && typeof saved.quiet === 'object' ? saved.quiet : {}, minSave: saved.minSave == null ? 60 : saved.minSave, hint: saved.hint || 'slip', fx: saved.fx !== false, sound: saved.sound !== false, keysBar: saved.keysBar !== false };
   var ROW = E.ORDER;
   var DEFAULT_KEYS = { fball: '1', scorch: '2', fb: '3', pyro: '4', ab: '5', am: '6', r1: '7', comb: 'q', evo: 'r', gem: 'f', robe: '', pot: 'g', race: 't' };
   var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
@@ -866,7 +869,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var BUFFS = [['heat', 'HU', 'fire'], ['bar', 'MB', 'arcane'], ['ch', 'AB', 'arcane'], ['comb', 'Comb', 'fire'], ['cc', 'CC', 'util'], ['race', 'Race', 'util']];
 
   function groupView() { $('groupBox').style.display = $('gearBox').style.display = opt.mode === 'raid' ? '' : 'none'; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, gear: opt.gear, group: opt.group, open: opt.open, race: opt.race, attuned: opt.attuned, low: opt.low, gemRobe: opt.gemRobe, guard: opt.guard, words: opt.words, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, sound: opt.sound, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ dur: opt.dur, mode: opt.mode, gear: opt.gear, group: opt.group, open: opt.open, race: opt.race, attuned: opt.attuned, low: opt.low, gemRobe: opt.gemRobe, guard: opt.guard, words: opt.words, seq: opt.seq, queue: opt.queue, coach: opt.coach, histN: opt.histN, quiet: opt.quiet, minSave: opt.minSave, hint: opt.hint, fx: opt.fx, sound: opt.sound, keysBar: opt.keysBar, keys: keys })); } catch (e) {} }
   function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
@@ -874,8 +877,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   // ---- sounds, made in the page
   var actx = null;
-  function knock() {
-    if (!opt.sound) return;
+  var lastKnock = -9999;
+  function knock() {      // a hammered key sounds once, then stays quiet until it has been left alone for a moment
+    var now = performance.now(), again = now - lastKnock < 1200; lastKnock = now;
+    if (again || !opt.sound) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       var t0 = actx.currentTime, g = actx.createGain(), o = actx.createOscillator();
@@ -953,6 +958,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     seg($('optAttuned'), [[false, '+50%'], [true, 'Attuned: +100%']], function () { return opt.attuned; }, function (v) { opt.attuned = v; });
     seg($('optHint'), [['off', 'Never', 1], ['slip', 'After a slip', 1], ['always', 'Always', 1]], function () { return opt.hint; }, function (v) { opt.hint = v; hintOn = v === 'always'; });
     seg($('optSound'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.sound; }, function (v) { opt.sound = v; if (v) SOUND.heat3(); });
+    seg($('optFx'), [[true, 'On', 1], [false, 'Off', 1]], function () { return opt.fx; }, function (v) { opt.fx = v; Fx.set(v); }); Fx.set(opt.fx);
     seg($('optWords'), [[true, 'Shown'], [false, 'Hidden']], function () { return opt.words; }, function (v) { opt.words = v; });
     seg($('optKeys'), [[true, 'Shown', 1], [false, 'Hidden', 1]], function () { return opt.keysBar; }, function (v) { opt.keysBar = v; $('keys').className = v ? '' : 'off'; });
   }
@@ -1225,6 +1231,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var dt = (now - last) / 1000; last = now;
     if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
     E.advance(s, s.t + dt);
+    Fx.play(s, S);
     showNew();
     while (seenEv < s.events.length) {
       var ev = s.events[seenEv++];
@@ -1269,6 +1276,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (on) { b.t.textContent = secs == null ? '' : Math.ceil(secs); b.n.textContent = count || ''; }
   }
   var WORD = { pyro: 'PYROBLAST', am: 'ARCANE MISSILES', ab: 'ARCANE BLAST', scorch: 'SCORCH', comb: 'COMBUSTION' };
+  // the green glow on the list's next press, soft until it would be taken, and the light round a button a proc has made worth pressing
+  function glow(el, id, lit, near) {
+    el.classList.toggle('hint', lit && near); el.classList.toggle('soon', lit && !near);
+    el.classList.toggle('lit', running && (id === 'pyro' ? E.heat(s) >= E.HEAT_MAX : id === 'am' && E.barrage(s)));
+  }
   function paint() {
     var P = s.P, ft = E.fightTime(s), pulled = s.pulled, leftT = Math.max(0, E.left(s));
     $('sTime').textContent = pulled ? clock(ft) : '-' + Math.ceil(-s.t);
@@ -1313,12 +1325,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
     $('manaTick').style.left = 100 * E.EVO_NEAR + '%';
     $('manaText').textContent = num(s.mana);
 
-    var free = !s.cast && s.t >= s.gcdEnd, soon = free || (s.cast && s.cast.end - s.t < 0.6) || (!s.cast && s.gcdEnd - s.t < 0.6);
-    var want = running && hintOn && soon ? E.advise(s) : null;
+    var free = !s.cast && s.t >= s.gcdEnd, near = free || Math.max(s.gcdEnd, s.cast ? s.cast.end : -99) - s.t < 0.4;      // a press is taken now; before that the next one shows softly
+    var want = running && hintOn ? E.advise(s) : null;
     ROW.forEach(function (id) {
       var lit = !!(want && want.id === id);
-      paintIcon(keyBtn[id], id, true); keyBtn[id].el.classList.toggle('hint', lit);
-      if (icons[id]) { paintIcon(icons[id], id, false); icons[id].el.classList.toggle('hint', lit); }
+      paintIcon(keyBtn[id], id, true); glow(keyBtn[id].el, id, lit, near);
+      if (icons[id]) { paintIcon(icons[id], id, false); glow(icons[id].el, id, lit, near); }
     });
     $('next').textContent = want && want.id !== 'wait' ? 'Next on the list: ' + S[want.id].name : '';
     var rule = running && hintOn && s.pulled ? E.advise(s).rule : '', items = $('list').children;
