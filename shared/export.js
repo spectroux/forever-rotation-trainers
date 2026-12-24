@@ -48,12 +48,12 @@
   }
   function open() {
     var o = T.opt, keep = {}; ['dur', 'hint', 'coach', 'macro', 'pull', 'stealth', 'trap', 'boots', 'speeds', 'walker', 'line', 'dots'].forEach(function (k) { if (o[k] !== undefined) keep[k] = o[k]; });
-    fight = { seed: T.seed ? T.seed() : seed, opt: keep, race: chosen('optRace'), racial: chosen('optRacial'), raceId: value('optRace'), racialId: value('optRacial'), auto: Object.keys(T.auto).filter(function (k) { return T.auto[k]; }), had: [], par: T.par() };
+    fight = { seed: T.seed ? T.seed() : seed, opt: keep, race: chosen('optRace'), racial: chosen('optRacial'), raceId: value('optRace'), racialId: value('optRacial'), auto: Object.keys(T.auto).filter(function (k) { return T.auto[k]; }), had: [], par: T.par(), watched: !!(window.WATCH && window.WATCH.was) };
     done = null; panel.hidden = true;
   }
   function close() {
     var s = T.state(); fight.history = T.call('history'); if (SPEC.walk) { fight.walks = T.call('walks'); fight.weaves = T.weaves(); } fight.judged = T.judged(); fight.t = s.t; fight.dur = s.dur; fight.dmg = s.dmg;
-    if (s.t >= 10) { done = fight; endedAt = performance.now(); panel.hidden = false; form.hidden = true; openIt.setAttribute('aria-expanded', 'false'); note.textContent = words.value = ''; pick.innerHTML = ''; } fight = null;
+    if (s.t >= 10) { done = fight; endedAt = performance.now(); panel.hidden = false; form.hidden = true; ask.textContent = done.watched ? 'Did the list press something that looks wrong to you?' : ASK; openIt.setAttribute('aria-expanded', 'false'); note.textContent = words.value = ''; pick.innerHTML = ''; } fight = null;
   }
 
   // ---- the code: presses as numbers in base 64, five bits a letter, each one the time since the last press in tenths of a millisecond and which button
@@ -80,7 +80,8 @@
     walked.forEach(function (w) { lost += w.cost; }); j.forEach(function (e) { if (!walked.some(function (w) { return e.at > w.from && e.at <= w.to; })) lost += e.cost; });
     return { all: mine.length, count: function (st) { return mine.filter(function (e) { return e.state === st; }).length; }, kept: T.unpriced ? Math.round(100 * f.dmg / f.t / dps) + '% of the list\'s average, luck included' : (100 * Math.max(0, 1 - Math.max(0, lost) / (dps * f.t))).toFixed(1) + '% kept' };
   }
-  function settings(f) {
+  function settings(f) { return (f.watched ? 'watched, the list played it, ' : '') + choices(f); }
+  function choices(f) {
     if (T.settings) return T.settings();
     var o = f.opt; return [f.race, f.racial && 'racial ' + f.racial.toLowerCase(), SPEC.pull && 'pull presses ' + (o.pull === 'own' ? 'your own' : 'done for you'), SPEC.stealth && (o.stealth ? 'from stealth' : 'not from stealth'),
       SPEC.walk && 'walking ' + (o.walker === 'own' ? 'your own' : 'done for you') + ', trap reach ' + o.trap + ' yd', 'next press shown ' + ({ slip: 'after a mistake', always: 'always' }[o.hint] || 'never'), f.auto.length && 'pressed for you: ' + f.auto.map(nameOf).join(', ')].filter(Boolean).join(', ');
@@ -133,7 +134,7 @@
   function link(text, url) { var a = el('a', '', text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
   var panel = el('div', 'panel'), form = el('form'), note = el('p'), openIt = button('btn', 'Report this fight', function () { form.hidden = !form.hidden; openIt.setAttribute('aria-expanded', !form.hidden); if (!form.hidden) { list(); fill(); pick.focus(); } });
   panel.id = 'export'; panel.hidden = form.hidden = true; form.onsubmit = function () { return false; }; openIt.setAttribute('aria-expanded', 'false');
-  panel.appendChild(el('p', '', 'Was a press marked wrong that looks right to you?')); panel.appendChild(openIt); panel.appendChild(form);
+  var ASK = 'Was a press marked wrong that looks right to you?', ask = el('p', '', ASK); panel.appendChild(ask); panel.appendChild(openIt); panel.appendChild(form);
   var pick = field('Which press looks wrong?', el('select'), 'exPick'), words = field('What would you have pressed, and why?', el('textarea'), 'exWords'), view = field('The whole report', el('textarea'), 'exView');
   words.rows = 2; words.maxLength = 400; view.rows = 9; view.readOnly = true;
   form.appendChild(el('p', '', 'This is all of it, and it stays on your computer until you paste it. The code in it, or the file for a long fight, says when you pressed what, so I can play your fight again.'));

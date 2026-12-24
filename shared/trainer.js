@@ -290,6 +290,7 @@
   var escAt = 0;
   function escape() {      // drops a cast, as it does in game, and never ends the fight: the Stop button does that
     if (!running || performance.now() - escAt < 250) return; escAt = performance.now();
+    if (watching) { say('The Stop button ends the fight.', 'note'); return; }
     lastKey = now; if (s.cast || s.q) act('cancel'); else say('Nothing to cancel. The Stop button ends the fight.', 'note');
   }
   function fire(c) {
@@ -307,7 +308,7 @@
     }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
     if (ev.code === 'Enter' && !running && (!rebinding || !listenFor)) { ev.preventDefault(); start(); return; }      // while changing keys, Enter still starts unless a tile is waiting for its key
-    var hold = SPEC.walk && !listenFor && holding(baseOf(ev)); if (hold && !(ev.shiftKey || ev.ctrlKey || ev.altKey) || hold && !order.some(function (k) { return keys[k] === combo(ev, baseOf(ev)); })) { ev.preventDefault(); arena.key(hold, true); lastKey = now; return; }
+    var hold = SPEC.walk && !listenFor && !(running && watching) && holding(baseOf(ev)); if (hold && !(ev.shiftKey || ev.ctrlKey || ev.altKey) || hold && !order.some(function (k) { return keys[k] === combo(ev, baseOf(ev)); })) { ev.preventDefault(); arena.key(hold, true); lastKey = now; return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
     var b = baseOf(ev); if (!b) return;
     if (fire(combo(ev, b)) || running) ev.preventDefault();
@@ -325,8 +326,12 @@
   // ---- the fight
   var pullAt = 0, from0 = -3;
   var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {};
-  function start() {
+  // Watching: the list plays the fight in the player's place, at the moment it wants each press. look/look.js has the button, the pause and the half speed.
+  var WATCH = window.WATCH = window.WATCH || {}, watching = false, lastFrame = 0;
+  WATCH.begin = function () { start(true); };
+  function start(watch) {
     if (!ready || running) return;
+    watching = WATCH.on = WATCH.was = watch === true; WATCH.paused = false; lastFrame = performance.now();
     if (rebinding) $('rebind').onclick();      // Start while changing keys: leave that mode and begin, where it used to do nothing
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
     seed = 1 + Math.floor(Math.random() * 2e9); idleFrom = null; judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
@@ -335,8 +340,8 @@
     now = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
     $('summary').className = 'panel'; $('feed').innerHTML = ''; $('fct').innerHTML = ''; $('stop').classList.add('on'); $('start').disabled = $('tStart').disabled = true; document.body.classList.remove('fought'); $('coach').className = '';
     track.forEach(function (o) { o.was = o.seen = false; o.end = 0; });
-    if (arena) { arena.place(s.dist); if (opt.walker === 'own') takeWalk(true); }
-    say(arena ? (walkMine ? 'You start ' + Math.round(s.dist) + ' yards away. The walking is yours.' : 'The walking is done for you. Watch when it goes in and out, and press a movement key to take it over.') : ownPull() ? pullText() : SPEC.opener || '', 'note'); requestAnimationFrame(frame);
+    if (arena) { arena.place(s.dist); if (opt.walker === 'own' && !watching) takeWalk(true); }
+    say(watching ? 'The list plays this one. Each press shows here with its line from the list.' : arena ? (walkMine ? 'You start ' + Math.round(s.dist) + ' yards away. The walking is yours.' : 'The walking is done for you. Watch when it goes in and out, and press a movement key to take it over.') : ownPull() ? pullText() : SPEC.opener || '', 'note'); requestAnimationFrame(frame);
   }
   function pullText() {      // what to press in the countdown, in the list's order
     var n = {}, l = []; SPEC.pull.forEach(function (id) { var x = SPEC.names[id]; if (!n[x]) { n[x] = 0; l.push(x); } n[x]++; });
@@ -351,7 +356,7 @@
   var WHY = { cooldown: "isn't ready yet", busy: '', cost: '', charges: 'has no charges', moving: "can't be cast on the move", range: 'is out of range', cannot: "can't be used yet", early: '' };
   function doPress(k) {
     if (!running) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); return; }
-    if (paused) return;
+    if (paused || watching) return;
     lastKey = now;
     if (arena && arena.away() && info[k].range > 0) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); refuse('You are facing the wrong way!'); return; }
     tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90);
@@ -388,6 +393,7 @@
     var p = h[k], e = { k: k, key: shown(p.Key) || p.Key, raw: p.Key, at: p.At / 1e9, state: 'ok', cost: 0 }; judged.push(e);
     if (p.Key === 'cancel') { e.state = 'cancel'; feed(e); return; }
     casts[e.key] = (casts[e.key] || 0) + 1;
+    if (watching) { e.want = p.Key; e.wantAt = e.at; feed(e); return; }      // the list's own press
     if (autoKeys[k]) { e.state = 'auto'; return; }
     var from = p.Off ? p.At : Math.min(p.At, p.Ready), walks = SPEC.walk ? call('walks') : null, list = presses(call('next', { seed: seed, history: h.slice(0, k), walks: walks, to: from / 1e9, count: 4 + (walks ? 3 : 0), luck: k + 1 })), i, hit = false;
     e.want = list.length ? list[0].key : null; e.wantAt = list.length ? list[0].at : null; e.from = from / 1e9;
@@ -440,8 +446,13 @@
     var mark = { ok: '✓', bad: '✗', close: '~', asking: '…', cancel: '·' }[e.state]; li.className = e.state;
     li.innerHTML = '<time>' + clock(e.at) + '</time><b>' + mark + '</b><span></span>';
     li.lastChild.textContent = e.state === 'cancel' ? arena ? 'Cast dropped' : 'Cast dropped with Esc' : e.state === 'asking' ? nameOf(e.key) + ', being measured' : e.state === 'ok' ? nameOf(e.key) + (e.graded && !late(e) ? ' (the list pressed ' + nameOf(shown(e.want) || e.want) + '; no real difference)' : '') : sentence(e) + ': ' + num(e.cost) + ' damage';
-    if (e.state === 'ok' && !e.graded && running) good('✓ ' + nameOf(e.key));
+    if (e.state === 'ok' && !e.graded && running) { if (watching) say(linesFor(e.key), 'ok'); else good('✓ ' + nameOf(e.key)); }
   }
+  function linesFor(key) {      // a button with two lines on the list gets both, since the sim doesn't say which one it was for
+    var id = B[key] && B[key].id, l = SPEC.list.filter(function (x) { return x.ids.indexOf(id) >= 0; }).map(function (x) { return plain(x.text); });
+    return l.length === 1 || l.length === 2 ? l.join(', or: ') : nameOf(key);
+  }
+  function plain(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
   function tipFor(key) { var k = shown(key), id = k && B[k] ? B[k].id : null, t = ''; if (id == null) return ''; SPEC.list.some(function (l) { if (l.ids.indexOf(id) >= 0) { t = l.text; return true; } }); return t; }
   function pause(e) {
     paused = true; pausedAt = performance.now();
@@ -454,13 +465,15 @@
 
   function frame() {
     if (!running || paused) return;
-    var real = (performance.now() - t0) / 1000;
+    var at = performance.now(), lap = Math.min(0.1, (at - lastFrame) / 1000), real = (at - t0) / 1000; lastFrame = at;
+    if (watching) { if (WATCH.paused) { requestAnimationFrame(frame); return; } real = now + lap * (WATCH.rate || 1); t0 = at - real * 1000; }
     if (real - now > 1.5) { t0 += (real - now - 0.05) * 1000; real = now + 0.05; }      // the tab was hidden: carry on from where it was
     var dt = real - now; now = real; s = step(now); after(); if (arena) { arena.tick(now, dt, s.spd || 7); if (arena.moving()) lastKey = now; weaving(); arena.draw(); }
     idleWatch();
-    if (now - wantAt > 0.12 && now > (ownPull() ? from0 : -0.4)) { wantAt = now; want = lined() ? lineAsk() : call('next', { seed: seed, to: askAt(), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } autos(); }
+    if (now - wantAt > 0.12 && now > (ownPull() ? from0 : -0.4)) { wantAt = now; want = lined() ? lineAsk() : call('next', { seed: seed, to: askAt(), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } if (!watching) autos(); }
+    if (watching) listPlays();
     events(); paint();
-    if (!s.over && now - Math.max(0, lastKey) > 25) { finish(true, 'No key for 25 seconds, so the fight was stopped.'); return; }
+    if (!s.over && !watching && now - Math.max(0, lastKey) > 25) { finish(true, 'No key for 25 seconds, so the fight was stopped.'); return; }
     if (s.over) finish(false); else requestAnimationFrame(frame);
   }
   function askAt() { return ownPull() ? now : Math.max(0, now); }
@@ -469,6 +482,18 @@
     if (!want || !want.length || now < 0 && !ownPull()) return;
     var w = want[0], k = shown(w.key); if (!k || !auto[k] || w.at > now + 0.13) return;
     autoKeys[s.presses] = 1; var r = act(w.key); if (r === 'cast') after(); else if (r !== 'queued') delete autoKeys[s.presses];
+  }
+
+  // One look at the list's next press, every frame. A press that only waits for the global cooldown or a cast goes in just before
+  // its end, into the game's own queue, and any other goes when it is due.
+  function listPlays() {
+    if (!want || !want.length || s.over || s.q || now < 0 && !ownPull()) return;
+    var w = want[0], free = Math.max(s.gcd, s.cast ? s.cast.e : 0), k = shown(w.key), queue = Math.abs(w.at - free) < 0.03;
+    if (w.at > now + (queue ? 0.06 : 0.035)) return;
+    if (!queue && w.at > now) { now = w.at + 0.001; s = step(now); }      // to the very moment: a walk in ends there, and the walk out can follow at once
+    var r = act(w.key); if (r !== 'cast' && r !== 'queued') { want = null; wantAt = now - 0.07; return; }
+    if (k) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 160); }
+    if (r === 'cast') after();
   }
 
   // ---- what happens on screen
@@ -552,6 +577,7 @@
   var idleFrom = null;
   function idleWatch() {
     var w = want && want.length ? want[0] : null, free = s && s.t >= 0 && !s.cast && !s.q && s.gcd - s.t <= 0;
+    if (watching) return;
     if (running && !paused && !arena && w && free && w.at <= now + 0.05 && !auto[shown(w.key)]) { if (idleFrom === null) idleFrom = now; } else if (running && (w || !free)) idleFrom = null;      // with nothing left on the list (the fight's last moments) the run stays open
   }
   function tail() { return running ? (idleFrom !== null && par ? Math.max(0, now - idleFrom - GRADE.LATE) * par.dps : 0) : summed ? summed.tail || 0 : 0; }
@@ -562,12 +588,13 @@
   function scoreNow() { var t = Math.max(1, s.t); return Math.max(0, 1 - lost() / (par.dps * t)); }
   function okLine() {      // a press still being measured is neither good nor bad yet
     var c = counted(), ok = c.filter(function (e) { return e.state === 'ok'; }).length, left = c.filter(function (e) { return e.state === 'asking'; }).length;
+    if (watching) { $('sOk').textContent = c.length; $('sOk').nextElementSibling.textContent = 'presses by the list'; return; }
     $('sOk').textContent = ok + ' / ' + (c.length - left); $('sOk').nextElementSibling.textContent = left ? 'good presses, ' + left + ' being measured' : 'good presses';
   }
   function counted() { return judged.filter(function (e) { return e.state !== 'auto' && e.state !== 'cancel'; }); }
   function paint() {
     var t = Math.max(0, s.t), dps = t > 0.5 ? s.dmg / t : 0, c = counted(), ok = c.filter(function (e) { return e.state === 'ok'; }).length;
-    $('sTime').textContent = clock(t) + ' / ' + clock(s.dur); $('sDps').textContent = num(dps); $('sPar').textContent = t >= 5 ? (100 * scoreNow()).toFixed(1) + '%' : '–'; okLine();
+    $('sTime').textContent = clock(t) + ' / ' + clock(s.dur); $('sDps').textContent = num(dps); $('sPar').textContent = t >= 5 && !watching ? (100 * scoreNow()).toFixed(1) + '%' : '–'; okLine();
     var hp = 100 * s.hp, ex = SPEC.exec && hp < SPEC.exec && s.t > 0; $('plateBar').firstElementChild.style.width = hp + '%'; $('plateHp').textContent = Math.ceil(hp) + '%'; $('plate').className = ex ? 'exec' : ''; if (ex && !wasExec) { wasExec = true; banner(SPEC.execText); SOUND.exec(); }
     $('pull').innerHTML = s.t < 0 ? Math.ceil(-s.t) + '<small>the pull</small>' : '';
     $('wOH').style.display = s.oh ? '' : 'none'; $('me').classList.toggle('far', SPEC.style === 'melee' && s.dist > 8);
@@ -593,7 +620,7 @@
     if (opt.theatre && $('scene').offsetHeight !== sceneH) fit();
   }
   function tiles() {
-    var gl = s.gcd - s.t, by = {}, first = want && want.length ? want[0] : null, showHint = opt.hint === 'always' || (opt.hint === 'slip' && (slipHint || (s.t < 0 && ownPull()))), hint = {}, w = null;
+    var gl = s.gcd - s.t, by = {}, first = want && want.length ? want[0] : null, showHint = watching || opt.hint === 'always' || (opt.hint === 'slip' && (slipHint || (s.t < 0 && ownPull()))), hint = {}, w = null;
     s.b.forEach(function (b) { by[b.key] = b; });
     // The next press is lit while the last one is still going. With SPEC.early it shows softly ("up next") through the whole cast
     // or cooldown, and turns full once a press would be taken: inside the 0.4 s the game queues a press for.
@@ -716,7 +743,7 @@
   // Until the player takes it, the walking is the list's own, played by the sim as on any other page: the ground only shows
   // it. A movement key during the fight hands it over from where the hunter stands, and from then on the sim is told.
   function takeWalk(atStart) {
-    if (!running || paused || walkMine) return;
+    if (!running || paused || walkMine || watching) return;
     s = mergeState(call('take')); walkMine = weaveOwn = true; tookAt = s.t; arena.place(s.dist); $('stepHint').textContent = '';
     if (!atStart) say('The walking is yours from here.', 'note');
   }
@@ -774,7 +801,7 @@
   var summed = null;
   function finish(stopped, why) {
     if (!running) return;
-    running = false; paused = false; endedAt = performance.now(); $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
+    running = false; paused = false; WATCH.on = false; endedAt = performance.now(); $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
     order.forEach(function (k) { tile[k].el.classList.remove('hint', 'soon'); });
     if (s.t < 10) { say(why || 'Stopped.', 'note'); return; }
     paint(); document.body.classList.add('fought'); var idle = stopped || idleFrom === null ? 0 : Math.max(0, now - idleFrom - GRADE.LATE) * par.dps; summed = { t: s.t, dur: s.dur, dmg: s.dmg, stopped: stopped, date: Date.now(), kept: false, tail: idle, idle: stopped && idleFrom !== null ? Math.max(0, now - idleFrom) : 0 }; say(why || (stopped ? 'Stopped at ' + clock(s.t) + '.' : 'The fight is over.'), 'note'); summary();
@@ -795,8 +822,17 @@
     d.querySelector('.cost').innerHTML = '−' + num(o.cost) + '<small>' + (o.n === 1 ? 'once' : o.n + ' times') + '</small>';
     d.querySelector('.why').innerHTML = (tipFor(o.want) ? tipFor(o.want) + '. ' : '') + 'At ' + o.at.slice(0, 8).join(', ') + (o.at.length > 8 ? ' and later' : '') + '.'; return d;
   }
+  function watched(el) {      // nothing to mark after a fight the list played: only what it did, next to what it usually does
+    okLine(); el.className = 'panel on'; el.innerHTML = '<h2>The list\'s fight</h2><p id="sumLine"></p><table id="versus"></table>';
+    $('sumLine').textContent = num(summed.dmg / summed.t) + ' damage a second over ' + clock(summed.t) + ', luck included. The list averages ' + num(par.dps) + ' over a full fight, give or take ' + num(par.sd) + '. This one isn\'t kept with your attempts.';
+    var share = summed.t / summed.dur, sums = {}, rows = '<tr><th>Button</th><th class="num">Pressed</th><th class="num">On average</th></tr>';
+    Object.keys(par.casts).forEach(function (k) { var x = shown(k); if (x) sums[x] = (sums[x] || 0) + par.casts[k]; });
+    order.forEach(function (k) { var l = (sums[k] || 0) * share, y = casts[k] || 0; if (l < 0.3 && !y) return; rows += '<tr><td>' + esc(B[k].name) + '</td><td class="num">' + y + '</td><td class="num">' + (l < 10 ? l.toFixed(1) : Math.round(l)) + '</td></tr>'; });
+    $('versus').innerHTML = rows;
+  }
   function summary() {
     var el = $('summary'), g = groups(), dps = summed.dmg / summed.t, score = Math.max(0, 1 - lost() / (par.dps * summed.t)), c = counted(), left = judged.filter(function (e) { return e.state === 'asking'; }).length, bad = c.filter(function (e) { return e.state === 'bad'; }).length;
+    if (watching) { watched(el); return; }
     okLine(); $('sPar').textContent = (100 * score).toFixed(1) + '%';      // the strip on top follows the measuring after the fight too
     el.className = 'panel on'; el.innerHTML = '<h2>This fight</h2><p id="sumLine"></p><div class="cols"><div><h2>Fix first</h2><div class="fixes" id="fixes"></div></div><div><h2>You against the list</h2><table id="versus"></table><p class="small" id="versusNote"></p></div></div>';
     $('sumLine').textContent = (tookAt !== null ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (summed.tail ? 'Nothing was pressed for the last ' + Math.round(summed.tail / par.dps) + ' seconds, which is counted at the list\'s pace. ' : '') + (summed.idle >= 3 ? 'Nothing was pressed for the last ' + Math.round(summed.idle) + ' seconds before the stop; that time is left out of the score. ' : '') + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.') + (!arena ? '' : tookAt === null ? ' The walking was done for you.' : tookAt > 0.5 ? ' The walking was done for you until ' + clock(tookAt) + ', and is counted from there.' : '');

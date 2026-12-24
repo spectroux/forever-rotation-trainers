@@ -133,11 +133,20 @@
 
   // the settings and the start button go first, then the fight. The line about your last press sits just above the bars.
   var stage = make('section', 'stage'), slot = make('div', 'slot'), go = make('div', 'gos'), setup = make('section', 'in setup'), again = make('button', 'btn again', 'Go again'), under = make('div', 'in under'), rest = make('div', 'in below');
+  // Watching a fight: the page plays the list's presses itself (WATCH.begin, in its own script) and reads the pause and the speed from here.
+  var WATCH = window.WATCH = window.WATCH || {}, show = make('button', 'btn watch', 'Watch a fight'), watchBar = make('div', 'watch-bar'), hold = make('button', 'btn', 'Pause<span> (Space)</span>'), slow = make('button', 'btn', 'Half speed');
+  show.title = 'The list plays a fight by itself, at real speed, with a word on each press'; WATCH.rate = 1; watchBar.appendChild(hold); watchBar.appendChild(slow); screen.appendChild(watchBar);
+  function begin() { this.blur(); if (WATCH.begin) WATCH.begin(); }
+  function holdOrGo() { WATCH.paused = !WATCH.paused; hold.firstChild.data = WATCH.paused ? 'Carry on' : 'Pause'; }
+  show.onclick = begin; hold.onclick = function () { this.blur(); holdOrGo(); };
+  slow.onclick = function () { this.blur(); WATCH.rate = WATCH.rate === 1 ? 0.5 : 1; slow.textContent = WATCH.rate === 1 ? 'Half speed' : 'Full speed'; };
+  window.addEventListener('keydown', function (ev) { if (!WATCH.on || ev.code !== 'Space' || ev.ctrlKey || ev.altKey || ev.metaKey) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) holdOrGo(); }, true);
+  if (sim) { var showBig = make('button', 'btn watch', 'Watch a fight'); showBig.onclick = begin; $('#tStart').insertAdjacentElement('afterend', showBig); }
   // The pages that run the sim keep their first panel round the fight, because theatre mode pins that panel over the window.
   var settings = all('.controls, details.more', play).filter(function (n) { return !n.parentElement.closest('details'); }), bars = $(sim ? '#mid' : '#cluster');
   stage.setAttribute('aria-label', 'The fight'); document.body.insertBefore(stage, wrap); stage.appendChild(sim ? play : screen);
   setup.setAttribute('aria-label', 'Settings'); settings.concat(go).forEach(function (n) { setup.appendChild(n); }); document.body.insertBefore(setup, stage);
-  go.appendChild($('#start')); go.appendChild($('#rebind')); if (sim) go.appendChild($('#theatre'));
+  go.appendChild($('#start')); go.appendChild(show); go.appendChild($('#rebind')); if (sim) go.appendChild($('#theatre'));
   slot.appendChild($('#verdict')); slot.appendChild(again); again.onclick = function () { this.blur(); $('#start').click(); }; bars.parentElement.insertBefore(slot, bars);
   if (sim) { document.body.classList.add('sim'); play.appendChild($('.stats', play)); $('.head', play).remove(); } else { stage.appendChild($('#next')); under.appendChild($('.stats', play)); }
   document.body.insertBefore(under, wrap);
@@ -157,13 +166,15 @@
   var start = $('#start'), rebind = $('#rebind'), stop = $('#stop');
   function watch() {
     var on = /^Stop/.test(start.textContent) || sim && stop.classList.contains('on'); document.body.classList.toggle('binding', rebind.textContent === 'Done');
+    all('.watch').forEach(function (b) { b.disabled = start.disabled || /^(Loading|Could)/.test(start.textContent); });
     if (on === fighting) return;
+    document.body.classList.toggle('watching', on && !!WATCH.on); again.textContent = WATCH.was ? 'Your turn' : 'Go again'; hold.firstChild.data = 'Pause';
     fighting = on; document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = links.inert = on;
     if (!sim) (on ? screen : go).insertBefore(start, on ? null : go.firstChild);      // this button is also how you stop
     if (!on) { document.body.classList.add('played'); return; }
     var box = stage.getBoundingClientRect(); if (!document.body.classList.contains('theatre') && (box.top < 0 || box.bottom > innerHeight)) stage.scrollIntoView();
   }
-  new MutationObserver(watch).observe(start, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(watch).observe(start, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true });
   new MutationObserver(watch).observe(rebind, { childList: true, characterData: true, subtree: true });
   if (sim) new MutationObserver(watch).observe(stop, { attributes: true, attributeFilter: ['class'] });
   paint(); watch();

@@ -175,7 +175,7 @@
 </style>
 <link rel="icon" href="look/mage.png">
 <link rel="stylesheet" href="shared/fx.css?v=b709f0ad">
-<link rel="stylesheet" href="look/look.css?v=d8e9c09e">
+<link rel="stylesheet" href="look/look.css?v=57040fc2">
 </head>
 <body style="--k: #a9aaf5">
 <div class="wrap">
@@ -729,28 +729,32 @@ var Engine = (function () {
   // The list played without a slip, for the figure to beat. It reacts as the sim does: a quarter of a second to see a proc or
   // a dropped effect, and a short pause after each channel. opts.without leaves a part out, to see what it is worth:
   // a spell's rule by its name, cut (never cut Wrack), amp, or bolt (Shadow Bolt where the list has Wrack).
+  // One look by the list: it presses what it wants now. The page's Watch button plays a fight this way too, with its own press.
+  function listLook(s, m, press) {
+    var wo = m.without || {};
+    var chan = channel(s), hard = s.cast && !chan;
+    if (s.t >= 0 || s.pulled) {
+      var room = s.P.maxMana - s.mana;
+      if (ready(s, 'rune') && room >= 1500) press(s, 'rune');
+      if (ready(s, 'pot') && room >= 2250) press(s, 'pot');
+      if (!chan && !hard && !wo.amp && !wo.agony && ready(s, 'amp') && !up(s, 'agony') && left(s) > END.amp && s.t >= s.gcdEnd - 0.03) press(s, 'amp');
+    }
+    if (s.chanEnded > m.wait) { m.wait = s.chanEnded; s.pauseFor = CLIP_LO + s.r() * (CLIP_HI - CLIP_LO); }
+    var until = Math.max(s.gcdEnd, hard ? s.cast.end : -99, s.chanEnded + s.pauseFor);
+    // a channel is looked at as each tick lands, as the sim does, and cut a moment after
+    if (chan) {
+      if (m.cutAt == null && s.t - (s.wrTick || -99) < 0.0201) { var w0 = advise(s); if (w0.cut && !wo.cut && !wo[w0.id]) { m.cutAt = s.t + CLIP_LO + s.r() * (CLIP_HI - CLIP_LO); m.cutId = w0.id; } }
+      if (m.cutAt != null && s.t >= m.cutAt - 1e-9) { m.cutAt = null; if (channel(s) && channel(s).left > 0) { if (m.cutId === 'agony' && !wo.amp && ready(s, 'amp') && left(s) > END.amp) press(s, 'amp'); press(s, m.cutId); } }
+    } else m.cutAt = null;
+    if (!chan && !s.queue && until - s.t <= 0.01 && (s.pulled || s.t >= 0 || !s.precast)) {
+      var w = advise(s, { late: true, react: BOT_REACT, skip: wo });
+      if (w.id !== 'wait' && !w.keep) press(s, wo.bolt && w.id === 'wrack' ? 'sb' : w.id);
+    }
+  }
   function bot(opts) {
-    var s = create(opts), wait = -99, cutAt = null, cutId = '', wo = opts.without || {};
+    var s = create(opts), m = { wait: -99, cutAt: null, cutId: '', without: opts.without };
     while (!s.over) {
-      var chan = channel(s), hard = s.cast && !chan;
-      if (s.t >= 0 || s.pulled) {
-        var room = s.P.maxMana - s.mana;
-        if (ready(s, 'rune') && room >= 1500) press(s, 'rune');
-        if (ready(s, 'pot') && room >= 2250) press(s, 'pot');
-        if (!chan && !hard && !wo.amp && !wo.agony && ready(s, 'amp') && !up(s, 'agony') && left(s) > END.amp && s.t >= s.gcdEnd - 0.03) press(s, 'amp');
-      }
-      if (s.chanEnded > wait) { wait = s.chanEnded; s.pauseFor = CLIP_LO + s.r() * (CLIP_HI - CLIP_LO); }
-      var until = Math.max(s.gcdEnd, hard ? s.cast.end : -99, s.chanEnded + s.pauseFor);
-      // a channel is looked at as each tick lands, as the sim does, and cut a moment after
-      if (chan) {
-        if (cutAt == null && s.t - (s.wrTick || -99) < 0.0201) { var w0 = advise(s); if (w0.cut && !wo.cut && !wo[w0.id]) { cutAt = s.t + CLIP_LO + s.r() * (CLIP_HI - CLIP_LO); cutId = w0.id; } }
-        if (cutAt != null && s.t >= cutAt - 1e-9) { cutAt = null; if (channel(s) && channel(s).left > 0) { if (cutId === 'agony' && !wo.amp && ready(s, 'amp') && left(s) > END.amp) press(s, 'amp'); press(s, cutId); } }
-      } else cutAt = null;
-      if (!chan && !s.queue && until - s.t <= 0.01 && (s.pulled || s.t >= 0 || !s.precast)) {
-        var w = advise(s, { late: true, react: BOT_REACT, skip: wo });
-        if (w.id !== 'wait' && !w.keep) press(s, wo.bolt && w.id === 'wrack' ? 'sb' : w.id);
-      }
-      advance(s, s.t + 0.02); if (opts.watch) opts.watch(s);
+      listLook(s, m, press); advance(s, s.t + 0.02); if (opts.watch) opts.watch(s);
     }
     return s;
   }
@@ -767,7 +771,7 @@ var Engine = (function () {
   }
 
   return { cancel: cancel, TAP_AT: TAP_AT, TAP_FINE: TAP_FINE, tapNeeded: tapNeeded, MANA_WARN: MANA_WARN, CORR_AT: CORR_AT, SIPHON_AT: SIPHON_AT, EARLY: EARLY, CUT_TICKS: CUT_TICKS, REACT: REACT, FLIGHT: FLIGHT, SPELLS: SPELLS, ORDER: ORDER, DOTS: DOTS, GROUP: GROUP, BASE: BASE,
-           GCD: GCD, PREPULL: PREPULL, END: END, rules: rules, create: create, press: press, advance: advance, advise: advise, barWord: barWord, bot: bot, par: par, up: up, rem: rem, nDots: nDots, coe: coe, trance: trance, isb: isb, amped: amped,
+           GCD: GCD, PREPULL: PREPULL, END: END, rules: rules, create: create, press: press, advance: advance, advise: advise, barWord: barWord, bot: bot, listLook: listLook, par: par, up: up, rem: rem, nDots: nDots, coe: coe, trance: trance, isb: isb, amped: amped,
            channel: channel, ticksDone: ticksDone, precastAt: precastAt, ready: ready, readyAt: readyAt, gcdOf: gcdOf, costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
@@ -1038,7 +1042,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return { kind: KIND_OF[about] || 'pull', title: S[e.id].name + (e.pulled ? ' at ' + clock(e.t) : ' before the pull') + ': the list wanted ' + nameOf(e.want), what: 'Why: ' + e.why + '.', tips: t };
   }
   function pause(info) {
-    if (!opt.coach || paused || !running || s.over) return;
+    if (watching || !opt.coach || paused || !running || s.over) return;
     if (info.kind && opt.quiet[info.kind]) {
       var cue = info.tips.filter(function (t) { return /^Cue:/.test(t); })[0];
       say('✗ ' + info.title + '. ' + (cue || info.what || ''), 'bad');
@@ -1080,9 +1084,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   function judged(e) {
     feed(e);
-    if (e.ok) say('✓ ' + S[e.id].name, 'ok');
+    if (e.ok) say(watching ? S[e.id].name + (e.why ? ': ' + e.why : '') : '✓ ' + S[e.id].name, 'ok');
     else say('✗ ' + S[e.id].name + '. ' + (pressedTip(e) || 'The list wanted ' + (e.want === 'wait' ? 'you to wait' : S[e.want].name) + ': ' + e.why + '.'), 'bad');
-    hintOn = opt.hint === 'always' || (opt.hint === 'slip' && !e.ok);
+    hintOn = watching || opt.hint === 'always' || (opt.hint === 'slip' && !e.ok);
     if (!e.ok) pause(castAdvice(e));
   }
   function showNew() { while (shown < s.log.length) { judged(s.log[shown]); shown++; } }
@@ -1090,7 +1094,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     [icons[id], keyBtn[id]].forEach(function (o) { if (!o) return; o.el.classList.add('flash'); setTimeout(function () { o.el.classList.remove('flash'); }, 90); });
   }
   function doPress(id) {
-    if (!running || paused) return;
+    if (!running || paused || watching) return;
     lastKeyT = s.t;
     var n = s.log.length, r = E.press(s, id);
     flash(id);
@@ -1099,6 +1103,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   // Esc drops the cast, the channel or the queued press, and never ends the fight: the Stop button does that.
   function stopCast() {
+    if (watching) return;
     lastKeyT = s.t;
     var r = E.cancel(s);
     if (!r.ok) { say('Nothing to cancel. The Stop button ends the fight.', 'note'); return; }
@@ -1106,21 +1111,27 @@ if (typeof module !== 'undefined') module.exports = Engine;
     say(r.queued ? 'Queued press dropped.' : S[r.id].name + (r.channel ? ' stopped early.' : ' cancelled: no mana spent, ' + r.spent.toFixed(1) + ' s gone.'), 'note');
     paint();
   }
-  function start() {
+  // Watching: the list plays the fight in the player's place. look/look.js has the button, the pause and the half speed.
+  var WATCH = window.WATCH = window.WATCH || {}, watching = false, lister = null;
+  WATCH.begin = function () { if (!running) start(true); };
+  function listKey(s, id) { var r = E.press(s, id); if (r && r.ok) flash(id); return r; }
+  function listPlays(dt) { for (var to = s.t + dt; s.t < to - 1e-9 && !s.over;) { E.listLook(s, lister, listKey); E.advance(s, Math.min(to, s.t + 0.02)); } }
+  function start(watch) {
     if (rebinding) $('rebind').onclick();   // Start also finishes changing keys
     s = E.create({ group: opt.group, dur: opt.dur, ampKey: opt.ampKey, queue: opt.queue, miss: opt.miss, seed: (Math.random() * 4294967296) >>> 0 });
-    running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0;
+    running = true; last = performance.now(); watching = WATCH.on = WATCH.was = watch === true; WATCH.paused = false; lister = { wait: -99, cutAt: null, cutId: '' }; hintOn = watching || opt.hint === 'always'; shown = 0; seenEv = 0;
     unpause(); freeAt = null; lastKeyT = s.t;
     $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur();
     say('Shadow Bolt ' + E.precastAt(s).toFixed(1) + ' seconds before the pull, then the Curse and the three effects.', 'note');
+    if (watching) say('The list plays this one. Each press shows here.', 'note');
     requestAnimationFrame(frame);
   }
   function frame(now) {
     if (!running) return;
-    if (paused) { last = now; requestAnimationFrame(frame); return; }
+    if (paused || watching && WATCH.paused) { last = now; requestAnimationFrame(frame); return; }
     var dt = (now - last) / 1000; last = now;
     if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
-    E.advance(s, s.t + dt);
+    if (watching) listPlays(dt * (WATCH.rate || 1)); else E.advance(s, s.t + dt);
     Fx.play(s, S);
     showNew();
     while (seenEv < s.events.length) {
@@ -1140,7 +1151,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       else if (freeAt == null) freeAt = s.t;
       else if (s.t - freeAt > IDLE_SLIP) { freeAt = null; pause(idleAdvice()); }
     }
-    if (!paused && !s.over && s.t - lastKeyT > IDLE_STOP) { abandon(); return; }
+    if (!watching && !paused && !s.over && s.t - lastKeyT > IDLE_STOP) { abandon(); return; }
     paint();
     if (s.over) finish(false); else requestAnimationFrame(frame);
   }
@@ -1256,7 +1267,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   // the log whatever its length (from STOP_LEAST seconds of fight), for when the player has to step away.
   var STOP_LEAST = 5;
   function finish(early, keep) {
-    unpause(); running = false; endedAt = performance.now(); $('start').textContent = 'Start (Enter)'; paint();
+    unpause(); running = false; WATCH.on = false; endedAt = performance.now(); $('start').textContent = 'Start (Enter)'; paint();
     if (early) {
       var ft = E.fightTime(s);
       if (!s.pulled || ft < (keep ? STOP_LEAST : 15)) { say(keep ? 'Stopped before the fight had got going: nothing to keep.' : 'Stopped.', 'note'); return; }
@@ -1264,6 +1275,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       s.dur = ft;
     }
     else say('Done. The summary is below.', 'note');
+    if (watching) { watched(s.dur, E.par({ group: s.group, dur: Math.round(s.dur), miss: s.miss > 0 }, 60).mean); return; }
     summary(early, keep);
   }
 
@@ -1361,6 +1373,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
     };
   }
 
+  function watched(ft, usual) {      // nothing to mark after a fight the list played
+    $('summary').innerHTML = '<h2>The list\'s fight</h2><p>' + num(s.total / ft) + ' damage a second over ' + clock(ft) + ', luck included. The list averages ' + num(usual) + ' here. This one isn\'t kept with your attempts.</p>' +
+      '<table><tr><th>Button</th><th class="num">Pressed</th></tr>' + E.ORDER.filter(function (id) { return s.casts[id]; }).map(function (id) { return '<tr><td>' + S[id].name + '</td><td class="num">' + s.casts[id] + '</td></tr>'; }).join('') + '</table>';
+    $('summary').className = 'panel on';
+  }
   function summary(early, keep) {
     var st = s.st, ft = s.dur, dps = s.total / ft, key = [s.group, Math.round(ft), s.miss > 0].join(':');
     var par = parCache[key] || (parCache[key] = E.par({ group: s.group, dur: Math.round(ft), miss: s.miss > 0 }, 60));
@@ -1429,9 +1446,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; }, press: doPress };   // for checking the pictures
 })();
 </script>
-<script src="look/look.js?v=473ec0f8" data-trainer="affliction"></script>
+<script src="look/look.js?v=84d54347" data-trainer="affliction"></script>
 <script src="shared/older.js?v=3f455a9a"></script>
-<script src="shared/export.js?v=fb84bf97"></script>
-<script src="shared/timeline.js?v=25304fb2"></script>
+<script src="shared/export.js?v=646e75b9"></script>
+<script src="shared/timeline.js?v=292f9029"></script>
 </body>
 </html>

@@ -161,11 +161,11 @@
     }
     function then(t, theirs) {
       var f = theirs ? fight.list : fight, bits = [], up = [], down = [], s = f.power.length ? at(f.power, t - 0.01) : null;
-      if (s && fight.res) bits.push((theirs ? 'It' : 'You') + ' had ' + (fight.res.pool ? Math.floor(s[1]) + ' ' + fight.res.name.toLowerCase() : Math.round(100 * s[1] / fight.res.max) + '% ' + fight.res.name.toLowerCase()) + (fight.res.points ? ' and ' + s[2] + (s[2] === 1 ? ' combo point' : ' combo points') : '') + '.');
+      if (s && fight.res) bits.push((theirs || fight.watched ? 'It' : 'You') + ' had ' + (fight.res.pool ? Math.floor(s[1]) + ' ' + fight.res.name.toLowerCase() : Math.round(100 * s[1] / fight.res.max) + '% ' + fight.res.name.toLowerCase()) + (fight.res.points ? ' and ' + s[2] + (s[2] === 1 ? ' combo point' : ' combo points') : '') + '.');
       f.auras.forEach(function (a, i) { var on = a.segs.filter(function (c) { return c[0] < t - 0.01 && c[1] > t - 0.01; })[0], left = on && a.ends && a.ends.length ? at(a.ends, t - 0.01)[1] - t : 0; if (on) up.push(a.name + (left > 0.05 ? ' (' + left.toFixed(1) + ' s left)' : '')); else if (a.kind !== 'proc' && share(a.segs, fight.t) >= 40) down.push(a.name); });
       if (up.length) bits.push('Up: ' + up.join(', ') + '.'); if (down.length) bits.push('Not up: ' + down.join(', ') + '.'); return bits.join(' ');
     }
-    if (!view.sel && !slips.length) why.appendChild(el('p', '', 'Tap any press to see what you had at the time.'));
+    if (!view.sel && !slips.length) why.appendChild(el('p', '', 'Tap any press to see what ' + (fight.watched ? 'the list' : 'you') + ' had at the time.'));
     // The trainer starts a fight on Enter, so keys used in here stay in here.
     host.onkeydown = function (ev) {
       if (/^(Enter|Space|Arrow)/.test(ev.code)) ev.stopPropagation(); if (document.activeElement !== scroll || !/^Arrow(Left|Right)$/.test(ev.code)) return;
@@ -302,7 +302,7 @@
   function label(e) { return e.getAttribute('aria-label') || e.textContent; }
   function show() {
     var was = panel.contains(document.activeElement) ? label(document.activeElement) : null; due = false;
-    var sel = view && view.sel && view.sel.at; shown.fight = fightOf(shown.rec, shown.t, shown.list); look = states(); panel.hidden = false;
+    var sel = view && view.sel && view.sel.at; shown.fight = fightOf(shown.rec, shown.t, shown.list); shown.fight.watched = shown.watched; look = states(); panel.hidden = false;
     if (view) view.sel = sel == null ? null : shown.fight.presses.filter(function (p) { return p.at === sel; })[0] || null; view = draw(panel, shown.fight, view);
     if (was !== null) { var to = [].filter.call(panel.querySelectorAll('button, .ftl-scroll'), function (e) { return label(e) === was; })[0]; if (to) to.focus({ preventScroll: true }); }
   }
@@ -334,7 +334,7 @@
     requestAnimationFrame(watch); var on = T.running(), s = T.state();
     if (on && !was) { run++; rec = Recorder(T, SPEC); shown = null; view = null; panel.hidden = true; strip.innerHTML = ''; tiles = []; }
     if (on && s) { rec.feed(s); if (recent) slide(); }
-    if (!on && was && s && s.t >= 10 && T.judged().length) { if (T.zero) shift(rec, T.zero()); rec.feed(s); var t = +Math.min(s.t, s.dur).toFixed(2); shown = { rec: trim(rec, t), t: t, list: null }; var mine = shown; show(); listFight(Math.min(0, rec.start), t, function (l) { if (shown === mine) { mine.list = l; due = true; if (!busy()) show(); } }); }
+    if (!on && was && s && s.t >= 10 && T.judged().length) { if (T.zero) shift(rec, T.zero()); rec.feed(s); var t = +Math.min(s.t, s.dur).toFixed(2); shown = { rec: trim(rec, t), t: t, list: null, watched: !!(window.WATCH && window.WATCH.was) }; var mine = shown; show(); if (!mine.watched) listFight(Math.min(0, rec.start), t, function (l) { if (shown === mine) { mine.list = l; due = true; if (!busy()) show(); } }); }
     was = on;
   })();
 })();

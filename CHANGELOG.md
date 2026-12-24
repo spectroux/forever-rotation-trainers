@@ -8,6 +8,7 @@
 - New look: pick a class on the hat, search by name or nickname, and change spec from inside a trainer.
 - Arcane Fire can use Rank 1 Fireball as the filler, and starts on it. Scorch is still there as a setting, and the list follows the choice.
 - Survival weaving has a trap reach setting: 5 yards, or 3 with its own circle. A trap placed too far out says so.
+- Watch a fight, on every trainer: the list plays it by itself at real speed, or half speed, with its line for each press. Space pauses it. A watched fight isn't kept with your attempts.
 - Esc cancels your cast on every trainer and never ends the fight. The Stop button does that.
 - Hits and procs are easier to see on every trainer: a straw dummy, a small burst where a hit lands, and arcs for procs. Casters and hunters stand back from the target. The Effects setting turns it all off.
 - With the next press shown, it now shows softly from the start of the cast or cooldown, and fully once the game would take the press.

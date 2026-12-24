@@ -120,6 +120,11 @@ button.pickw[aria-expanded=true] svg { transform: rotate(180deg); }
 .fighting .stage #start { position: absolute; left: 12px; top: 12px; z-index: 25; min-height: 44px; padding-inline: 14px; background: #0b0b0b; border-color: #777; color: #fff; font-weight: 500; font-size: 15px; }
 .fighting .stage #start:hover { border-color: #fff; }
 .stage #stop { left: 12px; right: auto; top: 64px; min-height: 44px; font-size: 15px; }
+/* watching: pause and speed beside Stop; there is nothing to save, so that button goes */
+.watch-bar { display: none; position: absolute; left: 88px; top: 12px; z-index: 25; gap: 8px; } .watching .watch-bar { display: flex; } .stage .watch-bar .btn { min-height: 44px; padding-inline: 14px; font-size: 15px; }
+@media (max-width: 480px) { .watch-bar { left: 12px; top: 64px; flex-direction: column; } .watch-bar span { display: none; } .stage .watch-bar .btn { padding-inline: 8px !important; font-size: 14px !important; } }
+.watching #sPar, .watching #sPar + span { display: none !important; } .watching .stat:has(#sPar) { display: none !important; }
+.watching:not(.sim) .stage #stop { display: none; } .watching .stage #keys .ic { cursor: default; } .theatre.fighting #tbar .watch, #tbar .watch:disabled { display: none; }
 .stage #next { text-align: center; padding: 6px 12px 0; color: #d8d8d8; font-size: 15px; }
 .stage #coach { border-radius: 0; border: 2px solid #ffb454; background: #000; box-shadow: none; }
 .stage #coach h3 { color: #ffb454; } .stage #coach p, .stage #coach li { font-size: 15px; }

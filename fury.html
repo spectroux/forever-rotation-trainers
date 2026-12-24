@@ -198,7 +198,7 @@
 </style>
 <link rel="icon" href="look/mage.png">
 <link rel="stylesheet" href="shared/fx.css?v=b709f0ad">
-<link rel="stylesheet" href="look/look.css?v=d8e9c09e">
+<link rel="stylesheet" href="look/look.css?v=57040fc2">
 </head>
 <body style="--k: #d3aa7c">
 <div class="wrap">
@@ -822,7 +822,8 @@ var Engine = (function () {
     while (!s.over && guard++ < 200000) { listPress(s); advance(s, s.t + 0.05); if (opts.watch) opts.watch(s); }
     return s;
   }
-  function listPress(s) {
+  function listPress(s, own) {      // own: the page's press, when its Watch button plays the fight
+      var press_ = own || press;
       var a;
       if (s.t >= s.t0) {
         a = advise(s, { bot: true });
@@ -830,12 +831,12 @@ var Engine = (function () {
           if (a.gcd !== 'bt' && a.gcd !== 'ww' && a.gcd !== 'ex') s.late = null;
           else if (s.t >= s.gcdEnd - 1e-9) { if (s.late == null) s.late = s.t + s.without.lag; if (s.t < s.late - 1e-9) return; s.late = null; }
         }
-        if (a.off.hs) press(s, 'hs');
-        if (a.off.br) press(s, 'br');
-        if (a.off.pot) press(s, 'pot');
+        if (a.off.hs) press_(s, 'hs');
+        if (a.off.br) press_(s, 'br');
+        if (a.off.pot) press_(s, 'pot');
         if (a.off.hs || a.off.br || a.off.pot) a = advise(s, { bot: true });      // the potion or Bloodrage may have paid for a strike
-        if (a.gcd === 'zs' || (a.gcd === 'bs' && s.t >= s.gcdEnd - 1e-9)) { press(s, a.gcd); a = advise(s, { bot: true }); }
-        if (a.gcd !== 'wait' && a.gcd !== 'bs' && a.gcd !== 'zs' && s.t >= s.gcdEnd - 1e-9) press(s, a.gcd);
+        if (a.gcd === 'zs' || (a.gcd === 'bs' && s.t >= s.gcdEnd - 1e-9)) { press_(s, a.gcd); a = advise(s, { bot: true }); }
+        if (a.gcd !== 'wait' && a.gcd !== 'bs' && a.gcd !== 'zs' && s.t >= s.gcdEnd - 1e-9) press_(s, a.gcd);
       }
   }
 
@@ -890,7 +891,7 @@ var Engine = (function () {
   }
 
   return { SPELLS: SPELLS, ORDER: ORDER, LEVELS: LEVELS, MODES: MODES, MH: MH, OH: OH, GCD: GCD, HS_AT: HS_AT, HS_FINE: HS_FINE, POT_AT: POT_AT, WEAVE_AT: WEAVE_AT, KEEP: KEEP, EXEC: EXEC, MH_RAGE: MH_RAGE, OH_RAGE: OH_RAGE, WF: WF,
-           rules: rules, create: create, press: press, advance: advance, advise: advise, judge: judge, bot: bot, par: par, price: price, WORTH: WORTH, NO_DW: NO_DW, copy: copy, playOn: playOn,
+           rules: rules, create: create, press: press, advance: advance, advise: advise, judge: judge, bot: bot, listPress: listPress, par: par, price: price, WORTH: WORTH, NO_DW: NO_DW, copy: copy, playOn: playOn,
            fightTime: fightTime, left: left, exec: exec, haste: haste, cdLeft: cdLeft, gcdLeft: gcdLeft, rendUp: rendUp, opUp: opUp, swingLeft: swingLeft, swingShare: swingShare };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
@@ -1113,7 +1114,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return false;
   }
   window.addEventListener('keydown', function (ev) {
-    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) { lastKeyT = s.t; say('Nothing to cancel. The Stop button ends the fight.', 'note'); } return; }
+    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) { lastKeyT = s.t; if (!watching) say('Nothing to cancel. The Stop button ends the fight.', 'note'); } return; }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
     if (ev.code === 'Enter' && !running && !listenFor) { ev.preventDefault(); start(); return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
@@ -1169,7 +1170,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   // ---- stop on a slip
   function pause(info) {
-    if (!opt.coach || paused || !running) return;
+    if (watching || !opt.coach || paused || !running) return;
     paused = info;
     $('coachTitle').textContent = info.title; $('coachWhat').textContent = info.what; $('coachTip').textContent = info.tip || '';
     $('coach').className = 'on';
@@ -1186,11 +1187,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var f = $('feed'); f.insertBefore(li, f.firstChild);
     while (f.children.length > 7) f.removeChild(f.lastChild);
   }
+  function ruleOf(id) { var l = E.rules(opt.level, opt.wf, opt.shout).filter(function (x) { return x[0] === id; })[0]; return l ? l[1] : ''; }
   function showNew() {
     while (shown < s.log.length) {
       var e = s.log[shown++];
       feed(e);
-      if (e.ok) { say(pressName(e) + ' ✓', 'ok'); slipHint = false; }
+      if (e.ok) { say(watching ? ruleOf(e.id) || pressName(e) : pressName(e) + ' ✓', 'ok'); slipHint = false; }
       else { say(slipText(e), 'bad'); slipHint = true; pause({ title: S[e.by || e.id].name + ' was off the list', what: slipText(e), tip: TIP[e.slip] || '' }); }
     }
   }
@@ -1285,7 +1287,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
 
   function doPress(id) {
-    if (!running || paused) return;
+    if (!running || paused || watching) return;
     lastKeyT = s.t;
     var n = s.log.length, r = E.press(s, id);
     flash(id);
@@ -1293,14 +1295,20 @@ if (typeof module !== 'undefined') module.exports = Engine;
     else if (!r.ok && r.why === 'not ready yet') refused(id, r.why);
     else if (!r.ok && !r.quiet && r.why && !/rage|stance|health|dodges/.test(r.why)) say(S[id].name + ': ' + r.why + '.', 'note');
   }
-  function start() {
+  // Watching: the list plays the fight in the player's place. look/look.js has the button, the pause and the half speed.
+  var WATCH = window.WATCH = window.WATCH || {}, watching = false;
+  WATCH.begin = function () { if (!running) start(true); };
+  function listKey(s, id) { var r = E.press(s, id); if (r && r.ok) flash(id === 'bs' || id === 'zs' ? 'st' : id); return r; }
+  function listPlays(dt) { for (var to = s.t + dt; s.t < to - 1e-9 && !s.over;) { E.listPress(s, listKey); E.advance(s, Math.min(to, s.t + 0.05)); } }
+  function start(watch) {
     if (rebinding) $('rebind').onclick();   // Start also finishes changing keys
     var o = setup();
     par = E.par(o, 30);
     s = E.create(Object.assign({ snaps: true, seed: (Math.random() * 4294967296) >>> 0 }, o));
-    running = true; wound = { mh: false, oh: false }; rageWas = s.rage; audio(); last = performance.now(); shown = 0; seenEv = 0; slipHint = false; paused = null; lastKeyT = 0;
+    watching = WATCH.on = WATCH.was = watch === true; WATCH.paused = false; running = true; wound = { mh: false, oh: false }; rageWas = s.rage; audio(); last = performance.now(); shown = 0; seenEv = 0; slipHint = false; paused = null; lastKeyT = 0;
     $('coach').className = ''; $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur(); $('stop').className = 'btn on';
     say('The opener is done for you: Bloodrage, ' + (opt.shout ? 'Battle Shout, ' : '') + 'Reckless Swings and a charge. You arrive with 53 rage. Death Wish waits for ' + clock(Math.max(0, opt.dur - 30)) + '.', 'note');
+    if (watching) say('The list plays this one. Each press shows here.', 'note');
     requestAnimationFrame(frame);
   }
   $('start').onclick = function () { if (running) finish(true, false); else start(); };
@@ -1308,10 +1316,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   function frame(now) {
     if (!running) return;
-    if (paused) { last = now; requestAnimationFrame(frame); return; }
+    if (paused || watching && WATCH.paused) { last = now; requestAnimationFrame(frame); return; }
     var dt = (now - last) / 1000; last = now;
     if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
-    E.advance(s, s.t + dt);
+    if (watching) listPlays(dt * (WATCH.rate || 1)); else E.advance(s, s.t + dt);
     showNew();
     while (seenEv < s.events.length) {
       var ev = s.events[seenEv++];
@@ -1330,7 +1338,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       else if (ev.kind === 'hit') hitShown(ev.id, ev.n);
       else if (ev.kind === 'tick') numberText(Math.round(ev.n), 't');
     }
-    if (!s.over && s.t > 0 && s.t - lastKeyT > IDLE_STOP) { say('No key for ' + IDLE_STOP + ' seconds: the fight was stopped and not kept.', 'note'); finish(true, false, true); return; }
+    if (!watching && !s.over && s.t > 0 && s.t - lastKeyT > IDLE_STOP) { say('No key for ' + IDLE_STOP + ' seconds: the fight was stopped and not kept.', 'note'); finish(true, false, true); return; }
     windUp(); rageMoves(); paint();
     if (s.over) finish(false, true); else requestAnimationFrame(frame);
   }
@@ -1397,7 +1405,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     $('arcL').classList.toggle('on', opOn); $('arcR').classList.toggle('on', opOn);
     $('opText').className = opOn ? 'on' : ''; if (opOn) $('opText').textContent = 'OVERPOWER ' + Math.max(0, s.opEnd - s.t).toFixed(1);
     // tiles
-    var hintOn = opt.hint === 'always' || (opt.hint === 'slip' && slipHint), w = hintOn && s.t >= 0 ? wanted() : null, gl = E.gcdLeft(s);
+    var hintOn = watching || opt.hint === 'always' || (opt.hint === 'slip' && slipHint), w = hintOn && s.t >= 0 ? wanted() : null, gl = E.gcdLeft(s);
     shownIds().forEach(function (id) {
       var o = tile[id], sp = S[id], cd = E.cdLeft(s, id === 'st' ? 'stance' : id), g = sp.gcd ? gl : 0, sw = 0;
       if (id === 'st') { paintSwap(o); var cost = Math.max(0, Math.floor(s.rage - E.KEEP)); o.n.textContent = cost ? '-' + cost : ''; o.n.className = 'n' + (cost > 15 ? ' dear' : ''); }
@@ -1422,13 +1430,19 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function attempts() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]') || []; } catch (e) { return []; } }
   function keepAttempt(rec) { var a = attempts(); a.push(rec); if (a.length > LOG_KEEP) a = a.slice(a.length - LOG_KEEP); try { localStorage.setItem(LOG_KEY, JSON.stringify(a)); } catch (e) {} }
   function finish(early, keep, quiet) {
-    running = false; endedAt = performance.now(); paused = null; $('coach').className = '';
+    WATCH.on = false; running = false; endedAt = performance.now(); paused = null; $('coach').className = '';
     $('start').textContent = 'Start (Enter)'; $('stop').className = 'btn';
     var ft = s ? E.fightTime(s) : 0;
     if (!s || ft < STOP_LEAST) { if (!quiet) say('Stopped before the fight got going.', 'note'); return; }
-    paint(); summary(early, keep && !quiet);
+    paint(); if (watching) watched(ft, par.dps); else summary(early, keep && !quiet);
   }
   function tr(a, b, c) { return '<tr><td class="dim">' + a + '</td><td class="num">' + b + '</td>' + (c == null ? '' : '<td class="num dim">' + c + '</td>') + '</tr>'; }
+  function watched(ft, usual) {      // nothing to mark after a fight the list played
+    var n = {}; s.log.forEach(function (e) { n[e.id] = (n[e.id] || 0) + 1; });
+    $('summary').innerHTML = '<h2>The list\'s fight</h2><p>' + num(s.total / ft) + ' damage a second over ' + clock(ft) + ', luck included. The list averages ' + num(usual) + ' here. This one isn\'t kept with your attempts.</p>' +
+      '<table><tr><th>Button</th><th class="num">Pressed</th></tr>' + E.ORDER.filter(function (id) { return n[id]; }).map(function (id) { return '<tr><td>' + S[id].name + '</td><td class="num">' + n[id] + '</td></tr>'; }).join('') + '</table>';
+    $('summary').className = 'panel on';
+  }
   function summary(early, keep) {
     var ft = E.fightTime(s), dps = s.total / ft, st = s.st, share = ft / s.dur, P = par.st, pct = Math.round(100 * dps / par.dps), ok = 0, kinds = {};
     s.log.forEach(function (e) { if (e.ok) ok++; else { var k = e.slip + (e.by || e.id); (kinds[k] = kinds[k] || { n: 0, e: e, all: [] }).n++; kinds[k].all.push(e); } });
@@ -1563,9 +1577,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (/[?&]debug\b/.test(location.search)) window.trainer = { E: E, state: function () { return s; }, opt: opt, press: doPress };
 })();
 </script>
-<script src="look/look.js?v=473ec0f8" data-trainer="fury"></script>
+<script src="look/look.js?v=84d54347" data-trainer="fury"></script>
 <script src="shared/older.js?v=3f455a9a"></script>
-<script src="shared/export.js?v=fb84bf97"></script>
-<script src="shared/timeline.js?v=25304fb2"></script>
+<script src="shared/export.js?v=646e75b9"></script>
+<script src="shared/timeline.js?v=292f9029"></script>
 </body>
 </html>
