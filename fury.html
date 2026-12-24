@@ -817,7 +817,7 @@ var Engine = (function () {
   // ---- the list, played by itself
   function bot(opts) {
     var s = create(opts), guard = 0;
-    while (!s.over && guard++ < 200000) { listPress(s); advance(s, s.t + 0.05); }
+    while (!s.over && guard++ < 200000) { listPress(s); advance(s, s.t + 0.05); if (opts.watch) opts.watch(s); }
     return s;
   }
   function listPress(s) {
@@ -1560,5 +1560,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
 })();
 </script>
 <script src="look/look.js" data-trainer="fury"></script>
+<script src="shared/older.js"></script>
+<script src="shared/export.js"></script>
+<script src="shared/timeline.js"></script>
 </body>
 </html>

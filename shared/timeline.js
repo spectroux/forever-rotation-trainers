@@ -31,7 +31,8 @@
     var bad = slips.filter(function (p) { return p.state === 'bad'; }).length;
 
     host.appendChild(el('h2', '', 'Fight timeline'));
-    host.appendChild(el('p', 'ftl-sum', waiting ? 'Still measuring ' + waiting + (waiting === 1 ? ' press.' : ' presses.') : !slips.length ? 'Nothing here cost enough to mark.' :
+    var flat = fight.priced === false;      // the page says only whether a press was on the list
+    host.appendChild(el('p', 'ftl-sum', flat ? (slips.length ? slips.length + (slips.length === 1 ? ' press' : ' presses') + ' off the list. Tap a mark to see why.' : 'Every press was on the list.') : waiting ? 'Still measuring ' + waiting + (waiting === 1 ? ' press.' : ' presses.') : !slips.length ? 'Nothing here cost enough to mark.' :
       (bad ? bad + (bad === 1 ? ' real mistake' : ' real mistakes') : 'No real mistakes') + (slips.length > bad ? ' and ' + (slips.length - bad) + ' slightly behind' : '') + '. Tap a mark to see why.'));
 
     // ---- the whole fight in one strip, with the part on screen framed
@@ -69,10 +70,10 @@
 
     var axis = row('axis', ''), lp = fight.list ? fight.list.presses : [];
     if (both) [['You', fight.presses, ''], ['The list', lp, ' them']].forEach(function (x) { var r = row('lane' + x[2], x[0], x[1].filter(function (p) { return !p.off; }).length + ' presses'); x[1].forEach(function (p) { block(r, p, x[2]); }); });
-    var waits = slips.filter(function (p) { return p.wantAt != null && p.at - p.wantAt > LATE; });
+    var waits = slips.filter(function (p) { return p.wantAt != null && p.at - p.wantAt > LATE; }).concat(fight.presses.filter(function (p) { return p.gap; }));
     if (waits.length) {
-      var wr = row('waits', 'Waited too long');
-      waits.forEach(function (p) { var d = put(wr, 'ftl-wait', p.wantAt, p.at, 4); d.appendChild(el('span', '', (p.at - p.wantAt).toFixed(1) + ' s')); d.onclick = function () { pick(p, false); }; });
+      var wr = row('waits', flat ? 'Nothing going' : 'Waited too long');
+      waits.forEach(function (p) { var d = put(wr, 'ftl-wait', p.gap ? p.at - p.gap : p.wantAt, p.at, 4); d.appendChild(el('span', '', (p.gap || p.at - p.wantAt).toFixed(1) + ' s')); d.onclick = function () { pick(p, false); }; });
     }
     fight.rows.forEach(function (q) {
       var mine = fight.presses.filter(function (p) { return p.key === q.key; }), theirs = lp.filter(function (p) { return p.key === q.key; });
@@ -103,7 +104,7 @@
       charts.push([pr, 1, fight.res.max, fight.power]); if (both) charts.push([pr, 1, fight.res.max, fight.list.power, true]); full.forEach(function (c) { put(pr, 'ftl-full', c[0], c[1], 2); });
       if (fight.res.points) { var cr = row('points', 'Combo points'); charts.push([cr, 2, 5, fight.power]); if (both) charts.push([cr, 2, 5, fight.list.power, true]); }
     }
-    if (both && slips.length) { var sum = 0, steps = [[from, 0]]; slips.forEach(function (p) { sum += p.cost; steps.push([p.at, sum]); }); charts.push([row('lost', 'Damage lost', num(sum) + ' in all'), 1, sum, steps, false, true]); }
+    if (both && slips.length && !flat) { var sum = 0, steps = [[from, 0]]; slips.forEach(function (p) { sum += p.cost; steps.push([p.at, sum]); }); charts.push([row('lost', 'Damage lost', num(sum) + ' in all'), 1, sum, steps, false, true]); }
     if (from < 0) put(field, 'ftl-pull', 0, 0, 2);
     var line = el('div', 'ftl-line'); field.appendChild(line);
 
@@ -149,11 +150,11 @@
     function tell(p) {
       why.innerHTML = ''; var theirs = lp.indexOf(p) >= 0, head = el('p', 'ftl-head ' + (theirs ? 'them' : p.state)), n = name[p.key], w = name[p.want] || 'something else', gap = p.wantAt == null ? 0 : p.at - p.wantAt, same = p.want === p.key;
       head.appendChild(el('time', '', fine(p.at))); head.appendChild(el('b', '', n));
-      head.appendChild(el('span', '', theirs ? 'the list, in its own fight' : { ok: 'good', bad: '✗ real mistake', close: '~ slightly behind', asking: 'being measured', auto: 'pressed for you' }[p.state])); why.appendChild(head);
+      head.appendChild(el('span', '', theirs ? 'the list, in its own fight' : { ok: 'good', bad: flat ? '✗ off the list' : '✗ real mistake', close: '~ slightly behind', asking: 'being measured', auto: 'pressed for you' }[p.state])); why.appendChild(head);
       if (marked(p)) {
-        var text = same ? (gap > 0.05 ? 'The right press, ' + gap.toFixed(1) + ' s late.' : 'Pressed before the list would have used it.') : !p.want ? 'The list waits here.' : gap < -0.6 ? 'Too soon. The list waits ' + (-gap).toFixed(1) + ' s, then presses ' + w + '.' :
+        var text = p.want === 'wait' ? 'The list waits here.' : same ? (flat ? 'The right spell, at the wrong moment.' : gap > 0.05 ? 'The right press, ' + gap.toFixed(1) + ' s late.' : 'Pressed before the list would have used it.') : !p.want ? 'The list waits here.' : gap < -0.6 ? 'Too soon. The list waits ' + (-gap).toFixed(1) + ' s, then presses ' + w + '.' :
           'The list presses ' + w + ' here' + (gap > LATE ? ', ' + gap.toFixed(1) + ' s earlier.' : '.');
-        why.appendChild(el('p', '', text + ' It cost about ' + num(p.cost) + ' damage, or ' + (p.cost / fight.dps).toFixed(1) + ' s of the list\'s.'));
+        why.appendChild(el('p', '', flat ? text + (p.why ? ' Why: ' + p.why.replace(/\.$/, '') + '.' : '') : text + ' It cost about ' + num(p.cost) + ' damage, or ' + (p.cost / fight.dps).toFixed(1) + ' s of the list\'s.'));
         if (p.tip) why.appendChild(el('p', '', 'From the list: ' + p.tip + '.'));
       } else if (p.state === 'ok' && p.want && !same) why.appendChild(el('p', '', 'The list presses ' + w + ' here, with no real difference.'));
       why.appendChild(el('p', 'ftl-then', then(p.at, theirs)));
@@ -176,19 +177,19 @@
     scroll.addEventListener('pointermove', function (ev) {
       if (ev.pointerType !== 'mouse') return; var b = scroll.getBoundingClientRect(), t = (ev.clientX - b.left + scroll.scrollLeft) / pps + from, hit = marks.filter(function (m) { return m[1] === ev.target; })[0], g = grid.getBoundingClientRect();
       if (t > fight.t) { tip.style.display = 'none'; return; }
-      var s = fight.power.length ? at(fight.power, t) : null; tip.textContent = hit ? fine(hit[0].at) + ' ' + name[hit[0].key] + (lp.indexOf(hit[0]) >= 0 ? ', the list' : '') + ({ bad: ', real mistake', close: ', slightly behind' }[hit[0].state] || '') : fine(t) + (s && fight.res ? ', ' + num(s[1]) + ' ' + fight.res.name.toLowerCase() : '');
+      var s = fight.power.length ? at(fight.power, t) : null; tip.textContent = hit ? fine(hit[0].at) + ' ' + name[hit[0].key] + (lp.indexOf(hit[0]) >= 0 ? ', the list' : '') + ({ bad: flat ? ', off the list' : ', real mistake', close: ', slightly behind' }[hit[0].state] || '') : fine(t) + (s && fight.res ? ', ' + num(s[1]) + ' ' + fight.res.name.toLowerCase() : '');
       tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX - g.left + 12, g.width - tip.offsetWidth - 4) + 'px'; tip.style.top = ev.clientY - g.top + 16 + 'px';
     });
     scroll.addEventListener('pointerleave', function () { tip.style.display = 'none'; });
 
     var key = el('ul', 'ftl-key');
-    [['ftl-press ok', 'your press, as long as it kept you busy'], ['ftl-press bad', 'real mistake'], ['ftl-press close', 'slightly behind'], ['ftl-cd', 'on cooldown']].concat(fight.list ? [[both ? 'ftl-press them' : 'ftl-list', 'the list, in a fight of its own']] : []).forEach(function (x) { var li = el('li'); li.appendChild(el('i', x[0])); li.appendChild(document.createTextNode(x[1])); key.appendChild(li); });
+    [['ftl-press ok', 'your press, as long as it kept you busy'], ['ftl-press bad', flat ? 'off the list' : 'real mistake']].concat(flat ? [] : [['ftl-press close', 'slightly behind']], [['ftl-cd', 'on cooldown']],fight.list ? [[both ? 'ftl-press them' : 'ftl-list', 'the list, in a fight of its own']] : []).forEach(function (x) { var li = el('li'); li.appendChild(el('i', x[0])); li.appendChild(document.createTextNode(x[1])); key.appendChild(li); });
     host.appendChild(key);
     if (fight.list) host.appendChild(el('p', 'small', 'The list plays a separate fight, so its procs and crits fall differently. ' + (both ? 'Tap one of its presses to see what it had when it chose that. ' : '') + 'The marks on your presses come from your own fight.'));
 
     var left = view.left; lay(); scroll.scrollLeft = left * field.offsetWidth; framed();
     if (view.sel) pick(view.sel, null);
-    if (!view.touched && !waiting && slips.length) pick(slips.slice().sort(function (a, b) { return b.cost - a.cost; })[0], 'now'), view.touched = false;      // opens on the one that cost most
+    if (!view.touched && !waiting && slips.length) pick(flat ? slips[0] : slips.slice().sort(function (a, b) { return b.cost - a.cost; })[0], 'now'), view.touched = false;      // opens on the one that cost most
     if (host.ftlSize) host.ftlSize.disconnect();
     var wide = scroll.clientWidth; host.ftlSize = new ResizeObserver(function () { if (scroll.clientWidth === wide || !scroll.clientWidth) return; wide = scroll.clientWidth; var l = view.left; lay(); scroll.scrollLeft = l * field.offsetWidth; framed(); }); host.ftlSize.observe(scroll);
     return view;
@@ -203,7 +204,7 @@
   function differences(fight) {
     var l = fight.list, t = fight.t, all = [], box = el('div', 'ftl-diff');
     function add(what, a, b, weight, unit, least) { if (Math.abs(a - b) >= least) all.push({ what: what, a: a, b: b, w: Math.abs(a - b) * weight, unit: unit }); }
-    fight.auras.forEach(function (x, i) { if (x.kind !== 'proc' && l.auras[i] && fight.rows.some(function (q) { return q.name === x.name; })) add(x.name + ' up', share(x.segs, t), share(l.auras[i].segs, t), t / 100, '%', 5); });
+    fight.auras.forEach(function (x, i) { if (x.kind !== 'proc' && l.auras[i] && (x.main || fight.rows.some(function (q) { return q.name === x.name; }))) add(x.name + ' up', share(x.segs, t), share(l.auras[i].segs, t), t / 100, '%', 5); });
     fight.rows.forEach(function (q) { var n = function (f) { return f.presses.filter(function (p) { return p.key === q.key; }).length; }, a = n(fight), b = n(l); add(q.name + ' pressed', a, b, 1.5, '', Math.min(a, b) <= 3 ? 1 : 2); });
     if (!(fight.res && fight.res.pool)) add('Time with nothing going', idle(fight.presses, t), idle(l.presses, t), 1, ' s', 2);
     if (fight.res && fight.res.pool) add(fight.res.name + ' full', seconds(capped(fight.power, fight.res.max, t)), seconds(capped(l.power, fight.res.max, t)), 1, ' s', 1);
@@ -219,7 +220,7 @@
 
   // ---------------------------------------------------------------- recording: fed the sim's state again and again, keeps only what changes
   function Recorder(T, SPEC) {
-    var r = { cds: {}, power: [], casts: [], auras: SPEC.track.map(function (x) { return { name: x.name.replace(/ [IVX]+$/, ''), icon: x.icon, kind: x.kind, segs: [], ends: [] }; }) }, cd = {}, on = [], cast = null, ending = [];
+    var r = { cds: {}, power: [], casts: [], auras: SPEC.track.map(function (x) { return { name: x.name.replace(/ [IVX]+$/, ''), icon: x.icon, kind: x.kind, main: x.main, segs: [], ends: [] }; }) }, cd = {}, on = [], cast = null, ending = [];
     r.feed = function (s) {
       var t = s.t, pool = s.men || s.mrage; if (r.start == null) r.start = t;
       var last = r.power[r.power.length - 1], have = s.men ? s.en : s.mrage ? s.rage : s.mana;
@@ -249,6 +250,7 @@
   function iconOf(k) { var i = T.info[k]; return i && SPEC.icons[i.id]; }
   function tipFor(k) { var i = T.info[k], l = i && SPEC.list.filter(function (x) { return x.ids.indexOf(i.id) >= 0; })[0]; return l ? plain(l.text).replace(/\.$/, '') : ''; }
   function gcdOf(k) { return T.info[k] ? T.info[k].gcd : 1.5; }
+  function shift(rec, z) { if (!z) return rec; rec.start -= z; rec.power.forEach(function (p) { p[0] -= z; }); rec.casts.forEach(function (c) { c.s -= z; c.e -= z; }); rec.auras.forEach(function (a) { a.segs.concat(a.ends).forEach(function (c) { c[0] -= z; if (c[1] < 1e4) c[1] -= z; }); }); Object.keys(rec.cds).forEach(function (k) { rec.cds[k].forEach(function (c) { c[0] -= z; c[1] -= z; }); }); return rec; }
   function press(rec, k, t, state) { return { key: k, at: +t.toFixed(3), len: +(gcdOf(k) ? rec.length(k, t, gcdOf(k)) : 0).toFixed(2), off: !gcdOf(k), state: state }; }
   function trim(rec, t) {
     Object.keys(rec.cds).forEach(function (k) { rec.cds[k] = rec.cds[k].filter(function (c) { return c[1] > 0.1; }); });      // what only waits for the pull is not on cooldown
@@ -256,15 +258,18 @@
   // a cast that is cut short by the next one is only as long as the time it had
   function tidy(list) { var g = list.filter(function (p) { return !p.off; }); g.forEach(function (p, i) { if (g[i + 1]) p.len = +Math.min(p.len, g[i + 1].at - p.at).toFixed(2); }); return list; }
   function fightOf(rec, t, list) {
-    var j = T.judged().filter(function (e) { return e.state !== 'cancel'; }), rows = T.order.slice(); j.forEach(function (e) { if (rows.indexOf(e.key) < 0) rows.push(e.key); });
+    var j = T.judged().filter(function (e) { return e.state !== 'cancel'; }).sort(function (a, b) { return a.at - b.at; }), rows = T.order.slice(); j.forEach(function (e) { if (rows.indexOf(e.key) < 0) rows.push(e.key); });
     var own = SPEC.pull && T.opt.pull === 'own' ? j.concat(list ? list.presses : []).reduce(function (n, e) { return Math.min(n, e.at); }, 0) : 0;
-    return { name: SPEC.id, t: t, from: own < 0 ? Math.floor(own * 2 - 0.4) / 2 : 0, dps: T.par().dps, res: { name: rec.res, max: rec.max, pool: rec.pool, points: rec.points }, rows: rows.map(function (k) { return { key: k, name: nameOf(k), icon: iconOf(k) }; }), cds: rec.cds, auras: rec.auras, power: rec.power, list: list,
-      presses: tidy(j.map(function (e) { var p = press(rec, e.key, e.at, e.state), w = e.want && (T.shown(e.want) || e.want); if (marked(e) || w && w !== e.key) { p.want = w; p.wantAt = e.wantAt == null ? null : +e.wantAt.toFixed(2); } if (marked(e)) { p.cost = Math.round(e.cost); p.tip = tipFor(w); } return p; })) };
+    return { name: SPEC.id, priced: !T.unpriced, t: t, from: own < 0 ? Math.floor(own * 2 - 0.4) / 2 : 0, dps: T.unpriced ? 0 : T.par().dps, res: { name: rec.res, max: rec.max, pool: rec.pool, points: rec.points }, rows: rows.map(function (k) { return { key: k, name: nameOf(k), icon: iconOf(k) }; }), cds: rec.cds, auras: rec.auras, power: rec.power, list: list,
+      presses: tidy(j.map(function (e) { var p = press(rec, e.key, e.at, e.state), w = e.want && (T.shown(e.want) || e.want); if (marked(e) || w && w !== e.key) { p.want = w; p.wantAt = e.wantAt == null ? null : +e.wantAt.toFixed(2); } if (marked(e)) { p.cost = Math.round(e.cost); p.tip = T.rule ? T.rule(e.rule) : tipFor(w); p.why = e.why; } if (e.gap) p.gap = +e.gap.toFixed(2); return p; })) };
   }
 
   // The list's own fight, played on the page's sim once yours is over, a few milliseconds at a time so the page stays quick.
   // It asks for each press at the moment it is due, as you had to. A new fight of yours ends it.
   function listFight(from, to, then) {
+    if (T.listFight) {      // an older page plays it itself, at once
+      var turn = ++run; setTimeout(function () { if (turn !== run || T.running()) return; var g = T.listFight(to, Recorder, { shift: shift }); if (!g) return; trim(g.rec, to); then({ presses: tidy(g.presses.map(function (j) { return press(g.rec, j.key, j.at, 'ok'); })), auras: g.rec.auras, cds: g.rec.cds, power: g.rec.power.filter(function (p) { return p[0] <= to; }) }); }, 30); return;
+    }
     var seed = 1 + Math.floor(Math.random() * 2e9), rec = Recorder(T, SPEC), done = [], s = T.call('start', { seed: seed }), t = SPEC.pull && T.opt.pull === 'own' ? from : 0, due = null, mine = ++run, steps = 0;      // it has the same time before the pull as you had
     s = T.call('advance', { to: t }); rec.feed(s);
     (function go() {
@@ -307,7 +312,7 @@
   // ---- the strip of recent presses
   var KEEP = 'trainers-recent', strip = el('div', 'ftl-recent'), tiles = [], SPAN = 10, recent = true;
   try { recent = localStorage.getItem(KEEP) !== 'off'; } catch (e) {}
-  strip.setAttribute('aria-hidden', 'true'); document.getElementById('mid').appendChild(strip);
+  strip.setAttribute('aria-hidden', 'true'); (document.getElementById('cluster') || document.getElementById('mid')).appendChild(strip);
   var group = el('div', 'group'), seg = el('div', 'seg'); group.appendChild(el('span', '', 'Your last presses')); group.appendChild(seg);
   [['On', true], ['Off', false]].forEach(function (x) { var b = el('button', '', x[0]); b.type = 'button'; b.onclick = function () { recent = x[1]; try { localStorage.setItem(KEEP, recent ? 'on' : 'off'); } catch (e) {} paint(); this.blur(); }; seg.appendChild(b); });
   var home = document.getElementById('optHint') || document.getElementById('optNums'); if (home) home.closest('.controls').appendChild(group);
@@ -329,7 +334,7 @@
     requestAnimationFrame(watch); var on = T.running(), s = T.state();
     if (on && !was) { run++; rec = Recorder(T, SPEC); shown = null; view = null; panel.hidden = true; strip.innerHTML = ''; tiles = []; }
     if (on && s) { rec.feed(s); if (recent) slide(); }
-    if (!on && was && s && s.t >= 10) { rec.feed(s); var t = +Math.min(s.t, s.dur).toFixed(2); shown = { rec: trim(rec, t), t: t, list: null }; var mine = shown; show(); listFight(Math.min(0, rec.start), t, function (l) { if (shown === mine) { mine.list = l; due = true; if (!busy()) show(); } }); }
+    if (!on && was && s && s.t >= 10 && T.judged().length) { if (T.zero) shift(rec, T.zero()); rec.feed(s); var t = +Math.min(s.t, s.dur).toFixed(2); shown = { rec: trim(rec, t), t: t, list: null }; var mine = shown; show(); listFight(Math.min(0, rec.start), t, function (l) { if (shown === mine) { mine.list = l; due = true; if (!busy()) show(); } }); }
     was = on;
   })();
 })();

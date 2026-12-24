@@ -825,7 +825,7 @@ var Engine = (function () {
         var w = advise(s, null, true);                // Fire Blast back inside the queue window counts as ready, as in the sim
         if (w.id !== 'wait') press(s, w.id);
       }
-      advance(s, s.t + 0.02);
+      advance(s, s.t + 0.02); if (opts.watch) opts.watch(s);
     }
     return s;
   }
@@ -1488,5 +1488,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
 })();
 </script>
 <script src="look/look.js" data-trainer="fire"></script>
+<script src="shared/older.js"></script>
+<script src="shared/export.js"></script>
+<script src="shared/timeline.js"></script>
 </body>
 </html>

@@ -748,7 +748,7 @@ var Engine = (function () {
         var w = advise(s, { late: true, react: BOT_REACT, skip: wo });
         if (w.id !== 'wait' && !w.keep) press(s, wo.bolt && w.id === 'wrack' ? 'sb' : w.id);
       }
-      advance(s, s.t + 0.02);
+      advance(s, s.t + 0.02); if (opts.watch) opts.watch(s);
     }
     return s;
   }
@@ -1417,5 +1417,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
 })();
 </script>
 <script src="look/look.js" data-trainer="affliction"></script>
+<script src="shared/older.js"></script>
+<script src="shared/export.js"></script>
+<script src="shared/timeline.js"></script>
 </body>
 </html>

@@ -252,3 +252,5 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 @media (min-width: 561px) and (max-height: 880px) { .walk:not(.theatre) #world { height: 285px; } }
 /* the Bite cue keeps a steady ring: nothing pulses in a fight */
 .ic.cueGo { animation: none; }
+/* the older trainers' last presses sit under the bars, in the middle of the three columns */
+#cluster > .ftl-recent { grid-column: 1 / -1; justify-self: center; width: 275px; margin-top: 0; }

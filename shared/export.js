@@ -21,7 +21,7 @@
   function named(k) { return nameOf(k && T.shown(k) || k); }
   function text(id) { var e = document.getElementById(id); return e ? e.textContent.trim() : ''; }
   function chosen(id) {      // what a setting on the page says, a list or a row of buttons, if it is there to be set
-    var e = document.getElementById(id); if (!e || !e.offsetParent && !e.closest('details')) return '';
+    var e = document.getElementById(id); if (!e || T.older || !e.offsetParent && !e.closest('details')) return '';
     if (e.tagName === 'SELECT') return e.selectedIndex >= 0 ? e.options[e.selectedIndex].textContent : '';
     var on = e.querySelector('.on'); return on ? on.textContent : '';
   }
@@ -48,7 +48,7 @@
   }
   function open() {
     var o = T.opt, keep = {}; ['dur', 'hint', 'coach', 'macro', 'pull', 'stealth', 'trap', 'boots', 'speeds', 'walker', 'line', 'dots'].forEach(function (k) { if (o[k] !== undefined) keep[k] = o[k]; });
-    fight = { seed: seed, opt: keep, race: chosen('optRace'), racial: chosen('optRacial'), raceId: value('optRace'), racialId: value('optRacial'), auto: Object.keys(T.auto).filter(function (k) { return T.auto[k]; }), had: [], par: T.par() };
+    fight = { seed: T.seed ? T.seed() : seed, opt: keep, race: chosen('optRace'), racial: chosen('optRacial'), raceId: value('optRace'), racialId: value('optRacial'), auto: Object.keys(T.auto).filter(function (k) { return T.auto[k]; }), had: [], par: T.par() };
     done = null; panel.hidden = true;
   }
   function close() {
@@ -59,31 +59,33 @@
   // ---- the code: presses as numbers in base 64, five bits a letter, each one the time since the last press in tenths of a millisecond and which button
   var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function digits(n) { var o = ''; do { var d = n % 32; n = Math.floor(n / 32); o += ABC[d + (n ? 32 : 0)]; } while (n); return o; }
+  function pack(h, keys) { var last = -600000, out = ''; h.forEach(function (p) { var t = Math.max(last, Math.round(p.At / 1e5)); out += digits((t - last) * keys.length + keys.indexOf(p.Key)); last = t; }); return out; }      // from a minute before the pull, so that no time is below nothing
+  function unpack(text, keys) { var t = -600000, n = 0, by = 1, h = []; text.split('').forEach(function (c) { var d = ABC.indexOf(c); n += (d % 32) * by; by *= 32; if (d < 32) { t += Math.floor(n / keys.length); h.push({ At: t * 1e5, Key: keys[n % keys.length] }); n = 0; by = 1; } }); return h; }
   function code(f) {
+    if (T.code) return T.code();
     if (f.walks && f.walks.length) return '';      // walking of the player's own does not fit
-    var keys = [], last = -600000, out = '';      // from a minute before the pull, so that no time is below nothing
+    var keys = [];
     f.history.forEach(function (p) { if (keys.indexOf(p.Key) < 0) keys.push(p.Key); });
-    f.history.forEach(function (p) { var t = Math.max(last, Math.round(p.At / 1e5)); out += digits((t - last) * keys.length + keys.indexOf(p.Key)); last = t; });
     var o = f.opt, set = [o.dur, SPEC.pull ? o.pull : '', SPEC.stealth && o.stealth ? 1 : '', SPEC.walk ? [o.trap, o.boots, o.speeds ? JSON.stringify(o.speeds) : ''].join('/') : ''].join(',');
-    return ['1', SPEC.id + (window.LIGHT_ENGINE && !/-light$/.test(SPEC.id) ? '-light' : ''), f.seed, f.raceId, f.racialId, set, keys.map(function (k) { return k.replace(/[{} ]/g, '').replace('SpellID:', 's').replace('ItemID:', 'i').replace('Tag:', 't'); }).join('+'), out].join(' ');
+    return ['1', SPEC.id + (window.LIGHT_ENGINE && !/-light$/.test(SPEC.id) ? '-light' : ''), f.seed, f.raceId, f.racialId, set, keys.map(function (k) { return k.replace(/[{} ]/g, '').replace('SpellID:', 's').replace('ItemID:', 'i').replace('Tag:', 't'); }).join('+'), pack(f.history, keys)].join(' ');
   }
   function read(text) {
-    var a = text.trim().split(' '), set = a[5].split(','), keys = a[6].split('+').map(function (k) { return k === 'cancel' ? k : '{' + k.replace(/^s/, 'SpellID: ').replace(/^i/, 'ItemID: ').replace(/,t/, ', Tag: ') + '}'; }), t = -600000, n = 0, by = 1, h = [];
-    a[7].split('').forEach(function (c) { var d = ABC.indexOf(c); n += (d % 32) * by; by *= 32; if (d < 32) { t += Math.floor(n / keys.length); h.push({ At: t * 1e5, Key: keys[n % keys.length] }); n = 0; by = 1; } });
-    return { spec: a[1], seed: +a[2], race: a[3], racial: a[4], dur: +set[0], pull: set[1], stealth: !!set[2], walk: set[3], history: h };
+    var a = text.trim().split(' '), set = a[5].split(','), keys = a[6].split('+').map(function (k) { return k === 'cancel' ? k : '{' + k.replace(/^s/, 'SpellID: ').replace(/^i/, 'ItemID: ').replace(/,t/, ', Tag: ') + '}'; });
+    return { spec: a[1], seed: +a[2], race: a[3], racial: a[4], dur: +set[0], pull: set[1], stealth: !!set[2], walk: set[3], history: unpack(a[7], keys) };
   }
 
   function sums(f) {
     var j = f.judged, dps = f.par.dps, mine = j.filter(function (e) { return e.state !== 'cancel' && e.state !== 'auto'; }), lost = 0;
     var walked = (f.weaves || []).filter(function (w) { return w.cost !== null; });      // as the page adds it up: a weave the player walked is priced whole
     walked.forEach(function (w) { lost += w.cost; }); j.forEach(function (e) { if (!walked.some(function (w) { return e.at > w.from && e.at <= w.to; })) lost += e.cost; });
-    return { all: mine.length, count: function (st) { return mine.filter(function (e) { return e.state === st; }).length; }, kept: (100 * Math.max(0, 1 - Math.max(0, lost) / (dps * f.t))).toFixed(1) + '% kept' };
+    return { all: mine.length, count: function (st) { return mine.filter(function (e) { return e.state === st; }).length; }, kept: T.unpriced ? Math.round(100 * f.dmg / f.t / dps) + '% of the list\'s average, luck included' : (100 * Math.max(0, 1 - Math.max(0, lost) / (dps * f.t))).toFixed(1) + '% kept' };
   }
   function settings(f) {
+    if (T.settings) return T.settings();
     var o = f.opt; return [f.race, f.racial && 'racial ' + f.racial.toLowerCase(), SPEC.pull && 'pull presses ' + (o.pull === 'own' ? 'your own' : 'done for you'), SPEC.stealth && (o.stealth ? 'from stealth' : 'not from stealth'),
       SPEC.walk && 'walking ' + (o.walker === 'own' ? 'your own' : 'done for you') + ', trap reach ' + o.trap + ' yd', 'next press shown ' + ({ slip: 'after a mistake', always: 'always' }[o.hint] || 'never'), f.auto.length && 'pressed for you: ' + f.auto.map(nameOf).join(', ')].filter(Boolean).join(', ');
   }
-  function version() { var made = document.querySelector('.made'); var d = new Date(document.lastModified); return 'page of ' + (isNaN(d) ? '?' : d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC') + (made ? ', sim ' + (made.textContent.match(/version (\w+)/) || ['', '?'])[1] : ''); }
+  function version() { var made = document.querySelector('.made'); var d = new Date(document.lastModified); return 'page of ' + (isNaN(d) ? '?' : d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC') + (made ? ', sim ' + (made.textContent.match(/versions? ([\w.]*\w)/) || ['', '?'])[1] : ''); }
   function wanted(e) { return named(e.want) + (e.wantAt == null ? '' : ' at ' + fine(e.wantAt)); }
   function damage(e) { return Math.round(e.cost) + (e.err ? ' +/-' + Math.round(e.err) : ''); }
 
@@ -93,16 +95,17 @@
     L.push('Fight log: ' + document.title, '');
     L.push('Page: ' + SPEC.id + (window.LIGHT_ENGINE ? ' (light)' : '') + ', ' + version(), 'Settings: ' + clock(f.dur) + ' fight, ' + settings(f));
     L.push('Result: ' + clock(f.t) + ' played, ' + Math.round(f.dmg / f.t) + ' damage a second (the list averages ' + Math.round(f.par.dps) + '), ' + c.kept);
-    L.push('Presses: ' + c.all + ', ' + c.count('ok') + ' good, ' + c.count('close') + ' slightly behind, ' + n + (n === 1 ? ' mistake' : ' mistakes') + (c.count('asking') ? ', ' + c.count('asking') + ' not measured' : ''), '');
+    L.push('Presses: ' + c.all + ', ' + c.count('ok') + ' good, ' + c.count('close') + ' slightly behind, ' + n + (T.unpriced ? ' off the list' : n === 1 ? ' mistake' : ' mistakes') + (c.count('asking') ? ', ' + c.count('asking') + ' not measured' : ''), '');
     L.push(pad('Time', 8) + pad('You pressed', 24) + pad('Verdict', 17) + pad('Cost', 11) + pad('The list wanted', 34) + 'You had');
-    j.forEach(function (e, i) { L.push(pad(fine(e.at), 8) + pad(nameOf(e.key), 24) + pad(MARK[e.state] || e.state, 17) + pad((e.cost > 0 || e.graded) && e.state !== 'asking' ? damage(e) : '', 11) + pad(e.state === 'auto' || e.state === 'cancel' ? '' : wanted(e), 34) + (f.had[i] || '')); });
+    j.forEach(function (e, i) { L.push(pad(fine(e.at), 8) + pad(nameOf(e.key), 24) + pad(T.unpriced ? mark(e) : MARK[e.state] || e.state, 17) + pad((e.cost > 0 || e.graded) && e.state !== 'asking' ? damage(e) : '', 11) + pad(e.state === 'auto' || e.state === 'cancel' ? '' : wanted(e), 34) + (f.had[i] || '')); });
     L.push('', 'Cost is damage lost against the list, played on from that moment. +/- is how sure the measuring is.', 'The line below lets the fight be played again. Leave it in.');
     L.push(JSON.stringify({ v: 1, spec: SPEC.id, light: !!window.LIGHT_ENGINE, code: code(f), walks: f.walks, history: f.history, judged: j.map(function (e) { var r = {}; Object.keys(e).forEach(function (k) { if (k !== 'li' && k !== 'walks' && typeof e[k] !== 'object') r[k] = typeof e[k] === 'number' ? +e[k].toFixed(3) : e[k]; }); return r; }) }));
     return L.join('\r\n') + '\r\n';
   }
 
   // The report, for pasting. It holds the player's own words first, then as many of the marked presses as fit.
-  function line(i) { var f = done, e = f.judged[i]; return fine(e.at) + ' ' + nameOf(e.key) + (e.state === 'bad' || e.state === 'close' ? ', ' + MARK[e.state].toLowerCase() + ', cost ' + damage(e) : ', ' + MARK[e.state]) + '. List: ' + wanted(e) + (f.had[i] ? '. Had: ' + f.had[i] : ''); }
+  function mark(e) { return e.state === 'bad' && T.unpriced ? 'off the list' : MARK[e.state].toLowerCase(); }
+  function line(i) { var f = done, e = f.judged[i]; return fine(e.at) + ' ' + nameOf(e.key) + (e.state === 'bad' || e.state === 'close' ? ', ' + mark(e) + (T.unpriced ? '' : ', cost ' + damage(e)) : ', ' + MARK[e.state]) + '. List: ' + wanted(e) + (e.why ? ' (' + e.why + ')' : '') + (f.had[i] ? '. Had: ' + f.had[i] : ''); }
   function browser() {
     var u = navigator.userAgent, m = u.match(/(Edg|OPR|Firefox|FxiOS|CriOS|Chrome)\/(\d+)/) || u.match(/(Version)\/(\d+)/), os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '';
     return (m ? ({ Edg: 'Edge', OPR: 'Opera', FxiOS: 'Firefox', CriOS: 'Chrome', Version: 'Safari' }[m[1]] || m[1]) + ' ' + m[2] : 'unknown') + (os ? ', ' + os : '');
@@ -144,7 +147,7 @@
   function list() {
     var was = pick.value, f = done, groups = [['Marked', function (e) { return e.state === 'bad' || e.state === 'close'; }], ['The rest', function (e) { return e.state === 'ok' || e.state === 'asking'; }]];
     pick.innerHTML = ''; var none = el('option', '', 'Not sure, or something else'); none.value = ''; pick.appendChild(none);
-    groups.forEach(function (g) { var o = el('optgroup'); o.label = g[0]; f.judged.forEach(function (e, i) { if (!g[1](e)) return; var x = el('option', '', fine(e.at) + ' ' + nameOf(e.key) + (e.state === 'ok' ? '' : ', ' + MARK[e.state].toLowerCase())); x.value = i; o.appendChild(x); }); if (o.children.length) pick.appendChild(o); });
+    groups.forEach(function (g) { var o = el('optgroup'); o.label = g[0]; f.judged.forEach(function (e, i) { if (!g[1](e)) return; var x = el('option', '', fine(e.at) + ' ' + nameOf(e.key) + (e.state === 'ok' ? '' : ', ' + mark(e))); x.value = i; o.appendChild(x); }); if (o.children.length) pick.appendChild(o); });
     pick.value = was; if (pick.selectedIndex < 0) pick.value = '';
   }
   function fill() { if (!done || form.hidden) return; var r = report(); view.value = r.text; copy.textContent = r.whole ? 'Copy and open Discord' : 'Copy, save the file and open Discord'; }
@@ -170,5 +173,5 @@
     if (done) { var left = done.judged.filter(function (e) { return e.state === 'asking'; }).length, hold = left > 0 && performance.now() - endedAt < LONGEST; if (openIt.disabled !== hold) { openIt.disabled = hold; openIt.textContent = hold ? 'Measuring the last presses' : 'Report this fight'; } }
     before = on ? s : null; was = on;
   })();
-  window.FightExport = { text: function () { return done && write(); }, report: function () { return done && report(); }, read: read };
+  window.FightExport = { text: function () { return done && write(); }, report: function () { return done && report(); }, read: read, pack: pack, unpack: unpack };
 })();
