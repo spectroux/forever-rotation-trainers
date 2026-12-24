@@ -150,3 +150,30 @@ body.theatre #coach { top: 24px; } body.theatre #coach h3 { font-size: 21px; } b
 @keyframes cueBeat { from { box-shadow: 0 0 0 3px #fff, 0 0 6px 2px var(--cls); } to { box-shadow: 0 0 0 3px #fff, 0 0 16px 7px var(--cls); } }
 #cueTick { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--gold); z-index: 3; text-decoration: none; } #cueTick.go { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .ic.cueGo { animation: none; } }
+
+/* the livelier look (body.fx): bursts where a hit lands, numbers that climb further, proc arcs and a lit button */
+.fx #dummy.hit { animation: rock .22s ease-out; } .fx #dummy.crit { animation: rockcrit .36s ease-out; }
+.imp { position: absolute; width: 0; height: 0; pointer-events: none; }
+.imp::before { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--sc) 38%, transparent 70%); animation: impFlash .26s ease-out forwards; }
+.imp::after { content: ''; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--sc); animation: impRing .4s ease-out forwards; }
+.imp.crit::before { left: -36px; top: -36px; width: 72px; height: 72px; } .imp.crit::after { left: -30px; top: -30px; width: 60px; height: 60px; border-width: 4px; }
+.imp u { position: absolute; left: -2px; top: -5px; width: 4px; height: 11px; border-radius: 2px; background: #e2c168; text-decoration: none; animation: impBit .44s ease-out forwards; }
+@keyframes impFlash { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes impRing { from { transform: scale(.4); opacity: .95; } to { transform: scale(2.1); opacity: 0; } }
+@keyframes impBit { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+.fx #fct span { animation-name: fctUp; animation-duration: 1.25s; } .fx #fct span.crit { animation-name: fctUpCrit; font-size: 36px; } .fx #fct span.w.crit { font-size: 28px; } .fx #fct span.t.crit, .fx #fct span.p.crit { font-size: 17px; }
+@keyframes fctUp { 0% { opacity: 0; margin-top: 10px; } 10%, 68% { opacity: 1; } 100% { opacity: 0; margin-top: -64px; } }
+@keyframes fctUpCrit { 0% { opacity: 0; transform: translateX(-50%) scale(2.2); } 13% { opacity: 1; transform: translateX(-50%) scale(.92); } 22% { transform: translateX(-50%) scale(1); } 74% { opacity: 1; } 100% { opacity: 0; margin-top: -52px; } }
+.procArc { position: absolute; left: 50%; bottom: 2px; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.procArc svg { position: absolute; bottom: 0; width: 40px; height: 120px; overflow: visible; filter: drop-shadow(0 0 6px var(--pc)) drop-shadow(0 0 14px var(--pc)); animation: arcIn .22s ease-out, arcBeat 1.1s ease-in-out .22s infinite alternate; }
+.procArc svg:first-child { left: -104px; } .procArc svg:last-child { left: 64px; transform: scaleX(-1); }
+.procArc svg.t { left: -60px; bottom: 122px; width: 120px; height: 40px; transform: none; }
+.procArc path { fill: none; stroke: var(--pc); stroke-width: 6; stroke-linecap: round; } .procArc path.in { stroke: #fff; stroke-width: 2.5; opacity: .85; }
+@keyframes arcIn { from { opacity: 0; } to { opacity: 1; } } @keyframes arcBeat { from { opacity: .72; } to { opacity: 1; } }
+.ic.lit { z-index: 2; filter: none; box-shadow: 0 0 0 2px #ffe9a8, 0 0 12px 4px rgba(255, 205, 90, .85); }
+.ic.lit::after { content: ''; position: absolute; inset: 0; border: 2px dashed #fff6d8; animation: litMarch .9s linear infinite; pointer-events: none; z-index: 3; }
+@keyframes litMarch { from { opacity: 1; } 50% { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .procArc svg, .ic.lit::after, .fx #dummy { animation: none !important; } .fx #fct span { animation-name: fct; } }
+
+/* up next: the list's next press, shown softly until a press would be taken */
+.ic.soon { outline: 2px dashed color-mix(in srgb, var(--ok) 70%, transparent); outline-offset: -1px; z-index: 2; filter: none; }

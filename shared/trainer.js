@@ -15,7 +15,7 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', cue: true, line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', cue: true, fx: true, line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
@@ -183,6 +183,7 @@
     $('lineGroup').style.display = SPEC.line ? '' : 'none'; simple('optLine', 'line', ONOFF); $('optLine').addEventListener('click', function () { lineShown(); fit(); }); lineShown();
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
     $('cueGroup').style.display = SPEC.cue ? '' : 'none'; if (SPEC.cue) { $('cueGroup').firstElementChild.textContent = SPEC.cue.name + ' cue'; $('cueGroup').title = SPEC.cue.rule; } simple('optCue', 'cue', ONOFF);
+    $('fxGroup').style.display = SPEC.fx ? '' : 'none'; simple('optFx', 'fx', ONOFF); $('optFx').addEventListener('click', fxSet); fxSet();
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
     if (SPEC.races) {
       choose($('optRace'), SPEC.races.map(function (x) { return [x.id, x.name]; }), function () { return race().id; }, function (v) { if (v !== race().id) { pickd.race = v; again_(); } });
@@ -468,6 +469,44 @@
   }
 
   // ---- what happens on screen
+  // The livelier look (a test, on pages whose spec asks for it, and on a switch): a straw dummy, a burst in the colour of the
+  // spell's school where it lands, and a proc drawn the way the game shows one, as arcs beside the character and a lit button.
+  // All drawn here; nothing is taken from the game. It only adds and removes a few small elements, never anything the keys wait on.
+  var SCHOOL = { 1: '#f2f4fa', 2: '#ffe680', 4: '#ff8a3c', 8: '#7be06b', 16: '#8fd8ff', 32: '#b48cff', 64: '#e58cff' }, STILL = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var STRAW = '<path d="M60 204 L85 190 L110 204" fill="none" stroke="#5a4028" stroke-width="9" stroke-linecap="round"/><rect x="79" y="150" width="12" height="52" fill="#6b4c30"/>'
+    + '<g stroke="#d9b45a" stroke-width="3" stroke-linecap="round"><path d="M70 158 L62 176 M78 160 L74 180 M92 160 L96 180 M100 158 L109 175 M85 160 L85 182"/><path d="M22 70 L6 62 M22 76 L4 76 M22 82 L7 91 M148 70 L164 62 M148 76 L166 76 M148 82 L163 91"/></g>'
+    + '<rect x="20" y="68" width="130" height="17" rx="8" fill="#c9a352" stroke="#4a3520" stroke-width="3"/>'
+    + '<path d="M50 62 Q85 50 120 62 L128 146 Q85 166 42 146 Z" fill="#cfa955" stroke="#4a3520" stroke-width="3"/>'
+    + '<g stroke="#a98339" stroke-width="2" fill="none" opacity=".8"><path d="M60 70 L56 144 M72 66 L70 152 M85 64 L85 156 M98 66 L100 152 M110 70 L114 144"/></g>'
+    + '<path d="M44 132 Q85 150 126 132" fill="none" stroke="#7a5a2c" stroke-width="6" stroke-linecap="round"/><path d="M52 66 Q85 78 118 66" fill="none" stroke="#7a5a2c" stroke-width="5" stroke-linecap="round"/>'
+    + '<rect x="74" y="96" width="24" height="24" rx="3" fill="#8b3f5c" stroke="#4a3520" stroke-width="2" transform="rotate(-6 86 108)"/><g stroke="#f0d9a8" stroke-width="2" stroke-linecap="round"><path d="M72 100 L78 98 M72 114 L78 116 M94 96 L100 98 M94 120 L100 118"/></g>'
+    + '<circle cx="85" cy="32" r="26" fill="#d4b062" stroke="#4a3520" stroke-width="3"/><g stroke="#a98339" stroke-width="2" opacity=".7" fill="none"><path d="M68 16 Q85 26 102 16 M62 34 Q85 42 108 34"/></g>'
+    + '<g stroke="#2b1f14" stroke-width="3.5" stroke-linecap="round"><path d="M70 24 L79 33 M79 24 L70 33 M91 24 L100 33 M100 24 L91 33"/><path d="M73 44 L97 44"/><path d="M77 41 L77 47 M85 41 L85 47 M93 41 L93 47" stroke-width="2"/></g>';
+  var plainDummy = null, fxOn = false, lastImp = 0;
+  function fxSet() {
+    fxOn = !!SPEC.fx && !!opt.fx; document.body.classList.toggle('fx', fxOn);
+    var d = $('dummy'); if (plainDummy === null) plainDummy = d.innerHTML; d.innerHTML = fxOn ? STRAW : plainDummy;
+    if (!fxOn) track.forEach(function (o) { procShow(o, false); });
+  }
+  function impact(e, white) {
+    if (!fxOn || STILL || document.hidden) return; var t = performance.now(); if (t - lastImp < 45 && !e.c) return; lastImp = t;
+    var b = document.createElement('b'), col = SCHOOL[(SPEC.schools || {})[e.id]] || (white ? SCHOOL[1] : 'var(--glow)');
+    b.className = 'imp' + (e.c ? ' crit' : ''); b.style.setProperty('--sc', col); b.style.left = 'calc(50% + ' + Math.round(-26 + Math.random() * 52) + 'px)'; b.style.bottom = Math.round(96 + Math.random() * 60) + 'px';
+    var bits = e.c ? 5 : 2, h = '';
+    for (var i = 0; i < bits; i++) { var a = Math.random() * 6.283, r = 34 + Math.random() * 44; h += '<u style="--dx:' + Math.round(Math.cos(a) * r) + 'px;--dy:' + Math.round(Math.sin(a) * r - 18) + 'px;--rot:' + Math.round(Math.random() * 360) + 'deg"></u>'; }
+    b.innerHTML = h; $('fx').appendChild(b); setTimeout(function () { b.remove(); }, 460);
+  }
+  // a proc, as the game shows one: a pair of arcs beside the character (or one over the head), and the button it is for lit up
+  function procShow(o, on) {
+    on = on && fxOn; if (!!o.arcOn === on) return; o.arcOn = on;
+    var x = o.x, where = x.arc || 'sides';
+    if (on) {
+      var g = document.createElement('div'); g.className = 'procArc ' + where; g.style.setProperty('--pc', x.hue || 'var(--glow)');
+      var arc = '<svg viewBox="0 0 40 120"><path d="M34 6 Q2 60 34 114" /><path class="in" d="M34 22 Q14 60 34 98" /></svg>';
+      g.innerHTML = where === 'top' ? '<svg class="t" viewBox="0 0 120 40"><path d="M6 34 Q60 2 114 34" /><path class="in" d="M22 34 Q60 14 98 34" /></svg>' : arc + arc; $('world').appendChild(g); o.arc = g;
+    } else if (o.arc) { o.arc.remove(); o.arc = null; }
+    (x.lights || []).forEach(function (id) { var k = byId[id]; if (k && tile[k]) tile[k].el.classList.toggle('lit', on); });
+  }
   function number(text, cls, crit) { if (!opt.nums) return; var e = document.createElement('span'); e.className = cls + (crit ? ' crit' : ''); e.textContent = text; e.style.left = (cls === 't' || cls === 'p' ? 70 + Math.random() * 60 : -45 + Math.random() * 90) + 'px'; e.style.top = Math.random() * 40 + 'px'; $('fct').appendChild(e); setTimeout(function () { e.remove(); }, 1150); }
   function again(el, c) { el.classList.remove(c); void el.getBoundingClientRect(); el.classList.add(c); }
   function cut(off, crit) { if (document.hidden) return; var g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.setAttribute('viewBox', '0 0 180 120'); var y = Math.random() * 24; g.innerHTML = '<path d="' + (off ? 'M165 ' + (18 + y) + ' Q95 40 18 ' + (100 - y) : 'M15 ' + (18 + y) + ' Q85 40 162 ' + (100 - y)) + '" stroke="' + (crit ? '#ffd24a' : '#f2f4fa') + '" stroke-width="' + (crit ? 7 : 4) + '"/>'; $('fx').appendChild(g); setTimeout(function () { g.remove(); }, 260); }
@@ -495,7 +534,7 @@
       if (arena) arena.hit(e.other === 4 || (!white && info[e.key] !== undefined) || (!white && s.dist > 5));
       if (white && e.other === 3) { again($(off ? 'swOH' : 'swMH'), 'hit'); again($(off ? 'wOH' : 'wMH'), 'go'); cut(off, e.c); (SPEC.claws ? HIT.claw : off ? HIT.oh : HIT.mh)(); }
       else if (!hitNow) { hitNow = true; if (SPEC.style === 'melee' && !(s.dist > 8)) { again($('wMH'), 'go'); cut(false, e.c); (SPEC.claws ? HIT.clawStrike : HIT.strike)(); } else if (SPEC.style === 'shot') HIT.shot(); else HIT.spell(); }
-      again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white) { (SPEC.claws ? HIT.clawCrit : HIT.crit)(); if (opt.shake) again($('stage'), 'shake'); }
+      impact(e, white); again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white) { (SPEC.claws ? HIT.clawCrit : HIT.crit)(); if (opt.shake) again($('stage'), 'shake'); }
     }
   }
   function swing(el, txt, w, keep) {
@@ -532,6 +571,7 @@
       var x = o.x, a = null; (x.on === 'target' ? s.target : s.self).forEach(function (y) { if ((y.id === x.id || (x.ids && x.ids.indexOf(y.id) >= 0)) && (!x.like || y.l.indexOf(x.like) >= 0) && y.tag !== -1) { if (!a || y.e > a.e) a = y; } });
       var left = a ? (a.e < 0 ? -1 : a.e - s.t) : 0; if (a && left !== -1 && left <= 0) a = null;
       o.el.classList.toggle('on', !!a); if (a) { o.t.textContent = left < 0 ? '' : left >= 60 ? Math.ceil(left / 60) + 'm' : Math.ceil(left); o.n.textContent = a.n && !x.plain ? a.n : ''; o.el.classList.toggle('two', !!o.n.textContent && !!o.t.textContent); o.el.classList.toggle('warn', x.kind === 'dot' && left > 0 && left < 3); o.el.classList.toggle('proc', x.kind === 'proc'); }
+      if (x.kind === 'proc') procShow(o, !!a);
       if (a && !o.was && x.kind === 'proc' && s.t > 0) SOUND.proc(); if (o.bar && opt.dots !== 'off') dotPaint(o, a, left, byKey); o.was = !!a;
     });
     tiles();
@@ -542,12 +582,15 @@
   function tiles() {
     var gl = s.gcd - s.t, by = {}, first = want && want.length ? want[0] : null, showHint = opt.hint === 'always' || (opt.hint === 'slip' && (slipHint || (s.t < 0 && ownPull()))), hint = {}, w = null;
     s.b.forEach(function (b) { by[b.key] = b; });
-    if (first && showHint) { for (var i = 0; i < want.length; i++) { if (want[i].at - now < Math.max(0.4, gl > 0 ? gl + 0.05 : 0)) hint[shown(want[i].key)] = 1; if (!want[i].off) break; } }
+    // The next press is lit while the last one is still going. With SPEC.early it shows softly ("up next") through the whole cast
+    // or cooldown, and turns full once a press would be taken: inside the 0.4 s the game queues a press for.
+    var soft = {}, castLeft = s.cast ? s.cast.e - s.t : 0;
+    if (first && showHint) { for (var i = 0; i < want.length; i++) { var ahead = want[i].at - now; if (ahead < Math.max(0.4, gl > 0 ? gl + 0.05 : 0, SPEC.early ? castLeft + 0.05 : 0)) { hint[shown(want[i].key)] = 1; if (SPEC.early && ahead > 0.4) soft[shown(want[i].key)] = 1; } if (!want[i].off) break; } }
     order.forEach(function (k) {
       var b = by[k], o = tile[k], cd = s.t < 0 && b.r <= 0 ? 0 : b.r - s.t, g = info[k].gcd ? gl : 0, sw = 0;
       if (b.cd > 1.6 && cd > 0.05) sw = Math.min(1, cd / b.cd); else if (g > 0.02) sw = Math.min(1, g / 1.5);
       o.sw.style.height = 100 * sw + '%'; o.t.textContent = b.cd > 1.6 && cd > 0.05 ? cdText(cd) : ''; o.n.textContent = b.ch || '';
-      o.el.classList.toggle('cool', b.cd > 1.6 && cd > 0.05); o.el.classList.toggle('poor', !!b.why && !(cd > 0.05) && s.t >= 0 && b.why !== 'busy' && !b.on); o.el.classList.toggle('gold', !!b.on); o.el.classList.toggle('queued', s.q === k); o.el.classList.toggle('hint', !!hint[k] && !auto[k]);
+      o.el.classList.toggle('cool', b.cd > 1.6 && cd > 0.05); o.el.classList.toggle('poor', !!b.why && !(cd > 0.05) && s.t >= 0 && b.why !== 'busy' && !b.on); o.el.classList.toggle('gold', !!b.on); o.el.classList.toggle('queued', s.q === k); o.el.classList.toggle('hint', !!hint[k] && !soft[k] && !auto[k]); o.el.classList.toggle('soon', !!soft[k] && !auto[k]);
     });
     cuePaint();
     if (first) { for (var j = 0; j < want.length; j++) if (!want[j].off) { w = want[j]; break; } w = w || first; }
@@ -719,7 +762,7 @@
   function finish(stopped, why) {
     if (!running) return;
     running = false; paused = false; endedAt = performance.now(); $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
-    order.forEach(function (k) { tile[k].el.classList.remove('hint'); });
+    order.forEach(function (k) { tile[k].el.classList.remove('hint', 'soon'); });
     if (s.t < 10) { say(why || 'Stopped.', 'note'); return; }
     paint(); document.body.classList.add('fought'); summed = { t: s.t, dur: s.dur, dmg: s.dmg, stopped: stopped, date: Date.now(), kept: false }; say(why || (stopped ? 'Stopped at ' + clock(s.t) + '.' : 'The fight is over.'), 'note'); summary();
   }
