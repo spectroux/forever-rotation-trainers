@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Check a real cat kill</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Test page: check a real feral cat boss kill from your own combat log.">
+<meta name="theme-color" content="#ff7c0a">
+<link rel="icon" href="look/mage.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Familjen Grotesk"; src: url(look/fonts/familjen-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+:root { color-scheme: dark; --k: #ff7c0a; --bg: #101010; --line: #5c5c5c; --ink: #f2f2f2; --dim: #c9c9c9; }
+* { box-sizing: border-box; min-width: 0; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 "Familjen Grotesk", system-ui, sans-serif; overflow-x: clip; }
+.in { width: min(1080px, 100%); margin: 0 auto; padding-inline: 18px; }
+h1, h2, h3, p { margin: 0; } button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+header { background: var(--k); color: #000; padding-block: 26px 30px; }
+header :focus-visible { outline-color: #000; }
+h1 { font-size: clamp(32px, 5.4vw, 52px); line-height: 1.05; letter-spacing: -.025em; font-weight: 700; }
+header p { margin-top: 10px; max-width: 60ch; }
+#drop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; padding: 16px; border: 3px dashed #000; } #drop.over { background: #ffa04d; }
+#drop label, #drop button, .go { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 22px; font-weight: 700; cursor: pointer; }
+#drop label { background: #000; color: var(--k); } #drop label:hover { background: #fff; color: #000; } #drop label:focus-within { outline: 3px solid #000; outline-offset: 3px; }
+#drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#drop button { background: none; border: 3px solid #000; }
+main { padding-block: 24px 60px; display: grid; gap: 26px; }
+#say { font-size: 19px; } #bar { height: 10px; background: #2b2b2b; } #bar i { display: block; height: 100%; width: 0; background: var(--k); }
+#pick { display: grid; gap: 10px; } .row { display: flex; flex-wrap: wrap; gap: 12px; }
+select { min-height: 48px; padding: 6px 12px; font-size: 17px; background: #1c1c1c; border: 2px solid var(--line); flex: 1 1 320px; max-width: 640px; }
+.go { background: var(--k); color: #000; border: 0; } .go:hover { background: #fff; } .go:disabled { opacity: .5; cursor: default; }
+.dim { color: var(--dim); }
+#out { display: grid; gap: 22px; } #out h2 { font-size: clamp(26px, 4vw, 38px); line-height: 1.12; letter-spacing: -.02em; }
+#strip { position: relative; height: 92px; border-bottom: 2px solid var(--line); } #strip i { position: absolute; bottom: 0; width: 3px; height: 26px; background: #7d7d7d; } #strip i.off { height: 40px; background: #e9e9e9; } #strip i.none { height: 12px; background: #4d4d4d; }
+#strip b { position: absolute; top: 0; transform: translateX(-50%); width: 34px; height: 34px; display: grid; place-items: center; background: var(--k); color: #000; font-weight: 700; } #strip b::after { content: ""; position: absolute; top: 34px; left: 50%; width: 2px; height: 57px; margin-left: -1px; background: var(--k); }
+.ends { display: flex; justify-content: space-between; color: var(--dim); font-size: 15px; margin-top: 6px; }
+#misses { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+#misses li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 16px; padding: 18px; background: #1b1b1b; } #misses .n { grid-row: 1 / 3; width: 34px; height: 34px; display: grid; place-items: center; background: var(--k); color: #000; font-weight: 700; }
+#misses h3 { font-size: 22px; line-height: 1.25; } #misses p { grid-column: 2 / -1; max-width: 68ch; } .size { font-weight: 700; padding: 2px 12px; align-self: start; } .size.big { background: #fff; color: #000; } .size.small { border: 2px solid #fff; }
+#how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 26px 48px; } #how h2 { font-size: 26px; line-height: 1.2; margin-bottom: 10px; } #how ol { margin: 0; padding-left: 24px; } #how li { margin-bottom: 10px; } #how li::marker { color: var(--k); font-weight: 700; }
+.path { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .path code { flex: 1 1 220px; padding: 9px 12px; background: #1c1c1c; border: 2px solid var(--line); font: 15px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; } .path button { min-height: 44px; padding: 6px 18px; background: none; border: 2px solid #fff; font-weight: 700; cursor: pointer; } .path button:hover { background: #fff; color: #000; }
+details { border-top: 1px solid var(--line); padding-top: 14px; } summary { cursor: pointer; min-height: 32px; font-weight: 600; } details ul { margin: 8px 0 0; padding-left: 20px; } details li { margin-bottom: 6px; max-width: 72ch; }
+footer { border-top: 1px solid var(--line); padding-block: 18px 40px; color: var(--dim); font-size: 15px; } footer a { color: inherit; } header a { color: #000; font-weight: 700; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Check a real cat kill</h1>
+  <p>Choose your combat log and a boss kill. You get the presses that cost you most against the sim's list, three at most.</p>
+  <p>This is a test page. If a miss looks unfair, <a href="https://discord.gg/4pSBaJEktU" target="_blank" rel="noopener">tell me on Discord</a> which kill and which press.</p>
+  <div id="drop"><label for="file">Choose your log<input type="file" id="file" accept=".txt"></label><button id="sample" type="button">Show the sample kill</button><span>or drop the file here. It's read in your browser and never uploaded.</span></div>
+</div></header>
+<main class="in">
+  <div><p id="say" role="status">Not sure where your log is? The steps are below.</p><div id="bar" hidden><i></i></div></div>
+  <section id="pick" hidden><label for="kill">Which kill?</label><div class="row"><select id="kill"></select><button class="go" id="go" type="button">Check this kill</button></div><p class="dim" id="skipped"></p></section>
+  <section id="out" hidden><div><h2 id="head"></h2><p class="dim" id="sub"></p></div><div><div id="strip" role="img"></div><div class="ends"><span>Pull</span><span id="end"></span></div><p class="dim">Tall white marks are presses that differ from the list. Short dark marks aren't checked.</p></div><ol id="misses"></ol></section>
+  <section id="how">
+    <div><h2>Get your log onto this page</h2><ol>
+      <li>Copy this address. It's where the game keeps logs on Windows, unless you installed it somewhere else.
+        <div class="path"><code id="path">C:\Program Files (x86)\World of Warcraft\_forever_\Logs</code><button type="button" id="copy">Copy</button></div></li>
+      <li>Press "Choose your log" at the top of this page.</li>
+      <li>Paste the address into the "File name" box and press Enter. Your logs appear.</li>
+      <li>Pick the file named WoWCombatLog with your raid's date in it, month first. 122026 is 20 December 2026.</li>
+      <li>Not there? The Warcraft Logs uploader may have moved it. Look in the warcraftlogsarchive folder beside it.</li>
+    </ol><p class="dim">Installed somewhere else? In the Battle.net app, press the cog beside Play, then Show in Explorer. Open _forever_, then Logs.</p></div>
+    <div><h2>No log yet?</h2><ol>
+      <li>In the game, open Options, System, Network and turn on Advanced Combat Logging.</li>
+      <li>Type /combatlog before the first pull. The game says that logging is on.</li>
+      <li>After the raid, type /combatlog again to stop it.</li>
+    </ol><p>A log covers everyone in the raid who was near the person recording. If you forgot, ask a raider who had it on for their file, then pick your own name here.</p></div>
+  </section>
+  <details><summary>What this can and can't tell you</summary><ul>
+    <li>It's for cats who use Shred, on bosses where at least 95% of your hits land on one target.</li>
+    <li>Your energy is only in the log if Advanced Combat Logging was on.</li>
+    <li>Your energy, combo points, Rip and Rake lengths and average hits come from your log. Crit chance and energy costs come from the trainer.</li>
+    <li>It knows when the boss died, and you didn't. So nothing in the last 12 seconds is called a miss.</li>
+    <li>If your auto attacks stopped before a press, you were probably moving, so that press isn't called a miss either. Other reasons for waiting don't show in a log.</li>
+    <li>Presses during Clearcasting count towards the match, and are never listed as misses.</li>
+    <li>A miss is only shown if it still costs you when it's measured again with the trainer's own damage. Big means at least one second of the list's damage.</li>
+  </ul></details>
+</main>
+<footer><div class="in"><p>Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.</p>
+<p>The list and the damage model come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a>. Built from WoWSims Forever version 461de2d, 22 December 2026.</p>
+<p>An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names belong to Blizzard Entertainment.</p></div></footer>
+<script>
+{
+  const $ = id => document.getElementById(id), NAME = { SHRED: 'Shred', RAKE: 'Rake', RIP: 'Rip', BITE: 'Ferocious Bite', SP: 'Shifting Power', TEA: 'Thistle Tea' };
+  let worker = null, busy = false;
+  const time = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const secs = n => n.toFixed(1) + ' seconds';
+  const say = (text, part) => { $('say').textContent = text; $('bar').hidden = part === undefined; if (part !== undefined) $('bar').firstElementChild.style.width = Math.round(part * 100) + '%'; };
+  const lock = on => { busy = on; $('go').disabled = on; $('sample').disabled = on; $('file').disabled = on; };
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+  function start() {
+    if (worker) return worker;
+    worker = new Worker('kill/worker.js');
+    worker.onerror = e => { lock(false); say('Something went wrong: ' + (e.message || 'the reader could not start') + '.'); };
+    worker.onmessage = e => { const m = e.data;
+      if (m.kind === 'reading') say('Reading the log', m.part);
+      else if (m.kind === 'checking') say('Playing the list against each press', m.part);
+      else if (m.kind === 'read') { lock(false); choose(m); }
+      else if (m.kind === 'result') { lock(false); show(m); }
+      else if (m.kind === 'error') { lock(false); say('That didn\'t work: ' + m.text); } };
+    return worker;
+  }
+  function open(file) { if (!file || busy) return; $('pick').hidden = $('out').hidden = true; lock(true); say('Reading the log', 0); start().postMessage({ file }); }
+
+  function choose(m) {
+    const good = m.kills.filter(k => !k.why), bad = m.kills.filter(k => k.why), box = $('kill'), n = w => bad.filter(k => k.why === w).length, why = [];
+    if (n('targets')) why.push(n('targets') + ' had more than one target');
+    if (n('claw')) why.push(n('claw') + ' used Claw or no Shred');
+    if (n('energy')) why.push(n('energy') + ' had no energy in the log');
+    if (n('short')) why.push(n('short') + ' were under 45 seconds');
+    const left = bad.length ? 'Left out: ' + why.join(', ') + '.' : '';
+    if (!good.length) {
+      say(!m.lines || m.advanced === null ? 'This doesn\'t look like a combat log.' : !m.advanced ? 'This log was made without Advanced Combat Logging, so it has no energy in it.' : bad.length ? 'There are cat kills in this log, but none this page can check yet. ' + left : 'There are no boss kills by a cat druid in this log.');
+      return;
+    }
+    box.replaceChildren(...good.map(k => { const o = el('option', '', `${k.boss}, ${time(k.dur)}, ${k.player.split('-')[0]}`); o.value = k.i; return o; }));
+    say(good.length === 1 ? 'Found one kill to check.' : `Found ${good.length} kills to check.`); $('skipped').textContent = left; $('pick').hidden = false; box.focus();
+  }
+
+  function words(m) {
+    const list = NAME[m.want], mine = NAME[m.k], same = m.want === m.k, state = `You had ${m.energy} energy and ${m.cp} combo point${m.cp === 1 ? '' : 's'}`;
+    const bleeds = [['Rip', m.rip], ['Rake', m.rake]].map(([n, left]) => left > 0.05 ? `${n} had ${secs(left)} left` : `${n} was off the boss`).join(' and ');
+    const head = same ? `Press ${list} sooner` : `Press ${list}, leave ${mine} for later`;
+    let text = same ? `You pressed ${mine} ${secs(m.late)} after the list would have.` : `You pressed ${mine}.`;
+    if (!same && m.late > 0.5) text += ` The list would have gone ${secs(m.late)} earlier.`;
+    return [head, `${text} ${state} when you pressed. ${m.late > 0.5 ? 'When the list would have gone, ' : 'At that moment '}${bleeds}.`];
+  }
+  function show(m) {
+    say('Done.'); $('out').hidden = false;
+    $('head').textContent = m.misses.length ? (m.misses.length === 1 ? 'The press to work on' : `The ${m.misses.length === 2 ? 'two' : 'three'} presses to work on`) : 'Nothing stands out';
+    $('sub').textContent = `${m.boss}, ${time(m.dur)}${m.player ? ', ' + m.player.split('-')[0] : ' (a real kill, name removed)'}. ${m.same} of ${m.graded} checked presses match the sim's list.` + (m.misses.length ? '' : ' No single press cost enough to be worth showing.');
+    $('end').textContent = time(m.dur);
+    const marks = m.presses.map(p => { const i = el('i', p.same === null ? 'none' : p.same ? '' : 'off'); i.style.left = p.t / m.dur * 100 + '%'; i.title = `${time(p.t)} ${p.name}`; return i; });
+    const order = m.misses.slice().sort((a, b) => a.t - b.t), flags = order.map((x, n) => { const b = el('b', '', n + 1); b.style.left = Math.min(98, Math.max(2, x.t / m.dur * 100)) + '%'; return b; });
+    $('strip').replaceChildren(...marks, ...flags); $('strip').setAttribute('aria-label', `${m.presses.length} presses over ${time(m.dur)}` + (order.length ? ', with misses at ' + order.map(x => time(x.t)).join(', ') : ''));
+    $('misses').replaceChildren(...order.map((x, n) => { const li = el('li'), [h, t] = words(x); li.append(el('span', 'n', n + 1), el('h3', '', `${time(x.t)}  ${h}`), el('span', 'size ' + x.size, x.size === 'big' ? 'Big' : 'Small'), el('p', '', t)); return li; }));
+  }
+
+  $('file').addEventListener('change', e => { open(e.target.files[0]); e.target.value = ''; });
+  $('go').addEventListener('click', () => { lock(true); $('out').hidden = true; say('Playing the list against each press', 0); start().postMessage({ check: +$('kill').value }); });
+  $('sample').addEventListener('click', async () => { if (busy) return; lock(true); $('out').hidden = true; say('Playing the list against each press', 0); try { const kill = await (await fetch('kill/sample.json')).json(); start().postMessage({ kill }); } catch (x) { lock(false); say('The sample didn\'t load.'); } });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('path').textContent); $('copy').textContent = 'Copied'; }
+    catch (x) { getSelection().selectAllChildren($('path')); $('copy').textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { $('copy').textContent = 'Copy'; }, 2500);
+  });
+  const drop = $('drop');
+  for (const n of ['dragover', 'dragenter']) addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) addEventListener(n, e => { e.preventDefault(); drop.classList.remove('over'); });
+  addEventListener('drop', e => open(e.dataTransfer.files[0]));
+}
+</script>
+</body>
+</html>
