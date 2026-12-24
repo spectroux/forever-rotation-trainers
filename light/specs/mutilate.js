@@ -14,7 +14,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   function add(s, n) { s.x.cp = Math.min(5, s.x.cp + n); }
   var M = {
-    id: 'mutilate', melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3 }, burst: { from: 0, to: 30, mult: 1.05 },
+    id: 'mutilate', fair: true, melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3 }, burst: { from: 0, to: 30, mult: 1.05 },
     start: { aura: {}, x: { cp: 0 }, cd: {} },
     auto: { first: 0.03, speed: 1.6, dmg: { kind: 1, hit: 436, crit: 869, critP: 0.459, glanceP: 0.451, glance: 283, miss: 0.113, spread: 0.1 } },
     auto2: { first: 0.85, speed: 1.7, dmg: { kind: 2, hit: 255, crit: 508, critP: 0.4603, glanceP: 0.4516, glance: 167, miss: 0.1143, spread: 0.1 } },
@@ -37,7 +37,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     if (key === GAR) return up(s, 'vanish');
     return true;
   };
-  M.scale = function () { return 0.99; };      // calibrated: brings the 3 minute figure level with the sim's
+  M.scale = function () { return 1; };      // calibrated: brings the 3 minute figure level with the sim's
   M.crit = function (M, s, key) { return key === EV && up(s, 'cb') ? 1 : 0; };
   M.hit = function (M, s, p) { if (p.key === MUT) add(s, LIGHT.roll(s, 94) < 0.8 ? 3 : 2); };
   M.pressed = function (M, s, key) {

@@ -9,7 +9,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function charges(s) { return up(s, 'ab') ? s.x.ab : 0; }
   var M = {
-    id: 'arcane', dur: 180, mana: 7722, manaRate: 90, travel: 0, pet: { dps: 26 }, haste: {},
+    id: 'arcane', fair: true, dur: 180, mana: 7722, manaRate: 90, travel: 0, pet: { dps: 26 }, haste: {},
     start: { aura: {}, x: { ab: 0 }, cd: {}, land: [{ at: 0, key: AW }] },
     spells: {},
     shown: { ab: { id: 400573, l: 'Arcane Blast stacks', stacks: 'ab' }, mb: { id: 400589, l: 'Missile Barrage' }, ap: { id: 12042, l: 'Arcane Power' }, pom: { id: 12043, l: 'Presence of Mind' } }

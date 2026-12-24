@@ -19,7 +19,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var wf = { key: 'wf', id: 10610, kind: 8, hit: 731, crit: 1461, critP: 0.425, spread: 0.1 };
   var heroic = { kind: 9, hit: 773, crit: 1699, critP: 0.428, spread: 0.1 };
   var M = {
-    id: 'fury-2h', melee: true, power: 'rage', dur: 180, mana: 100, manaRate: 0.62, travel: 0, haste: {}, pet: { dps: 128 },
+    id: 'fury-2h', fair: true, melee: true, power: 'rage', dur: 180, mana: 100, manaRate: 0.62, travel: 0, haste: {}, pet: { dps: 128 },
     start: { mana: 45, gcd: 0, aura: {}, x: { hs: 0, battle: 0 }, cd: {} },
     auto: { first: 0.5, speed: 2.74, dmg: { kind: 1, hit: 669, crit: 1339, critP: 0.432, glanceP: 0.409, glance: 435, miss: 0.023, spread: 0.1 } },
     spells: {},
@@ -57,7 +57,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     s.mana = s.mana - 12; LIGHT.hurt(M, s, heroic, HS, s.t, false);
     return true;
   };
-  M.scale = function (M, s) { return up(s, 'dw') ? 1.2 : 1; };
+  M.scale = function (M, s) { return up(s, 'dw') ? 1.17 : 0.975; };      // Death Wish is worth 20%; the measured averages already hold its share, so everything is scaled down to match
   M.hit = function (M, s, p) {
     if (p.key === 'auto') gain(M, s, 0.0285 * p.n);
     if (p.key === 'wf') { gain(M, s, 0.023 * p.n); return; }

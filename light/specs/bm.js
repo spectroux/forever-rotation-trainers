@@ -11,11 +11,11 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var sting8 = { cost: 230, dot: { dur: 15, every: 3, dmg: { kind: 4, hit: 275, crit: 616, critP: 0.255, spread: 0.04 } } };
   var sting4 = { cost: 80, dot: { dur: 15, every: 3, dmg: { kind: 4, hit: 110, crit: 247, critP: 0.255, spread: 0.04 } } };
   var M = {
-    id: 'bm', dur: 180, mana: 4300, manaRate: 27.3, gain: 29.5, travel: 0.3, far: { until: 2.5, travel: 0.62 },
+    id: 'bm', fair: true, dur: 180, mana: 4300, manaRate: 27.3, gain: 29.5, travel: 0.3, far: { until: 2.5, travel: 0.62 },
     pet: { dps: 221, boost: { aura: 'bw', mult: 1.5 } },
-    haste: { rf: 1.4, qs: 1.3 }, burst: { from: 5, to: 35, mult: 1.18 },
+    haste: { rf: 1.4, qs: 1.3 }, burst: { from: 5, to: 35, mult: 1.15 },
     start: { aura: { mark: 98 } },
-    auto: { first: 0.43, speed: 2.8696, dmg: { kind: 1, hit: 581, crit: 1304, critP: 0.254, spread: 0.08 }, proc: { name: 'qs', chance: 0.0996, dur: 12 } },
+    auto: { first: 0.43, speed: 2.8696, dmg: { kind: 1, hit: 581, crit: 1304, critP: 0.254, spread: 0.08 }, proc: { name: 'qs', chance: 0.09, dur: 12 } },
     spells: {},
     shown: { rf: { id: 3045, l: 'Rapid Fire' }, qs: { id: 6150, l: 'Quick Shots' }, bw: { id: 19574, l: 'Bestial Wrath' }, mark: { id: 14325, l: "Hunter's Mark", target: true } },
     streamShown: { id: 1293527, l: 'Hawk' }

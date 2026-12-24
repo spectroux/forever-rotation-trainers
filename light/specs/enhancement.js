@@ -15,10 +15,10 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var wfTotem = { key: 'wf', id: 10610, kind: 8, hit: 623, crit: 1245, critP: 0.303, spread: 0.1 };
   var wfWeapon = { key: 'wfw', id: 439440, kind: 9, hit: 652, crit: 1304, critP: 0.304, spread: 0.1 };
   var M = {
-    id: 'enhancement', melee: true, dur: 180, mana: 6400, manaRate: 56.6, travel: 0, pet: { dps: 51 },
+    id: 'enhancement', fair: true, melee: true, dur: 180, mana: 6400, manaRate: 56.6, travel: 0, pet: { dps: 51 },
     haste: { flurry: 1.3, rf: 1.3 }, burst: { from: 0, to: 30, mult: 1.0 },
     start: { mana: 5104, aura: { air: 116, earth: 118, water: 117 }, x: { mw: 0, flurry: 0 }, land: [{ at: -1, key: MAGMA }] },
-    auto: { first: 0.05, speed: 3.36, dmg: { kind: 1, hit: 567, crit: 1135, critP: 0.305, glanceP: 0.426, glance: 369, spread: 0.1 } },
+    auto: { first: 0.05, speed: 3.55, dmg: { kind: 1, hit: 567, crit: 1135, critP: 0.305, glanceP: 0.426, glance: 369, spread: 0.1 } },
     spells: {},
     shown: { ss: { id: 17364, l: 'Stormstrike', target: true, mine: true }, mw: { id: 408505, l: 'Maelstrom Weapon', stacks: 'mw' }, ready: { id: 408501, l: 'Maelstrom ready' }, flurry: { id: 16257, l: 'Flurry' }, rf: { id: 425336, l: 'Rage of the Farseer' } }
   };
@@ -46,7 +46,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     if ((key === LB || key === ES) && up(s, 'ss')) s.x.spend = 1;
   };
   function stack(s) {
-    if (LIGHT.roll(s, 93) >= 0.82) return;
+    if (LIGHT.roll(s, 93) >= 0.77) return;
     s.x.mw = Math.min(5, stacks(s) + 1); s.aura.mw = s.t + 30; if (s.x.mw === 1) s.auraFrom.mw = s.t;
     if (s.x.mw === 5 && !up(s, 'ready')) { s.aura.ready = s.t + 30; s.auraFrom.ready = s.t; }
   }

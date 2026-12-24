@@ -11,7 +11,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   var M = {
-    id: 'demo-shadow', dur: 180, mana: 6667, manaRate: 23.9, travel: 0, pet: { dps: 85.7 }, haste: {}, burst: { from: 40, to: 60, mult: 1.08 },      // Blood Fury and the trinket, which the list holds for the end of the first Bane of Doom
+    id: 'demo-shadow', fair: true, dur: 180, mana: 6667, manaRate: 23.9, travel: 0, pet: { dps: 85.7 }, haste: {}, burst: { from: 40, to: 60, mult: 1.08 },      // Blood Fury and the trinket, which the list holds for the end of the first Bane of Doom
     start: { mana: 6050, gcd: 1.44, aura: {}, x: {}, land: [{ at: 0, key: SB }, { at: 1.44, key: CORR }] },
     spells: {},
     shown: { corr: { id: 11672, l: 'Corruption', target: true, mine: true }, doom: { id: 603, l: 'Bane of Doom', target: true, mine: true },

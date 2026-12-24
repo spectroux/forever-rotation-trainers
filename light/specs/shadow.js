@@ -10,7 +10,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var MB = '{SpellID: 10947}', SWP = '{SpellID: 10894}', DP = '{SpellID: 19280}', SWD = '{SpellID: 1309636}', FLAY = '{SpellID: 18807}', IF = '{SpellID: 14751}';
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   var M = {
-    id: 'shadow', dur: 180, mana: 6717, manaRate: 48.2, travel: 0, pet: { dps: 8.9 }, haste: {},
+    id: 'shadow', fair: true, dur: 180, mana: 6717, manaRate: 48.2, travel: 0, pet: { dps: 8.9 }, haste: {},
     start: { aura: {}, x: { flayEnd: -9 }, cd: {}, land: [{ at: 0, key: MB }] },
     spells: {},
     shown: { swp: { id: 10894, l: 'Shadow Word: Pain', target: true, mine: true }, dp: { id: 19280, l: 'Devouring Plague', target: true, mine: true }, inner: { id: 14751, l: 'Inner Focus' } }

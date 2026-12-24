@@ -13,7 +13,7 @@
 var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
 (function () {
   var J = '{SpellID: 20271}', SOC = '{SpellID: 20920}', SOR = '{SpellID: 20293}', HST = '{SpellID: 10333}', CONS = '{SpellID: 20924}', HOW = '{SpellID: 24239}', SHOCK = '{SpellID: 25902}', DF = '{SpellID: 20216}';
-  var WF = 0.198, WFFAST = 0.1, PC = 0.413, MCP = 33.6;
+  var WF = 0.198, WFFAST = 0.06, PC = 0.413, MCP = 33.6;
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   function left(s, k) { return Math.max(0, (s.cd[k] || 0) - s.t); }
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
@@ -23,7 +23,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var command = { key: 'soc', id: 20424, kind: 9, hit: 882, crit: 1766, critP: 0.225, spread: 0.1 };
   var right = { key: 'sor', id: 25713, kind: 11, hit: 244, crit: 488, critP: 0.227, spread: 0.05 };
   var M = {
-    id: 'ret-shock', melee: true, dur: 180, mana: 5000, manaRate: 57.1, travel: 0, haste: { mcp: 1.5, mcpw: 1.806 }, pet: { dps: 29 },
+    id: 'ret-shock', fair: true, melee: true, dur: 180, mana: 5000, manaRate: 57.1, travel: 0, haste: { mcp: 1.5, mcpw: 1.806 }, pet: { dps: 29 },
     start: { mana: 4667, gcd: 3.6, aura: { sor: 32.1, mcp: MCP, mcpw: 36.7 }, x: { df: 0 }, cd: {} },
     auto: { first: 2.65, speed: 3.54, dmg: { kind: 1, hit: 571, crit: 1142, critP: 0.241, glanceP: 0.421, glance: 371, miss: 0.055, spread: 0.1 } },
     spells: {},

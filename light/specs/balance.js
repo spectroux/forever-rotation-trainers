@@ -12,7 +12,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function grace(s) { return up(s, 'ng') && s.x.ngAt < s.t - 1e-6; }      // a cast that starts as the crit lands is too early for it
   function gcd(s) { return grace(s) ? 1.17 : 1.43; }
   var M = {
-    id: 'balance', dur: 180, mana: 6501, manaRate: 47.5, travel: 0, pet: { dps: 24.3 }, haste: {}, burst: { from: 0, to: 30, mult: 1.04 },
+    id: 'balance', fair: true, dur: 180, mana: 6501, manaRate: 47.5, travel: 0, pet: { dps: 24.3 }, haste: {}, burst: { from: 0, to: 30, mult: 1.04 },
     start: { mana: 6249, gcd: 0.48, aura: {}, x: { ec: 0, ecAt: -9, ngAt: -9 }, land: [{ at: -0.95, key: W }, { at: 0.48, key: W }] },
     spells: {},
     shown: { mf: { id: 9835, l: 'Moonfire', target: true, mine: true }, is: { id: 24977, l: 'Insect Swarm', target: true, mine: true }, ec: { id: 408255, l: 'Eclipse', stacks: 'ec' }, ng: { id: 16886, l: 'Nature\'s Grace' } }

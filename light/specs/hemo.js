@@ -16,7 +16,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function left(s, k) { return s.dot[k] ? s.dot[k].end - s.t : 0; }
   function add(s, n) { s.x.cp = Math.min(5, s.x.cp + n); }
   var M = {
-    id: 'hemo', melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3 }, burst: { from: 0, to: 30, mult: 1.1 },
+    id: 'hemo', fair: true, melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3 }, burst: { from: 0, to: 30, mult: 1.06 },
     start: { aura: {}, x: { cp: 2 }, cd: {} },
     auto: { first: 0.03, speed: 2.88, dmg: { kind: 1, hit: 853, crit: 1709, critP: 0.49, glanceP: 0.481, glance: 556, miss: 0.171, spread: 0.1 } },
     auto2: { first: 0.8, speed: 1.5, dmg: { kind: 2, hit: 225, crit: 451, critP: 0.4866, glanceP: 0.484, glance: 146, miss: 0.172, spread: 0.1 } },

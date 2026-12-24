@@ -7,7 +7,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
 (function () {
   var SC = '{SpellID: 10207}', PY = '{SpellID: 18809}', FB = '{SpellID: 10199}', FF = '{SpellID: 1237313}', EV = '{SpellID: 12051}';
   var M = {
-    id: 'frostfire', dur: 180, mana: 6214, manaRate: 65, travel: 0,
+    id: 'frostfire', fair: true, dur: 180, mana: 6214, manaRate: 65, travel: 0,
     pet: { dps: 22 },      // the small procs and the engineering item, as a steady trickle
     haste: {},
     start: { mana: 5848, aura: {}, x: { fv: 0, heat: 0, fof: 0, shat: 0 }, land: [{ at: 0, key: PY }] },
@@ -28,7 +28,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   M.crit = function (M, s, key) { return s.x.shat ? 0.25 : 0; };
   // Fire Vulnerability: 3% a stack. The measured averages have five stacks up nearly all the time, so they are the 1.15.
   // The last 1.03 is a calibration: with it the list's total matches the sim's at 1, 2 and 3 minutes.
-  M.scale = function (M, s, key, p) { return (1 + 0.03 * (up(s, 'fv') ? s.x.fv : 0)) / 1.15 * (p.crit && !p.tick ? 1.4 : 1) * 1.03; };
+  M.scale = function (M, s, key, p) { return (1 + 0.03 * (up(s, 'fv') ? s.x.fv : 0)) / 1.15 * (p.crit && !p.tick ? 1.4 : 1) * 1.008; };
   M.pressed = function (M, s, key) {
     if (key === EV) { s.x.shat = 0; return; }
     if (up(s, 'fof') && s.x.fof > 0) { s.x.fof = s.x.fof - 1; s.x.shat = 1; if (s.x.fof === 0) s.aura.fof = 0; } else s.x.shat = 0;

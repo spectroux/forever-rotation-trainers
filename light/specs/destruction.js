@@ -12,7 +12,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   var M = {
-    id: 'destruction', dur: 180, mana: 5814, manaRate: 26.6, travel: 0, pet: { dps: 68.3 }, haste: {},
+    id: 'destruction', fair: true, dur: 180, mana: 5814, manaRate: 26.6, travel: 0, pet: { dps: 68.3 }, haste: {},
     start: { mana: 4980, gcd: 1.4, aura: {}, x: {}, land: [{ at: 0, key: SF }, { at: 1.4, key: IMMO }] },
     spells: {},
     shown: { immo: { id: 11668, l: 'Immolate', target: true, mine: true }, corr: { id: 11672, l: 'Corruption', target: true, mine: true }, doom: { id: 603, l: 'Bane of Doom', target: true, mine: true },

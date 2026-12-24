@@ -8,14 +8,14 @@
 // attack, Mongoose Bite lighting up through Expose Prey, Immolation Trap and Serpent Sting ticking, Arcane Shot, Aimed
 // Shot's cast, Multi-Shot on the same cooldown, Wing Clip, Rapid Fire, mana with a potion and runes.
 // Played before the first press: Serpent Sting, two Auto Shots, Arcane Shot and Multi-Shot from range.
-// Folded in as steady damage: Lacerating Strikes and the small procs (38 a second, set so the averages match). Folded into the averages: Quick
+// Folded in as steady damage: Lacerating Strikes and the small procs (20 a second, set so the averages match). Folded into the averages: Quick
 // Shots, trinkets, Blood Fury, resisted ticks.
 // Estimates: the beat above, read off one sim fight; Expose Prey's chance (set so Mongoose Bite comes as often as in the sim).
 var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
 (function () {
   var RAPTOR = '{SpellID: 14266}', BITE = '{SpellID: 14271}', WC = '{SpellID: 14268}', TRAP = '{SpellID: 14305}', SS = '{SpellID: 13555}', ARC = '{SpellID: 14287}', AIMED = '{SpellID: 20904}',
     MULTI = '{SpellID: 2643}', RF = '{SpellID: 3045}', SHOT = '{SpellID: 75}';
-  var WF = 0.175, EP = 0.55, IN = 0.95, OPEN = 0.8, STEP = 0.7, BACK = 1.3, AIM = 1.52, RANGED = 3.03;
+  var WF = 0.175, EP = 0.4, IN = 0.95, OPEN = 0.8, STEP = 0.7, BACK = 1.3, AIM = 1.52, RANGED = 3.03;
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function inMelee(s) { return s.t >= s.x.m - 1e-9 && s.t < s.x.m + OPEN; }
@@ -24,7 +24,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var wf = { key: 'wf', id: 10610, kind: 8, hit: 759, crit: 1520, critP: 0.267, spread: 0.1 };
   var raptor = { kind: 9, hit: 764, crit: 2057, critP: 0.313, miss: 0.063, spread: 0.1 };
   var M = {
-    id: 'sv-weave', weave: true, weaveIn: IN, dur: 180, mana: 4400, manaRate: 53.8, travel: 0, haste: {}, pet: { dps: 38 }, burst: { from: 0, to: 25, mult: 1.085 },      // Blood Fury and the trinkets at the pull
+    id: 'sv-weave', fair: true, weave: true, weaveIn: IN, dur: 180, mana: 4400, manaRate: 53.8, travel: 0, haste: {}, pet: { dps: 20 }, burst: { from: 0, to: 25, mult: 1.085 },      // Blood Fury and the trinkets at the pull
     start: { mana: 3781, gcd: 4.4, aura: { mark: 9999 }, x: { rs: 0, m: 999, r: 0, aimed: 0, shot: -9 }, cd: {}, land: [{ at: 0, key: SS }, { at: 1.06, key: SHOT }, { at: 1.5, key: ARC }, { at: 3.5, key: MULTI }] },
     auto: { first: 3.49, speed: 3.28,      /* the speed only sets the first wait: after that the melee swing restarts Auto Shot */ dmg: { kind: 1, hit: 687, crit: 1542, critP: 0.273, spread: 0.08 } },
     auto2: { first: 9999, speed: 9999, dmg: { kind: 2, hit: 689, crit: 1381, critP: 0.291, glanceP: 0.425, glance: 448, miss: 0.068, spread: 0.1 } },
@@ -85,7 +85,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     if (key === MULTI && s.auto.next < s.t + 0.52) s.auto.next = s.t + 0.52;
   };
   M.autos = function (M, s) {
-    if (!s.used.pot && M.mana - s.mana >= 2000) { s.used.pot = 1; s.mana = s.mana + 1450; }
+    if (s.t - (s.used.pot || -999) >= 120 && M.mana - s.mana >= 2000) { s.used.pot = s.t; s.mana = s.mana + 1800; }
     else if (s.t - (s.used.rune || -999) >= 120 && M.mana - s.mana >= 1500) { s.used.rune = s.t; s.mana = s.mana + 1182; }
   };
   M.list = function (M, s, when) {
@@ -105,7 +105,6 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
       else if (ok(s, MULTI) && ok(s, 'rs') && s.mana >= 239) k = MULTI;
       else if (ok(s, AIMED) && s.mana >= 310) k = AIMED;
       at = k ? Math.max(s.t, s.x.r, LIGHT.ready(M, s, k)) : Math.max(s.t, s.x.r, s.gcd) + 0.2;
-      if (k && at >= s.auto.next - 1e-9 && s.auto.next > s.t) { k = null; at = s.auto.next + IN; }      // too late before the shot: it would cost the melee button
     }
     if (when) return raptorNow ? s.t : at;
     if (raptorNow) return RAPTOR;

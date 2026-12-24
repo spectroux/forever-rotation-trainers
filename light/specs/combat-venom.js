@@ -13,7 +13,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   var M = {
-    id: 'combat-venom', melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3, bf: 1.2 }, burst: { from: 0, to: 30, mult: 1.06 },      // the potion, Blood Fury and the trinket at the pull
+    id: 'combat-venom', fair: true, melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3, bf: 1.2 }, burst: { from: 0, to: 30, mult: 1.035 },      // the potion, Blood Fury and the trinket at the pull
     start: { aura: { bf: 12 }, x: { cp: 0 }, cd: {} },
     auto: { first: 0.03, speed: 2.89, dmg: { kind: 1, hit: 866, crit: 1730, critP: 0.449, glanceP: 0.456, glance: 563, miss: 0.122, spread: 0.1 } },
     auto2: { first: 1.28, speed: 2.5, dmg: { kind: 2, hit: 554, crit: 1107, critP: 0.4495, glanceP: 0.454, glance: 361, miss: 0.121, spread: 0.1 } },

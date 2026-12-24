@@ -9,7 +9,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     LB = '{SpellID: 15208}', CL = '{SpellID: 10605}', LM = '{SpellID: 16166}';
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   var M = {
-    id: 'elemental', dur: 180, mana: 5820, manaRate: 49.3, travel: 0, pet: { dps: 8.3 }, haste: {},
+    id: 'elemental', fair: true, dur: 180, mana: 5820, manaRate: 49.3, travel: 0, pet: { dps: 8.3 }, haste: {},
     start: { aura: { earth: 296, air: 297, water: 298 }, x: {}, land: [{ at: -1, key: SEAR }] },
     spells: {},
     shown: { fs: { id: 10448, l: 'Flame Shock', target: true, mine: true }, lm: { id: 16166, l: 'Lightning Mastery' } }

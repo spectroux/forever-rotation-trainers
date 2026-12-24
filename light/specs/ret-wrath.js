@@ -19,7 +19,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var right = { key: 'sor', id: 25713, kind: 11, hit: 277, crit: 553, critP: 0.258, spread: 0.05 };
   var echoR = { key: 'er', id: 25713, kind: 12, hit: 277, crit: 555, critP: 0.258, spread: 0.05 };
   var M = {
-    id: 'ret-wrath', melee: true, dur: 180, mana: 5300, manaRate: 46.4, travel: 0, haste: {}, pet: { dps: 32 },
+    id: 'ret-wrath', fair: true, melee: true, dur: 180, mana: 5300, manaRate: 46.4, travel: 0, haste: {}, pet: { dps: 32 },
     start: { mana: 4825, gcd: 3.6, aura: { soc: 32 }, x: { ec: 0, er: 0, j: -9 }, cd: {} },
     auto: { first: 2.48, speed: 3.54, dmg: { kind: 1, hit: 627, crit: 1253, critP: 0.273, glanceP: 0.416, glance: 407, miss: 0.044, spread: 0.1 } },
     spells: {},

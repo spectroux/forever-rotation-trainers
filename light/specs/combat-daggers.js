@@ -12,7 +12,7 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   var M = {
-    id: 'combat-daggers', melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3, bf: 1.2 }, burst: { from: 0, to: 30, mult: 1.07 },      // the potion, Blood Fury and the trinket at the pull
+    id: 'combat-daggers', fair: true, melee: true, power: 'energy', dur: 180, mana: 100, manaRate: 10, travel: 0, haste: { snd: 1.3, bf: 1.2 }, burst: { from: 0, to: 30, mult: 1.025 },      // the potion, Blood Fury and the trinket at the pull
     start: { aura: { bf: 12 }, x: { cp: 0 }, cd: {} },
     auto: { first: 0.03, speed: 2, dmg: { kind: 1, hit: 481, crit: 961, critP: 0.484, glanceP: 0.452, glance: 312, miss: 0.115, spread: 0.1 } },
     auto2: { first: 1.28, speed: 2.5, dmg: { kind: 2, hit: 456, crit: 911, critP: 0.4504, glanceP: 0.4526, glance: 297, miss: 0.115, spread: 0.1 } },

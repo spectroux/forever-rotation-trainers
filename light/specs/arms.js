@@ -15,12 +15,12 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   function up(s, n) { return (s.aura[n] || 0) > s.t; }
   function ok(s, k) { return (s.cd[k] || 0) <= s.t + 1e-9; }
   function gain(M, s, n) { s.mana = Math.min(M.mana, s.mana + n); }
-  var WF = 0.2, OPC = 0.145, XA = 0.058, HSAT = 80;
+  var WF = 0.2, OPC = 0.092, XA = 0.058, HSAT = 80;
   var wf = { key: 'wf', id: 10610, kind: 8, hit: 714, crit: 1428, critP: 0.394, spread: 0.1 };
   var extra = { key: 'xa', kind: 11, hit: 654, crit: 1309, critP: 0.405, glanceP: 0.41, glance: 425, miss: 0.023, spread: 0.1 };
   var heroic = { kind: 9, hit: 778, crit: 1714, critP: 0.399, spread: 0.1 };
   var M = {
-    id: 'arms', melee: true, power: 'rage', dur: 180, mana: 100, manaRate: 0.52, travel: 0, haste: {}, pet: { dps: 99 }, burst: { from: 0, to: 30, mult: 1.09 },
+    id: 'arms', fair: true, melee: true, power: 'rage', dur: 180, mana: 100, manaRate: 0.52, travel: 0, haste: {}, pet: { dps: 99 }, burst: { from: 0, to: 30, mult: 1.05 },
     start: { mana: 45, gcd: 0.05, aura: {}, x: { hs: 0 }, cd: {} },
     auto: { first: 0.5, speed: 3.5, dmg: { kind: 1, hit: 654, crit: 1309, critP: 0.405, glanceP: 0.41, glance: 425, miss: 0.023, spread: 0.1 } },
     spells: {},
@@ -53,8 +53,8 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
     return true;
   };
   M.hit = function (M, s, p) {
-    if (p.key === 'auto' || p.key === 'xa') gain(M, s, 0.0293 * p.n);
-    if (p.key === 'wf') gain(M, s, 0.0229 * p.n);
+    if (p.key === 'auto' || p.key === 'xa') gain(M, s, 0.0285 * p.n);
+    if (p.key === 'wf') gain(M, s, 0.0222 * p.n);
     if (p.key === 'wf' || p.key !== 'xa' && LIGHT.roll(s, 96) < XA) { if (LIGHT.roll(s, 96) < (p.key === 'wf' ? XA : 2)) LIGHT.hurt(M, s, extra, 'xa', s.t, false); }
     if (p.key === 'wf') return;
     if (p.key === 'auto' || p.key === 'xa' || p.key === MS || p.key === SLAM || p.key === OP || p.key === SPEAR || p.key === HAM || p.key === EXEC || p.key === HS) {

@@ -6,7 +6,21 @@ var LIGHT = (function () {
   var M31 = 2147483647;
 
   // The same luck on both sides of a comparison: the nth roll of a kind is the same number whatever else was pressed.
+  // a * b mod M31 without leaving the range a Lua number holds exactly
+  function mulmod(a, b) { var hi = Math.floor(b / 65536); return ((a * hi) % M31 * 65536 + a * (b - hi * 65536)) % M31; }
+  // The nth roll of a kind, hashed so that one roll says nothing about the next. A spec asks for it with `fair: true`.
+  // The older roll below steps by a fixed amount each time, so procs and crits came in runs.
+  function fair(s, kind) {
+    var n = (s.rolls[kind] || 0) + 1, x; s.rolls[kind] = n;
+    x = (s.luck % M31 + kind * 7919 + 12345) % M31;
+    x = (mulmod(x + 1, 48271) + (n * 104729) % M31) % M31;
+    x = mulmod(x, x);
+    x = (mulmod(x, 16807) + kind * 69621 + n) % M31;
+    x = mulmod(x, x);
+    return mulmod(x, 48271) / M31;
+  }
   function roll(s, kind) {
+    if (s.fair) return fair(s, kind);
     var n = (s.rolls[kind] || 0) + 1; s.rolls[kind] = n;
     var x = (s.luck % M31 + kind * 7919 + n * 104729 + 12345) % M31, i;
     for (i = 0; i < 3; i++) x = (x * 48271) % M31;
@@ -36,7 +50,7 @@ var LIGHT = (function () {
   function up(s, name) { return (s.aura[name] || 0) > s.t; }
 
   function begin(M, seed, dur) {
-    var s = { t: 0, dur: dur || M.dur, luck: seed, rolls: {}, dmg: 0, mana: M.mana, gcd: 0, cast: null, queued: null,
+    var s = { t: 0, dur: dur || M.dur, luck: seed, fair: !!M.fair, rolls: {}, dmg: 0, mana: M.mana, gcd: 0, cast: null, queued: null,
       cd: {}, aura: {}, auraFrom: {}, dot: {}, pend: [], hist: [], ev: [], over: false, casts: {}, free: 0, pet: 0, streams: [], seq: 0, idle: 0, x: {}, auto: null, used: {} };
     var k;
     for (k in M.start.aura) { s.aura[k] = M.start.aura[k]; s.auraFrom[k] = 0; }
@@ -181,10 +195,11 @@ var LIGHT = (function () {
   }
 
   function replay(M, seed, dur, hist, n, to) {
-    var s = begin(M, seed, dur), i;
+    var s = begin(M, seed, dur), i, at;
     for (i = 0; i < n && i < hist.length; i++) {
       if (hist[i].At / 1e9 > to) break;
       advance(M, s, hist[i].At / 1e9);
+      if (hist[i].Key !== 'cancel') { at = ready(M, s, hist[i].Key); if (at > s.t && at - s.t < 1e-6) advance(M, s, at); }      // a press queued behind a cast: its time is rounded, so let the cast land first
       if (hist[i].Key === 'cancel') press(M, s, 'cancel'); else fire(M, s, hist[i].Key);
     }
     advance(M, s, to);

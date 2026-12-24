@@ -9,10 +9,10 @@ var LIGHT_SPECS = typeof LIGHT_SPECS === 'undefined' ? {} : LIGHT_SPECS;
   var sting8 = { cost: 196, dot: { dur: 15, every: 3, dmg: { kind: 4, hit: 303, crit: 697, critP: 0.253, spread: 0.04 } } };
   var sting4 = { cost: 68, dot: { dur: 15, every: 3, dmg: { kind: 4, hit: 122, crit: 281, critP: 0.253, spread: 0.04 } } };
   var M = {
-    id: 'mm', dur: 180, mana: 4300, manaRate: 26, gain: 29, travel: 0.3, far: { until: 2.5, travel: 0.62 }, pet: { dps: 139.2 },
-    haste: { rf: 1.4, qs: 1.3 }, burst: { from: 5, to: 35, mult: 1.115 },
+    id: 'mm', fair: true, dur: 180, mana: 4300, manaRate: 26, gain: 29, travel: 0.3, far: { until: 2.5, travel: 0.62 }, pet: { dps: 139.2 },
+    haste: { rf: 1.4, qs: 1.3 }, burst: { from: 5, to: 35, mult: 1.085 },
     start: { aura: { mark: 98 }, cd: {}, land: [{ at: 0.12, key: SN }] },
-    auto: { first: 0.43, speed: 2.8696, dmg: { kind: 1, hit: 640, crit: 1476, critP: 0.2545, spread: 0.08 }, proc: { name: 'qs', chance: 0.101, dur: 12 } },
+    auto: { first: 0.43, speed: 2.8696, dmg: { kind: 1, hit: 640, crit: 1476, critP: 0.2545, spread: 0.08 }, proc: { name: 'qs', chance: 0.09, dur: 12 } },
     spells: {},
     shown: { rf: { id: 3045, l: 'Rapid Fire' }, qs: { id: 6150, l: 'Quick Shots' }, mark: { id: 14325, l: "Hunter's Mark", target: true } }
   };
