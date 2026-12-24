@@ -20,7 +20,7 @@
       <div class="head">
         <div>
           <h1>Arcane mage, effects test trainer</h1>
-          <div class="sub">Test build of the <a href="arcane.html">Arcane trainer</a>. Hits and procs are easier to see, the next press shows earlier, and each kind of magic has its own sound. <a href="#board">Try the sounds</a> at the bottom of the page.</div>
+          <div class="sub">Test build of the <a href="arcane.html">Arcane trainer</a>. Hits and procs are easier to see, and there is a smaller, quieter set of sounds to choose from. <a href="#board">Try them</a> at the bottom of the page.</div>
           <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="./">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 461de2d, 22 December 2026.</p>
         </div>
         <div class="group"><button class="btn" id="theatre" title="Fill the window with the fight">Theatre</button><button class="btn" id="rebind">Change keys</button><button class="btn go" id="start" disabled>Loading</button></div>
@@ -29,6 +29,7 @@
         <div class="group"><span>Fight</span><div class="seg" id="optDur"></div></div>
         <div class="group"><span>Show the next press</span><div class="seg" id="optHint"></div></div>
         <div class="group" id="lineGroup" title="The next few presses slide towards a line. Press each one as it gets there."><span>Timeline (a test)</span><div class="seg" id="optLine"></div></div>
+        <div class="group" id="sndGroup" style="display:none" title="Minimal: a soft sound for a hit, a fuller one for a critical hit, a quiet one for a mistake. The second set uses ready-made sounds for the same three."><span>Sounds (a test)</span><div class="seg" id="optSnd"></div></div>
         <div class="group" id="fxGroup" style="display:none" title="Hit bursts, proc arcs and the straw dummy. Off gives the plain look."><span>Effects</span><div class="seg" id="optFx"></div></div>
         <div class="group" id="cueGroup" style="display:none"><span>Finisher cue</span><div class="seg" id="optCue"></div></div>
         <div class="group" id="dotGroup"><span>DoTs and debuffs</span><div class="seg" id="optDots"></div></div>
