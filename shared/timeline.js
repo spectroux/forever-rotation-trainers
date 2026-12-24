@@ -288,11 +288,20 @@
   var panel = el('div', 'panel'), run = 0, rec = null, was = false, shown = null, view = null, look = '';
   panel.id = 'timeline'; panel.hidden = true; document.getElementById('summary').insertAdjacentElement('afterend', panel);
   function states() { return T.judged().map(function (e) { return e.state; }).join(); }
+  // A redraw replaces everything in the panel, so it waits while the panel is being pressed, scrolled or stepped through, and gives the focus back.
+  var held = false, touched = -1e9, due = false;
+  function busy() { return held || performance.now() - touched < 500; }
+  panel.addEventListener('pointerdown', function () { held = true; }, true);
+  ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { window.addEventListener(n, function () { if (held) { held = false; touched = performance.now(); } }, true); });
+  ['scroll', 'keydown', 'click'].forEach(function (n) { panel.addEventListener(n, function () { touched = performance.now(); }, true); });
+  function label(e) { return e.getAttribute('aria-label') || e.textContent; }
   function show() {
+    var was = panel.contains(document.activeElement) ? label(document.activeElement) : null; due = false;
     var sel = view && view.sel && view.sel.at; shown.fight = fightOf(shown.rec, shown.t, shown.list); look = states(); panel.hidden = false;
     if (view) view.sel = sel == null ? null : shown.fight.presses.filter(function (p) { return p.at === sel; })[0] || null; view = draw(panel, shown.fight, view);
+    if (was !== null) { var to = [].filter.call(panel.querySelectorAll('button, .ftl-scroll'), function (e) { return label(e) === was; })[0]; if (to) to.focus({ preventScroll: true }); }
   }
-  setInterval(function () { if (shown && !T.running() && states() !== look) show(); }, 700);
+  setInterval(function () { if (shown && !T.running() && !busy() && (due || states() !== look)) show(); }, 300);
   window.FightTimeline.last = function () { return shown && shown.fight; };
 
   // ---- the strip of recent presses
@@ -320,7 +329,7 @@
     requestAnimationFrame(watch); var on = T.running(), s = T.state();
     if (on && !was) { run++; rec = Recorder(T, SPEC); shown = null; view = null; panel.hidden = true; strip.innerHTML = ''; tiles = []; }
     if (on && s) { rec.feed(s); if (recent) slide(); }
-    if (!on && was && s && s.t >= 10) { rec.feed(s); var t = +Math.min(s.t, s.dur).toFixed(2); shown = { rec: trim(rec, t), t: t, list: null }; var mine = shown; show(); listFight(Math.min(0, rec.start), t, function (l) { if (shown === mine) { mine.list = l; show(); } }); }
+    if (!on && was && s && s.t >= 10) { rec.feed(s); var t = +Math.min(s.t, s.dur).toFixed(2); shown = { rec: trim(rec, t), t: t, list: null }; var mine = shown; show(); listFight(Math.min(0, rec.start), t, function (l) { if (shown === mine) { mine.list = l; due = true; if (!busy()) show(); } }); }
     was = on;
   })();
 })();

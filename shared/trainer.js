@@ -412,7 +412,7 @@
       e.cost = Math.max(0, g.cost); e.err = g.err; if (g.want) { e.want = g.want; e.wantAt = g.wantAt; }
       e.state = least < fine ? 'ok' : g.cost >= bad && least >= bad * 0.9 ? 'bad' : 'close'; e.graded = true;
       feed(e); verdictOf(e);
-      if (summed) summary();
+      if (summed) summary(); else if (!running) okLine();      // a fight stopped too early for a summary still finishes its measuring
     });
   }
   function horizon(e) { var i = info[e.raw]; return i && i.cd >= GRADE.LONG && !i.dot ? Math.max(GRADE.HORIZON, s.dur - e.at) : GRADE.HORIZON; }
