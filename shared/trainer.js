@@ -363,7 +363,7 @@
     if (!ready || running) return;
     if (rebinding) $('rebind').onclick();      // Start while changing keys: leave that mode and begin, where it used to do nothing
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
-    seed = 1 + Math.floor(Math.random() * 2e9); judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
+    seed = 1 + Math.floor(Math.random() * 2e9); idleFrom = null; judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
     weaves = []; weaveAt = 0; weaveOwn = walkMine = false; tookAt = null; lastDist = null; if (arena) { arena.reset(); $('weaveLine').textContent = ''; $('weaveLine').className = ''; $('stepHint').textContent = ''; }
     s = call('start', { seed: seed }); from0 = ownPull() ? Math.min(-3, pullAt - 3) : -3; s = call('advance', { to: from0 });
     now = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
@@ -491,6 +491,7 @@
     var real = (performance.now() - t0) / 1000;
     if (real - now > 1.5) { t0 += (real - now - 0.05) * 1000; real = now + 0.05; }      // the tab was hidden: carry on from where it was
     var dt = real - now; now = real; s = step(now); after(); if (arena) { arena.tick(now, dt, s.spd || 7); if (arena.moving()) lastKey = now; weaving(); arena.draw(); }
+    idleWatch();
     if (now - wantAt > 0.12 && now > (ownPull() ? from0 : -0.4)) { wantAt = now; want = lined() ? lineAsk() : call('next', { seed: seed, to: askAt(), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } autos(); }
     events(); paint();
     if (!s.over && now - Math.max(0, lastKey) > 25) { finish(true, 'No key for 25 seconds, so the fight was stopped.'); return; }
@@ -580,9 +581,18 @@
     el.style.display = w || (keep && el.dataset.seen) ? '' : 'none'; if (!w) { el.firstElementChild.style.width = '0'; txt.textContent = ''; return; }
     var share = s.t < 0 || w[1] < 0 ? 0 : Math.max(0, Math.min(1, 1 - (w[1] - s.t) / (w[2] || 1))); el.firstElementChild.style.width = 100 * share + '%'; txt.textContent = s.t < 0 || w[1] < 0 ? '' : Math.max(0, w[1] - s.t).toFixed(1);
   }
+  // Standing idle: time when the list's next press is due, the player is free to make it, and nothing is pressed. A press that
+  // comes late carries that wait in its own price, but the wait after the last press of a fight has no press to carry it, so it
+  // is priced here at the list's damage a second. A fight stopped by hand is not charged for it.
+  var idleFrom = null;
+  function idleWatch() {
+    var w = want && want.length ? want[0] : null, free = s && s.t >= 0 && !s.cast && !s.q && s.gcd - s.t <= 0;
+    if (running && !paused && !arena && w && free && w.at <= now + 0.05 && !auto[shown(w.key)]) { if (idleFrom === null) idleFrom = now; } else if (running && (w || !free)) idleFrom = null;      // with nothing left on the list (the fight's last moments) the run stays open
+  }
+  function tail() { return running ? (idleFrom !== null && par ? Math.max(0, now - idleFrom - GRADE.LATE) * par.dps : 0) : summed ? summed.tail || 0 : 0; }
   function lost() {      // a weave the player walked is priced whole, presses and all; any other press by itself
     var c = 0, done = weaves.filter(function (w) { return w.cost !== null; }); done.forEach(function (w) { c += w.cost; });
-    judged.forEach(function (e) { if (!done.some(function (w) { return e.at > w.from && e.at <= w.to; })) c += SPEC.fairLate && e.net !== undefined ? e.net : e.cost; }); return Math.max(0, c);      // with fairLate, a measurement that came out below nothing counts as measured, so the noise of many presses cancels out
+    judged.forEach(function (e) { if (!done.some(function (w) { return e.at > w.from && e.at <= w.to; })) c += SPEC.fairLate && e.net !== undefined ? e.net : e.cost; }); return Math.max(0, c + tail());      // with fairLate, a measurement that came out below nothing counts as measured, so the noise of many presses cancels out
   }
   function scoreNow() { var t = Math.max(1, s.t); return Math.max(0, 1 - lost() / (par.dps * t)); }
   function okLine() {      // a press still being measured is neither good nor bad yet
@@ -817,7 +827,7 @@
     running = false; paused = false; endedAt = performance.now(); $('stop').classList.remove('on'); $('start').disabled = $('tStart').disabled = false; $('coach').className = ''; $('pull').innerHTML = ''; $('next').textContent = '';
     order.forEach(function (k) { tile[k].el.classList.remove('hint', 'soon'); });
     if (s.t < 10) { say(why || 'Stopped.', 'note'); return; }
-    paint(); document.body.classList.add('fought'); summed = { t: s.t, dur: s.dur, dmg: s.dmg, stopped: stopped, date: Date.now(), kept: false }; say(why || (stopped ? 'Stopped at ' + clock(s.t) + '.' : 'The fight is over.'), 'note'); summary();
+    paint(); document.body.classList.add('fought'); var idle = stopped || idleFrom === null ? 0 : Math.max(0, now - idleFrom - GRADE.LATE) * par.dps; summed = { t: s.t, dur: s.dur, dmg: s.dmg, stopped: stopped, date: Date.now(), kept: false, tail: idle, idle: stopped && idleFrom !== null ? Math.max(0, now - idleFrom) : 0 }; say(why || (stopped ? 'Stopped at ' + clock(s.t) + '.' : 'The fight is over.'), 'note'); summary();
   }
   function groups() {
     var g = {};
@@ -839,7 +849,7 @@
     var el = $('summary'), g = groups(), dps = summed.dmg / summed.t, score = Math.max(0, 1 - lost() / (par.dps * summed.t)), c = counted(), left = judged.filter(function (e) { return e.state === 'asking'; }).length, bad = c.filter(function (e) { return e.state === 'bad'; }).length;
     okLine(); $('sPar').textContent = (100 * score).toFixed(1) + '%';      // the strip on top follows the measuring after the fight too
     el.className = 'panel on'; el.innerHTML = '<h2>This fight</h2><p id="sumLine"></p><div class="cols"><div><h2>Fix first</h2><div class="fixes" id="fixes"></div></div><div><h2>You against the list</h2><table id="versus"></table><p class="small" id="versusNote"></p></div></div>';
-    $('sumLine').textContent = (tookAt !== null ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.') + (!arena ? '' : tookAt === null ? ' The walking was done for you.' : tookAt > 0.5 ? ' The walking was done for you until ' + clock(tookAt) + ', and is counted from there.' : '');
+    $('sumLine').textContent = (tookAt !== null ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (summed.tail ? 'Nothing was pressed for the last ' + Math.round(summed.tail / par.dps) + ' seconds, which is counted at the list\'s pace. ' : '') + (summed.idle >= 3 ? 'Nothing was pressed for the last ' + Math.round(summed.idle) + ' seconds before the stop; that time is left out of the score. ' : '') + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.') + (!arena ? '' : tookAt === null ? ' The walking was done for you.' : tookAt > 0.5 ? ' The walking was done for you until ' + clock(tookAt) + ', and is counted from there.' : '');
     var f = $('fixes'); g.slice(0, 3).forEach(function (o) { f.appendChild(fixRow(o)); }); if (!g.length) f.innerHTML = '<p class="small">' + (left ? 'Measuring.' : 'Nothing cost enough to mention.') + '</p>';
     if (g.length > 3) { var r = document.createElement('details'); r.className = 'rest'; r.innerHTML = '<summary>' + pl(g.length - 3, 'smaller one') + '</summary>'; g.slice(3).forEach(function (o) { r.appendChild(fixRow(o)); }); f.appendChild(r); }
     var share = summed.t / summed.dur, rows = '<tr><th>Button</th><th class="num">You</th><th class="num">The list</th></tr>', sums = {};

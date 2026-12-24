@@ -12,6 +12,7 @@
 - Hits and procs are easier to see on every trainer: a straw dummy, a small burst where a hit lands, and arcs for procs. Casters and hunters stand back from the target. The Effects setting turns it all off.
 - With the next press shown, it now shows softly from the start of the cast or cooldown, and fully once the game would take the press.
 - Hammering a key that can't be used yet makes one sound, then stays quiet.
+- On the 25 newer trainers, time spent pressing nothing at the end of a fight now counts against the score. A fight you stop yourself isn't charged for it.
 - Every trainer shows a timeline after a fight of 10 seconds or more: every press, what cost you, and your fight beside the list's. A strip under the buttons shows your last presses during a fight, and can be turned off.
 - On Arcane Fire, Fire, Frost and Affliction the timeline says which presses were off the list and why, with no damage figure. The rest put a price on each one.
 - Presses on the 25 newer trainers are measured faster on a computer, and one still being measured no longer counts against your good presses.
