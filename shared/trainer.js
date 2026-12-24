@@ -831,5 +831,22 @@
   }
   window.TRAINER = { state: function () { return s; }, judged: function () { return judged; }, press: doPress, want: function () { return want; }, order: order, info: info, byId: byId, start: start, finish: finish, opt: opt, par: function () { return par; }, now: function () { return now; }, running: function () { return running; }, call: call, shown: shown, auto: auto, arena: function () { return arena; }, weaves: function () { return weaves; }, weavePar: function () { return par2; } };
   if (SPEC.walk) walkSetup();
-  boot().then(function () { reload(true); }).catch(function (e) { console.error(e); say('The sim could not start in this browser: ' + e.message + '. A recent Chrome, Edge or Firefox is needed.', 'bad'); $('start').textContent = 'Could not load'; });
+  // A page that could not start. The usual cause is a browser holding an older copy of one of the files after an update, so the page fetches
+  // them all afresh and tries again, once. A browser that can't run the sim at all is told so.
+  function failed(e) {
+    console.error(e);
+    var old = !window.LIGHT_ENGINE && !(window.WebAssembly && window.DecompressionStream), tried = 'mended ' + location.pathname, again = true;
+    try { again = !!sessionStorage.getItem(tried); sessionStorage.setItem(tried, '1'); } catch (x) {}
+    if (!old && !again && /^http/.test(location.protocol)) {
+      say('Fetching a fresh copy of the trainer.', 'note');
+      var files = [location.href].concat([].map.call(document.querySelectorAll('script[src], link[rel=stylesheet]'), function (n) { return n.src || n.href; })).filter(function (u) { return u.indexOf(location.origin) === 0; });
+      Promise.all(files.map(function (u) { return fetch(u, { cache: 'reload' }).then(function (r) { return r.blob(); }); })).then(function () { location.reload(); }, stuck); return;
+    }
+    stuck();
+    function stuck() {
+      say(old ? 'This browser is too old to run the sim. A recent Chrome, Edge or Firefox will do.' : 'The trainer didn\'t load properly. Reload the page with Ctrl and F5. If it still says this, please report it on Discord: ' + e.message + '.', 'bad');
+      $('start').textContent = 'Could not load';
+    }
+  }
+  boot().then(function () { reload(true); try { sessionStorage.removeItem('mended ' + location.pathname); } catch (x) {} }).catch(failed);
 })();

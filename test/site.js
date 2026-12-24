@@ -1,5 +1,6 @@
 // Checks that hold for every page: credits, version lines, links between pages, and no game files.
 const fs = require('fs'), path = require('path'), assert = require('assert');
+const { stamp } = require('../tools/stamp.js');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html')), home = read('index.html'), readme = read('README.md');
 for (const f of pages) {
@@ -9,7 +10,8 @@ for (const f of pages) {
   assert.ok(/unofficial fan project/i.test(html), f + ' says it is unofficial');
   assert.ok(!/data:(audio|image)/.test(html), f + ' holds no sound or picture files');
   for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#|\.\/")([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root, link)), f + ' links to ' + link);
-  for (const [, src] of html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root, src)), f + ' loads ' + src);
+  for (const [, src] of html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"?]+)/g)) assert.ok(fs.existsSync(path.join(root, src)), f + ' loads ' + src);
+  assert.ok(stamp(html) === html, f + ' links to the scripts and styles as they are now: run node tools/stamp.js');
   if (f === 'index.html') continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');

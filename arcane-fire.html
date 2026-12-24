@@ -154,8 +154,8 @@
   @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
 </style>
 <link rel="icon" href="look/mage.png">
-<link rel="stylesheet" href="shared/fx.css">
-<link rel="stylesheet" href="look/look.css">
+<link rel="stylesheet" href="shared/fx.css?v=b709f0ad">
+<link rel="stylesheet" href="look/look.css?v=d8e9c09e">
 </head>
 <body style="--k: #5fd3f0">
 <div class="wrap">
@@ -899,7 +899,7 @@ var Engine = (function () {
 if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 
-<script src="shared/fx.js"></script>
+<script src="shared/fx.js?v=6c4a9a1c"></script>
 <script>
 (function () {
   var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
@@ -1651,9 +1651,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; } };   // for checking the pictures
 })();
 </script>
-<script src="look/look.js" data-trainer="arcane-fire"></script>
-<script src="shared/older.js"></script>
-<script src="shared/export.js"></script>
-<script src="shared/timeline.js"></script>
+<script src="look/look.js?v=473ec0f8" data-trainer="arcane-fire"></script>
+<script src="shared/older.js?v=3f455a9a"></script>
+<script src="shared/export.js?v=fb84bf97"></script>
+<script src="shared/timeline.js?v=25304fb2"></script>
 </body>
 </html>

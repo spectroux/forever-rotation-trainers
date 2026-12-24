@@ -15,6 +15,8 @@ Issues and pull requests are welcome. The most useful report is a cast the train
 
 ## Checks
 
+After changing a `.js` or `.css` file, run `node tools/stamp.js`. It gives the changed file a new address on every page, so browsers don't mix it with an older copy.
+
 `npm test` runs everything with Node 22. It also runs on every pull request.
 
 ## Changing a rotation
