@@ -920,7 +920,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   window.addEventListener('keydown', function (ev) {
     if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) stopCast(); return; }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
-    if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
+    if (ev.code === 'Enter' && !running && !listenFor) { ev.preventDefault(); start(); return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
     var b = baseOf(ev); if (!b) return;
     if (fire(combo(ev, b)) || running) ev.preventDefault();
@@ -1062,7 +1062,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     paint();
   }
   function start() {
-    if (rebinding) return;
+    if (rebinding) $('rebind').onclick();   // Start also finishes changing keys
     s = E.create({ mode: opt.mode, gear: opt.gear, group: opt.group, dur: opt.dur, race: opt.race, attuned: opt.attuned, seq: opt.seq, queue: opt.queue, seed: (Math.random() * 4294967296) >>> 0 });
     running = true; last = performance.now(); hintOn = opt.hint === 'always'; shown = 0; seenEv = 0;
     unpause(); freeAt = null; lastKeyT = s.t;
