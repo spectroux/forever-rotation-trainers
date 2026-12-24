@@ -38,10 +38,6 @@ The pages load spell icons from Wowhead's image server. No icon files are kept i
 
 Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Open Font License 1.1. Their notices and the licence are in [look/fonts/OFL.txt](look/fonts/OFL.txt).
 
-## Sounds
-
-`shared/sounds.js` holds four sounds from [SFX Kit](https://github.com/wyzowl/sfx-kit) by Wyzowl, dedicated to the public domain under CC0 1.0. One test page uses them. Every other sound is made in the page.
-
 ## The mage
 
 `look/mage.png` is Spectroux's avatar. The licence in [LICENSE](LICENSE) does not cover it.

@@ -15,7 +15,7 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', cue: true, fx: true, snd: 'min', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', cue: true, fx: true, line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
@@ -135,33 +135,7 @@
   function steel(at, base, dur, gain) { [1, 2.76, 5.4, 8.93].forEach(function (m, i) { var f = Math.min(9000, base * m); tone(at, f, f * 0.995, dur / (1 + i * 0.7), gain / (1 + i * 0.8)); }); }
   function thud(at, low, dur, gain) { tone(at, low * 2.4, low, dur, gain); hiss(at, 900, 220, dur * 0.7, gain * 0.9, 0.7, 'lowpass'); }
   function vary(f) { return f * (0.94 + Math.random() * 0.12); }
-  // The small sound sets (a test, SPEC.sfx): 'min' is made here, 'rec' plays four ready-made sounds, 'off' is silent, 'full' is every
-  // sound below as before. In the small sets only a hit, a critical hit and a real mistake make a sound: nothing for a press,
-  // a proc, a tick or a refused key, and hits that land together sound once.
-  function small() { return !!SPEC.sfx && opt.snd !== 'full'; }
-  var recBuf = {}, recAsked = false, lastMini = -9999;
-  function recLoad() {
-    if (recAsked) return; recAsked = true; var sc = document.createElement('script'); sc.src = 'shared/sounds.js';
-    sc.onload = function () { if (!audio()) { recAsked = false; return; } Object.keys(window.TRAINER_SOUNDS || {}).forEach(function (k) { var raw = atob(window.TRAINER_SOUNDS[k]), b = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i); actx.decodeAudioData(b.buffer, function (buf) { recBuf[k] = buf; }, function () {}); }); };
-    document.head.appendChild(sc);
-  }
-  function mini(kind, crit) {      // kind: 'spell', 'weapon' or 'slip'
-    if (opt.snd === 'off' || (kind !== 'slip' && !opt.hits) || !audio()) return;
-    var n = performance.now(); if (kind !== 'slip') { if (n - lastMini < 90) return; lastMini = n; }
-    try {
-      var t = actx.currentTime + 0.002;
-      if (opt.snd === 'rec') {
-        recLoad(); var buf = recBuf[kind === 'slip' ? 'slip' : crit ? 'crit' : kind]; if (!buf) return;
-        var src = actx.createBufferSource(), g = actx.createGain(); src.buffer = buf; src.playbackRate.value = kind === 'slip' ? 1 : 0.96 + Math.random() * 0.08; g.gain.value = kind === 'slip' ? 0.7 : crit ? 0.9 : 0.6; src.connect(g); g.connect(out); src.start(t); return;
-      }
-      if (kind === 'slip') { tone(t, 196, 147, 0.2, 0.14, 'sine', 0.01); return; }
-      if (kind === 'weapon') { tone(t, vary(118), 58, 0.1, 0.34); hiss(t, 1300, 420, 0.05, 0.16, 0.7, 'lowpass'); }
-      else { tone(t, vary(150), 72, 0.13, 0.3); hiss(t, 620, 220, 0.1, 0.14, 0.7, 'lowpass', 0.01); }
-      if (crit) { tone(t, 84, 40, 0.24, 0.42); hiss(t, 900, 260, 0.14, 0.12, 0.6, 'lowpass'); }
-    } catch (e) { if (window.SOUND_DEBUG) console.error('sound', e); }
-  }
-  function play(fn, hit) { return function (a) { if (small()) return; if (hit && !opt.hits) return; if (!audio()) return; try { fn(actx.currentTime + 0.002, a); } catch (e) { if (window.SOUND_DEBUG) console.error('sound', e); } }; }
-  var VOICE = { 2: 'holy', 4: 'fire', 8: 'nature', 16: 'frost', 32: 'shadow', 64: 'arcane' };
+  function play(fn, hit) { return function (a) { if (hit && !opt.hits) return; if (!audio()) return; try { fn(actx.currentTime + 0.002, a); } catch (e) { if (window.SOUND_DEBUG) console.error('sound', e); } }; }
   var HIT = {
     mh: play(function (t) { thud(t, vary(62), 0.19, 0.9); hiss(t, 2600, 1500, 0.05, 0.45, 0.8); steel(t, vary(520), 0.18, 0.07); }, true),
     oh: play(function (t) { thud(t, vary(105), 0.12, 0.45); hiss(t, 3600, 2200, 0.04, 0.3, 0.9); steel(t, vary(840), 0.12, 0.04); }, true),
@@ -170,13 +144,6 @@
     spell: play(function (t) { tone(t, vary(210), 70, 0.24, 0.42, 'triangle'); hiss(t, 1800, 420, 0.24, 0.3, 0.8); }, true),
     crit: play(function (t) { thud(t, 42, 0.36, 0.9); hiss(t, 4200, 700, 0.16, 0.4, 0.6); steel(t, vary(350), 0.5, 0.09); }, true),
     miss: play(function (t) { hiss(t, 1500, 500, 0.19, 0.36, 0.8, 'bandpass', 0.04); }, true),
-    // one voice for each school of magic (SPEC.sfx), all made here from tones and noise. c is true for a critical hit, which gets a longer tail and a low thump.
-    fire: play(function (t, c) { hiss(t, vary(380), 2600, c ? 0.34 : 0.22, 0.5, 0.6, 'lowpass', 0.02); hiss(t + 0.03, vary(3200), 900, 0.12, 0.22, 2.2); hiss(t + 0.09, vary(4200), 1500, 0.07, 0.16, 3); tone(t, vary(120), 52, c ? 0.3 : 0.18, c ? 0.7 : 0.45); }, true),
-    frost: play(function (t, c) { [1, 1.34, 1.78, 2.37].forEach(function (m, i) { var f = vary(1500) * m; tone(t + i * 0.012, f, f * 0.97, (c ? 0.34 : 0.2) / (1 + i * 0.4), 0.16 / (1 + i * 0.5)); }); hiss(t, vary(7000), 4200, c ? 0.2 : 0.11, 0.3, 1.2, 'highpass'); tone(t, 190, 120, 0.09, c ? 0.4 : 0.25); }, true),
-    arcane: play(function (t, c) { tone(t, vary(620), 1480, c ? 0.24 : 0.15, 0.3, 'sine', 0.01); tone(t + 0.02, vary(930), 2200, c ? 0.22 : 0.13, 0.14, 'triangle', 0.01); hiss(t, 2400, 5200, 0.12, 0.14, 3, 'bandpass', 0.02); if (c) { tone(t + 0.1, 1480, 740, 0.3, 0.16); tone(t, 110, 60, 0.22, 0.5); } }, true),
-    nature: play(function (t, c) { hiss(t, vary(5200), 600, c ? 0.2 : 0.12, 0.6, 0.5, 'lowpass', 0.001); tone(t, vary(1900), 160, 0.07, 0.3, 'sawtooth', 0.001); tone(t + 0.02, vary(84), 44, c ? 0.42 : 0.26, c ? 0.7 : 0.45); if (c) hiss(t + 0.08, 900, 200, 0.4, 0.3, 0.6, 'lowpass', 0.03); }, true),
-    shadow: play(function (t, c) { tone(t, vary(210), 48, c ? 0.46 : 0.3, 0.5, 'sine', 0.02); tone(t, vary(318), 70, c ? 0.4 : 0.26, 0.2, 'triangle', 0.03); hiss(t, 520, 140, c ? 0.4 : 0.26, 0.4, 0.8, 'lowpass', 0.04); if (c) tone(t + 0.06, 96, 34, 0.5, 0.5); }, true),
-    holy: play(function (t, c) { [1, 1.5, 2, 3].forEach(function (m, i) { var f = vary(660) * m; tone(t, f, f, (c ? 0.6 : 0.36) / (1 + i * 0.35), 0.17 / (1 + i * 0.6)); }); hiss(t, 6000, 9000, 0.08, 0.1, 1.5, 'highpass'); if (c) tone(t, 165, 110, 0.3, 0.4); }, true),
     // claws, for a build that fights in cat form: a swipe through the air, then the rake and a soft thump. No steel.
     claw: play(function (t) { hiss(t, vary(5200), 1700, 0.085, 0.34, 1.5, 'bandpass', 0.014); hiss(t + 0.035, vary(2300), 750, 0.075, 0.5, 0.9); tone(t + 0.035, vary(150), 68, 0.09, 0.5); }, true),
     clawStrike: play(function (t) { hiss(t, vary(6000), 1500, 0.11, 0.4, 1.3, 'bandpass', 0.016); hiss(t + 0.045, vary(2600), 600, 0.11, 0.62, 0.8); hiss(t + 0.075, vary(3100), 800, 0.08, 0.36, 1.1); tone(t + 0.045, vary(130), 56, 0.13, 0.7); }, true),
@@ -216,7 +183,6 @@
     $('lineGroup').style.display = SPEC.line ? '' : 'none'; simple('optLine', 'line', ONOFF); $('optLine').addEventListener('click', function () { lineShown(); fit(); }); lineShown();
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
     $('cueGroup').style.display = SPEC.cue ? '' : 'none'; if (SPEC.cue) { $('cueGroup').firstElementChild.textContent = SPEC.cue.name + ' cue'; $('cueGroup').title = SPEC.cue.rule; } simple('optCue', 'cue', ONOFF);
-    $('sndGroup').style.display = SPEC.sfx ? '' : 'none'; simple('optSnd', 'snd', [['min', 'Minimal'], ['rec', 'Minimal, second set'], ['off', 'Silent'], ['full', 'As before']]); $('optSnd').addEventListener('click', function () { if (opt.snd === 'rec') recLoad(); boardShown(); });
     $('fxGroup').style.display = SPEC.fx ? '' : 'none'; simple('optFx', 'fx', ONOFF); $('optFx').addEventListener('click', fxSet); fxSet();
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
     if (SPEC.races) {
@@ -464,7 +430,7 @@
   function price(c) { return num(c) + ' damage (' + (c / par.dps).toFixed(1) + ' s of the list\'s)'; }
   function verdictOf(e) {
     if (e.state === 'bad') {
-      say('✗ ' + sentence(e) + ': about ' + price(e.cost) + ' lost.', 'bad'); slipHint = true; heldTo = now + HOLD; if (small()) mini('slip'); else SOUND.slip();
+      say('✗ ' + sentence(e) + ': about ' + price(e.cost) + ' lost.', 'bad'); slipHint = true; heldTo = now + HOLD; SOUND.slip();
       if (opt.coach && running) pause(e);
     } else if (e.state === 'close') { if (now >= heldTo) say('Slightly behind: ' + sentence(e) + ', about ' + price(e.cost) + '.', 'note'); }
     else if (running) good('✓ ' + nameOf(e.key) + (late(e) ? '' : ': a different press, and as good as the list\'s'));
@@ -557,7 +523,7 @@
   }
   function banner(t) { $('banner').textContent = t; $('banner').classList.add('on'); setTimeout(function () { $('banner').classList.remove('on'); }, 500); }
   function events() {
-    var ev = s.ev || [], hitNow = false, voiced = null, i; s.ev = [];
+    var ev = s.ev || [], hitNow = false, i; s.ev = [];
     for (i = 0; i < ev.length; i++) {
       var e = ev[i];
       if (e.k === 'press') { if (B[shown(e.key)]) { if (!ranged && (SPEC.style !== 'melee' || (info[e.key] && info[e.key].range > 10))) bolt(); if (info[e.key] && info[e.key].cd >= 60) SOUND.big(); else if (SPEC.style === 'caster') SOUND.cast(); } else if (e.t >= 0) helped(e); continue; }
@@ -571,9 +537,8 @@
       if (e.pet || e.dot) continue;
       if (arena) arena.hit(e.other === 4 || (!white && info[e.key] !== undefined) || (!white && s.dist > 5));
       if (white && e.other === 3) { again($(off ? 'swOH' : 'swMH'), 'hit'); again($(off ? 'wOH' : 'wMH'), 'go'); cut(off, e.c); (SPEC.claws ? HIT.claw : off ? HIT.oh : HIT.mh)(); }
-      else if (!hitNow) { hitNow = true; if (SPEC.style === 'melee' && !(s.dist > 8)) { again($('wMH'), 'go'); cut(false, e.c); (SPEC.claws ? HIT.clawStrike : HIT.strike)(); } else if (SPEC.style === 'shot') HIT.shot(); else { voiced = VOICE[(SPEC.schools || {})[e.id]]; if (SPEC.sfx && voiced) HIT[voiced](e.c); else HIT.spell(); } }
-      if (small()) mini(white || SPEC.style !== 'caster' ? 'weapon' : 'spell', e.c);
-      impact(e, white); again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white && !(SPEC.sfx && voiced)) { (SPEC.claws ? HIT.clawCrit : HIT.crit)(); if (opt.shake) again($('stage'), 'shake'); }
+      else if (!hitNow) { hitNow = true; if (SPEC.style === 'melee' && !(s.dist > 8)) { again($('wMH'), 'go'); cut(false, e.c); (SPEC.claws ? HIT.clawStrike : HIT.strike)(); } else if (SPEC.style === 'shot') HIT.shot(); else HIT.spell(); }
+      impact(e, white); again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white) { (SPEC.claws ? HIT.clawCrit : HIT.crit)(); if (opt.shake) again($('stage'), 'shake'); }
     }
   }
   function swing(el, txt, w, keep) {
@@ -666,21 +631,6 @@
     cueTick.style.display = c && c.need ? '' : 'none'; if (c && c.need) { cueTick.style.left = 100 * c.need / (s.men || 100) + '%'; cueTick.className = st; }
   }
   window.TRAINER_CUE = cueNow;
-  // a test page's sound board: a button for each sound, so they can be judged by ear
-  function board() {
-    var d = document.createElement('div'); d.id = 'board'; d.innerHTML = '<h2>Sound test</h2><p class="small">Each button plays one sound from the set picked under Sounds, above the fight. Pick As before to hear the older ones.</p>';
-    function row(title, items) { var r = document.createElement('div'); r.className = 'boardRow' + (title === 'Small set' ? '' : ' full'); r.innerHTML = '<span>' + title + '</span>'; items.forEach(function (it) { var b = document.createElement('button'); b.className = 'btn'; b.textContent = it[0]; b.onclick = it[1]; r.appendChild(b); }); d.appendChild(r); }
-    ['fire', 'frost', 'arcane', 'nature', 'shadow', 'holy'].forEach(function (k) { row(k.charAt(0).toUpperCase() + k.slice(1), [['Hit', function () { HIT[k](false); }], ['Crit', function () { HIT[k](true); }]]); });
-    row('Melee', [['Main hand', HIT.mh], ['Off hand', HIT.oh], ['Strike', HIT.strike], ['Crit', HIT.crit], ['Miss', HIT.miss]]);
-    row('Bow', [['Shot', HIT.shot]]); row('Claws', [['Swipe', HIT.claw], ['Strike', HIT.clawStrike], ['Crit', HIT.clawCrit]]);
-    row('Old spell hit', [['Hit', HIT.spell]]);
-    row('Small set', [['Spell', function () { mini('spell'); }], ['Weapon', function () { mini('weapon'); }], ['Spell crit', function () { mini('spell', true); }], ['Weapon crit', function () { mini('weapon', true); }], ['Mistake', function () { mini('slip'); }]]);
-    row('Other', [['Cast', SOUND.cast], ['Proc', SOUND.proc], ['Big cooldown', SOUND.big], ['Refused', SOUND.refused], ['Slip', SOUND.slip], ['Execute', SOUND.exec]]);
-    var at = document.querySelector('.wrap') || document.body; at.appendChild(d); boardShown();
-  }
-  // the older sounds only play under "As before", so their buttons only show there
-  function boardShown() { document.querySelectorAll('#board .full').forEach(function (r) { r.style.display = opt.snd === 'full' ? '' : 'none'; }); }
-  if (SPEC.board) window.addEventListener('load', board);
 
   // ---- the timeline. The list plays on from this moment several times, each with its own luck (never this fight's luck, so
   // it cannot show a proc before it happens). One run is drawn, and a press that few of the other runs agree with is faint.
