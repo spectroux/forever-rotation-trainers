@@ -1,0 +1,94 @@
+/* The fight timeline. Colours: grey is you, amber is what cost you, blue is the list. */
+.ftl { --amber: #ffb454; --you: #b8b8b8; --them: #4c93ff; --grid: #1f1f1f; color: #f2f2f2; font-size: 16px; line-height: 1.4; }
+.ftl[hidden], #timeline[hidden] { display: none !important; }
+.under #timeline { padding: 20px 22px 22px; background: #000; }
+#timeline h2 { color: var(--k, #fff); font-size: 20px; margin: 0 0 4px; }
+.ftl *, .ftl-recent * { box-sizing: border-box; }
+.ftl p { margin: 0; }
+.ftl .ftl-sum { margin-bottom: 12px; }
+.ftl .small { font-size: 15px; color: #c8c8c8; margin-top: 8px; max-width: 80ch; }
+.ftl .btn { min-height: 44px; padding: 6px 14px; border: 1px solid #777; border-radius: 0; background: none; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.ftl .btn:hover { border-color: #fff; } .ftl .btn:disabled { opacity: .4; cursor: default; }
+.ftl .btn.sq { width: 46px; padding: 6px 0; font-size: 20px; line-height: 1; }
+.ftl-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+
+.ftl-over { position: relative; height: 44px; background: #161616; cursor: pointer; touch-action: pan-y; }
+.ftl-over i { position: absolute; bottom: 8px; width: 1px; height: 12px; background: #6d6d6d; pointer-events: none; }
+.ftl-over i.close, .ftl-over i.bad { width: 3px; margin-left: -1px; background: var(--amber); height: 18px; z-index: 1; } .ftl-over i.bad { width: 4px; height: 32px; }
+.ftl-over b { position: absolute; top: 0; bottom: 0; border: 2px solid #fff; pointer-events: none; z-index: 2; }
+
+.ftl-why { min-height: 128px; padding: 10px 0 12px; border-top: 1px solid #444; }
+.ftl-why p + p { margin-top: 4px; } .ftl-why p { max-width: 80ch; }
+.ftl .ftl-head { font-size: 18px; display: flex; flex-wrap: wrap; gap: 0 10px; } .ftl-head time { font-variant-numeric: tabular-nums; color: #c8c8c8; }
+.ftl-head.bad span, .ftl-head.close span { color: var(--amber); font-weight: 600; } .ftl-head span { color: #c8c8c8; }
+.ftl .ftl-then { color: #c8c8c8; }
+
+.ftl-grid { position: relative; display: grid; grid-template-columns: 190px minmax(0, 1fr); border-top: 1px solid #444; }
+.ftl-scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; -webkit-overflow-scrolling: touch; scrollbar-color: #666 #161616; }
+.ftl-field { position: relative; overflow: hidden; background: repeating-linear-gradient(90deg, #333 0 1px, transparent 1px var(--step, 100px)) var(--pull, 0px) 0; }
+.ftl-name, .ftl-row { height: 40px; border-bottom: 1px solid var(--grid); }
+.ftl-name { display: flex; align-items: center; gap: 8px; padding-right: 8px; font-size: 14px; line-height: 1.15; overflow: hidden; }
+.ftl-name > span { min-width: 0; } .ftl-name span span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ftl-name small { display: block; font-size: 13px; color: #b4b4b4; white-space: nowrap; }
+.ftl-row { position: relative; }
+.axis.ftl-name, .axis.ftl-row { height: 26px; } .axis span { position: absolute; top: 4px; padding-left: 5px; font-size: 13px; color: #c8c8c8; font-variant-numeric: tabular-nums; }
+.aura.ftl-name, .aura.ftl-row { height: 36px; } .power.ftl-name, .power.ftl-row { height: 62px; } .points.ftl-name, .points.ftl-row { height: 34px; } .waits.ftl-name, .waits.ftl-row { height: 32px; }
+
+.ftl-pic, .ftl-press, .ftl-recent > div { position: relative; overflow: hidden; font-style: normal; font-weight: 700; font-size: 11px; line-height: 1; display: grid; place-items: center; }
+.ftl-pic { flex: none; width: 26px; height: 26px; background: #333; color: #eee; }
+.ftl-pic s, .ftl-press s, .ftl-recent s { position: absolute; inset: 0; background-size: 24px 24px; background-position: 0 50%; background-repeat: no-repeat; } .ftl-pic s { background-size: cover; }
+.ftl-row > div { position: absolute; }
+.ftl-row > .ftl-press { top: 4px; height: 24px; background: var(--you); color: #000; cursor: pointer; }
+.ftl-press > * { pointer-events: none; }
+.ftl-press > span { position: absolute; left: 3px; top: 7px; max-width: 20px; overflow: hidden; } .both .press .ftl-press > span { max-width: 15px; }
+.ftl-press.auto { opacity: .45; } .ftl-press.asking { background: #6f6f6f; }
+.ftl-press.off { border-radius: 6px; }
+.ftl-press.bad { background: var(--amber); outline: 2px solid var(--amber); } .ftl-press.close { outline: 2px solid var(--amber); outline-offset: -2px; }
+.ftl-press em { position: absolute; right: 0; top: 0; bottom: 0; width: 14px; display: grid; place-items: center; background: var(--amber); color: #000; font-style: normal; font-size: 13px; }
+.ftl-press.close em { bottom: auto; height: 13px; }
+.ftl-press.thin em { inset: 0; width: auto; height: auto; font-size: 16px; }      /* too narrow for both: the row already says which ability it is */
+.ftl-press.thin.close em { background: var(--you); inset: 2px; }
+.ftl-row > .ftl-press.sel { outline: 3px solid #fff; outline-offset: 0; z-index: 3; }
+.ftl-row > .ftl-press::after { content: ""; position: absolute; inset: -8px -6px; }      /* easier to hit with a thumb */
+.far .ftl-press > *, .far .ftl-press::after { display: none; } .far .ftl-press.close { background: var(--amber); outline: 0; height: 14px; top: 9px; } .far .ftl-press.bad { outline: 0; z-index: 2; }
+.ftl-row > .ftl-cd { top: 13px; height: 6px; background: #3b3b3b; }
+.ftl-row > .ftl-list { top: 31px; height: 7px; background: var(--them); }
+.ftl-row > .ftl-up { top: 8px; height: 12px; background: var(--you); } .ftl-row > .ftl-lup { top: 25px; height: 4px; background: var(--them); }
+.ftl-row > .ftl-wait { top: 5px; height: 22px; cursor: pointer; background: repeating-linear-gradient(135deg, var(--amber) 0 3px, #4a3412 3px 7px); overflow: hidden; } .ftl-wait span { display: block; width: max-content; background: #000; color: #fff; font-size: 13px; line-height: 16px; padding: 0 4px; margin: 3px auto 0; pointer-events: none; } .ftl-wait.thin span { display: none; }
+.ftl-row svg { display: block; } .power svg path { fill: var(--res, #7f9cc0); fill-opacity: .55; stroke: var(--res, #7f9cc0); } .points svg path { fill: #d8d8d8; fill-opacity: .55; }
+.ftl-row > .ftl-full { top: 0; height: 5px; background: var(--amber); }
+.ftl-line { position: absolute; display: none; top: 26px; bottom: 0; width: 1px; background: #fff; pointer-events: none; z-index: 2; }
+.ftl-tip { position: absolute; display: none; z-index: 6; padding: 4px 8px; background: #000; border: 1px solid #999; color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.ftl .ftl-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; font-size: 15px; } .ftl-key li { display: flex; align-items: center; gap: 8px; }
+.ftl-key i { display: block; width: 20px; height: 14px; background: var(--you); } .ftl-key i.bad { background: var(--amber); outline: 0; } .ftl-key i.ftl-cd { background: #3b3b3b; height: 6px; } .ftl-key i.them { background: var(--them); } .ftl-key i.ftl-list { background: var(--them); width: 4px; }
+
+/* your fight and the list's, one above the other: yours in the top half of each row, the list's in the bottom half */
+.ftl-modes { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 0 14px; border: 1px solid #777; }
+.ftl-modes button { min-height: 44px; padding: 6px 16px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; cursor: pointer; } .ftl-modes [aria-pressed=true] { background: var(--them); color: #000; font-weight: 600; }
+.ftl-diff { margin: 0 0 16px; } .ftl .ftl-diff h3 { font-size: 17px; margin: 0 0 6px; }
+.ftl-diff table { border-collapse: collapse; width: 100%; max-width: 620px; font-size: 16px; } .ftl-diff th, .ftl-diff td { padding: 5px 0 5px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grid); } .ftl-diff td:first-child, .ftl-diff th:first-child { padding-left: 0; }
+.ftl-diff .num { width: 27%; font-variant-numeric: tabular-nums; } .ftl-diff th { font-weight: 400; color: #c8c8c8; }
+.ftl-diff i { display: block; height: 4px; margin-top: 3px; min-width: 1px; background: var(--you); } .ftl-diff .them i { background: var(--them); }
+.lane.ftl-name, .lane.ftl-row { height: 34px; } .lane.them.ftl-row, .lane.them.ftl-name { border-bottom-color: #444; }
+.ftl-row > .ftl-press.them { background: var(--them); } .ftl-head.them b { color: var(--them); }
+.both .press.ftl-name, .both .press.ftl-row { height: 44px; } .both .press > .ftl-press { top: 3px; height: 18px; } .both .press > .ftl-press.them { top: 23px; height: 18px; } .both .press .ftl-press > span { top: 4px; } .both .press .ftl-press s { background-size: 18px 18px; }
+.both .press > .ftl-cd { top: 10px; height: 4px; } .both .press > .ftl-cd.them { top: 30px; }
+.both .press > .ftl-press::after { inset: -2px -6px; }
+.both .aura > .ftl-up { top: 6px; height: 10px; } .both .aura > .ftl-lup { top: 20px; height: 10px; }
+.ftl-row svg { position: absolute; left: 0; top: 0; } .ftl-row .them path { fill: none !important; stroke: var(--them) !important; stroke-width: 1.5; }
+.lost.ftl-name, .lost.ftl-row { height: 48px; } .lost svg path { fill: var(--amber); fill-opacity: .4; stroke: var(--amber); }
+.ftl-field > .ftl-pull { position: absolute; top: 0; bottom: 0; width: 2px !important; background: #fff; opacity: .55; pointer-events: none; }
+.far .ftl-press.them { background: var(--them); }
+
+/* the last ten seconds of presses, during a fight. Newest on the right, and the gaps are real time */
+.ftl-recent { display: none; position: relative; width: 100%; height: 32px; margin-top: 6px; overflow: hidden; border-right: 2px solid #fff; -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); }
+.ftl-recent.on { display: block; }
+.ftl-recent > div { position: absolute; left: -13px; top: 3px; width: 26px; height: 26px; background: #a6a6a6; color: #000; } .ftl-recent s { background-size: cover; }
+.ftl-recent .auto { opacity: .45; } .ftl-recent .bad, .ftl-recent .close { box-shadow: inset 0 0 0 2px #ffb454; }
+.ftl-recent em { position: absolute; right: 0; bottom: 0; background: #ffb454; color: #000; font-style: normal; font-size: 12px; line-height: 12px; padding: 0 2px; } .ftl-recent em:empty { display: none; }
+
+@media (max-width: 760px) {
+  .under #timeline { padding: 16px 12px 18px; margin-inline: -18px !important; }
+  .ftl-grid { grid-template-columns: 112px minmax(0, 1fr); } .ftl-name { font-size: 13px; padding-right: 6px; } .ftl-name .ftl-pic { display: none; }
+  .ftl-bar .btn { padding-inline: 10px; } .ftl-why { min-height: 176px; }
+}

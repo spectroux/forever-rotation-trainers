@@ -15,14 +15,17 @@
   var LOG = 'allspecs-' + SPEC.id, OPT = 'allspecs-options', KEYS = LOG + '-keys', AUTO = LOG + '-auto', RACE = 'allspecs-race-' + SPEC.cls;
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
+  var opt = Object.assign({ dur: 180, hint: 'slip', coach: false, sound: true, hits: true, vol: 1, nums: true, shake: false, macro: true, theatre: false, adStrafe: true, boots: 8737, rings: true, trap: 5, dots: 'bars', cue: true, line: false, pull: 'own', stealth: false, mouse: 1, speeds: null, walker: 'auto' }, read(OPT, {}));
 
   // ---- the sim: one copy here for the fight on screen, one in a worker for the grading
   function call(name, args) { var r = JSON.parse(trainerCall(name, JSON.stringify(args || {}))); if (r && r.error) throw new Error(name + ': ' + r.error); return r; }
-  var worker = null, waiting = {}, askId = 0;
+  var workers = [], busyW = [], waiting = {}, askId = 0;      // the graders: each its own copy of the sim. More than one, where the machine has the cores, so a fight's presses are measured before it ends
   function ask(name, args, then) {
     if (window.LIGHT_ENGINE) { var j = JSON.stringify(args || {}); setTimeout(function () { var r = JSON.parse(LIGHT_ENGINE.call(name, j)); if (r && r.error) console.error(r.error); else then(r); }, 0); return; }      // the light model grades on this side, it is quick enough
-    var id = ++askId; waiting[id] = then; worker.postMessage({ id: id, name: name, args: JSON.stringify(args || {}) }); }
+    var id = ++askId, a = JSON.stringify(args || {}), w = 0, i;
+    if (name === 'loadGhost') for (i = 1; i < workers.length; i++) workers[i].postMessage({ id: 0, name: name, args: a });      // every grader gets the fight
+    if (name === 'grade') for (i = 1; i < workers.length; i++) if (busyW[i] < busyW[w]) w = i;
+    waiting[id] = { then: then, w: w }; busyW[w]++; workers[w].postMessage({ id: id, name: name, args: a }); }
   async function boot() {
     if (window.LIGHT_ENGINE) { window.trainerCall = LIGHT_ENGINE.call; return; }      // a page on the light model: no sim to unpack
     var raw = atob(SIM.gz), bytes = new Uint8Array(raw.length), i;
@@ -34,9 +37,13 @@
     var up = new Promise(function (ok) { window.trainerReady = ok; }), go = new Go();
     go.run(await WebAssembly.instantiate(mod, go.importObject));
     await up;
-    worker = new Worker(URL.createObjectURL(new Blob([SIM.exec + '\n' + SIM.worker], { type: 'text/javascript' })));
-    worker.onmessage = function (ev) { var f = waiting[ev.data.id], r = JSON.parse(ev.data.out); delete waiting[ev.data.id]; if (r && r.error) console.error(r.error); else if (f) f(r); };
-    try { worker.postMessage({ module: mod }); } catch (e) { worker.postMessage({ module: wasm }); }
+    var src = URL.createObjectURL(new Blob([SIM.exec + '\n' + SIM.worker], { type: 'text/javascript' })), n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+    if (navigator.deviceMemory && navigator.deviceMemory < 4 || /Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) n = 1;      // a phone keeps to one
+    for (var k = 0; k < n; k++) {
+      var w = new Worker(src); workers.push(w); busyW.push(0);
+      w.onmessage = function (ev) { var f = waiting[ev.data.id]; if (!f) return; var r = JSON.parse(ev.data.out); delete waiting[ev.data.id]; busyW[f.w]--; if (r && r.error) console.error(r.error); else f.then(r); };
+      try { w.postMessage({ module: mod }); } catch (e) { w.postMessage({ module: wasm }); }
+    }
   }
   // the race picked on the page, and what the sim is asked for: the fight, who walks, and which racial and item are the player's own to press
   var pickd = Object.assign({ race: '', racial: 'button' }, read(RACE, {}));
@@ -136,7 +143,11 @@
     shot: play(function (t) { tone(t, 420, 130, 0.09, 0.3, 'triangle'); hiss(t, 4200, 1400, 0.12, 0.3, 1.2); thud(t + 0.05, vary(90), 0.12, 0.35); }, true),
     spell: play(function (t) { tone(t, vary(210), 70, 0.24, 0.42, 'triangle'); hiss(t, 1800, 420, 0.24, 0.3, 0.8); }, true),
     crit: play(function (t) { thud(t, 42, 0.36, 0.9); hiss(t, 4200, 700, 0.16, 0.4, 0.6); steel(t, vary(350), 0.5, 0.09); }, true),
-    miss: play(function (t) { hiss(t, 1500, 500, 0.19, 0.36, 0.8, 'bandpass', 0.04); }, true)
+    miss: play(function (t) { hiss(t, 1500, 500, 0.19, 0.36, 0.8, 'bandpass', 0.04); }, true),
+    // claws, for a build that fights in cat form: a swipe through the air, then the rake and a soft thump. No steel.
+    claw: play(function (t) { hiss(t, vary(5200), 1700, 0.085, 0.34, 1.5, 'bandpass', 0.014); hiss(t + 0.035, vary(2300), 750, 0.075, 0.5, 0.9); tone(t + 0.035, vary(150), 68, 0.09, 0.5); }, true),
+    clawStrike: play(function (t) { hiss(t, vary(6000), 1500, 0.11, 0.4, 1.3, 'bandpass', 0.016); hiss(t + 0.045, vary(2600), 600, 0.11, 0.62, 0.8); hiss(t + 0.075, vary(3100), 800, 0.08, 0.36, 1.1); tone(t + 0.045, vary(130), 56, 0.13, 0.7); }, true),
+    clawCrit: play(function (t) { tone(t, 96, 40, 0.3, 0.8); hiss(t, 3600, 500, 0.2, 0.5, 0.6); hiss(t + 0.05, 5200, 1400, 0.12, 0.3, 1.4); }, true)
   };
   var SOUND = {
     cast: play(function (t) { hiss(t, 700, 2400, 0.16, 0.12, 1.4, 'bandpass', 0.08); tone(t, 330, 520, 0.12, 0.07, 'sine', 0.04); }),
@@ -171,6 +182,7 @@
     if (ownPull()) $('beforePull').textContent = 'Anything before the pull that has no button here goes off by itself, and so does any walking.';
     $('lineGroup').style.display = SPEC.line ? '' : 'none'; simple('optLine', 'line', ONOFF); $('optLine').addEventListener('click', function () { lineShown(); fit(); }); lineShown();
     simple('optHint', 'hint', [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']]);
+    $('cueGroup').style.display = SPEC.cue ? '' : 'none'; if (SPEC.cue) { $('cueGroup').firstElementChild.textContent = SPEC.cue.name + ' cue'; $('cueGroup').title = SPEC.cue.rule; } simple('optCue', 'cue', ONOFF);
     simple('optCoach', 'coach', ONOFF); simple('optSound', 'sound', ONOFF); simple('optHits', 'hits', ONOFF); simple('optNums', 'nums', ONOFF); simple('optShake', 'shake', ONOFF);
     if (SPEC.races) {
       choose($('optRace'), SPEC.races.map(function (x) { return [x.id, x.name]; }), function () { return race().id; }, function (v) { if (v !== race().id) { pickd.race = v; again_(); } });
@@ -293,7 +305,7 @@
       return;
     }
     if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
-    if (ev.code === 'Enter' && !running && !rebinding) { ev.preventDefault(); start(); return; }
+    if (ev.code === 'Enter' && !running && (!rebinding || !listenFor)) { ev.preventDefault(); start(); return; }      // while changing keys, Enter still starts unless a tile is waiting for its key
     var hold = SPEC.walk && !listenFor && holding(baseOf(ev)); if (hold && !(ev.shiftKey || ev.ctrlKey || ev.altKey) || hold && !order.some(function (k) { return keys[k] === combo(ev, baseOf(ev)); })) { ev.preventDefault(); arena.key(hold, true); lastKey = now; return; }
     if (ev.repeat) { if (running) ev.preventDefault(); return; }
     var b = baseOf(ev); if (!b) return;
@@ -313,7 +325,8 @@
   var pullAt = 0, from0 = -3;
   var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {};
   function start() {
-    if (!ready || running || rebinding) return;
+    if (!ready || running) return;
+    if (rebinding) $('rebind').onclick();      // Start while changing keys: leave that mode and begin, where it used to do nothing
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
     seed = 1 + Math.floor(Math.random() * 2e9); judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
     weaves = []; weaveAt = 0; weaveOwn = walkMine = false; tookAt = null; lastDist = null; if (arena) { arena.reset(); $('weaveLine').textContent = ''; $('weaveLine').className = ''; $('stepHint').textContent = ''; }
@@ -390,8 +403,12 @@
       if (fight !== fightNo) return;
       var fine = GRADE.FINE * par.dps, bad = GRADE.MISTAKE * par.dps, room = GRADE.LUCK * g.err;
       if (round + 1 < GRADE.RUNS.length && (Math.abs(g.cost - fine) < room || Math.abs(g.cost - bad) < room)) { measure(e, h, round + 1, fight); return; }
+      e.net = g.cost;
+      if (SPEC.fairLate && g.want === e.raw && g.share >= 0.5) {      // the list's own button, late: it cannot cost more than the damage of the time it was late by
+        var cap = Math.max(0, e.at - g.wantAt) * par.dps; if (g.cost > cap) g.cost = cap; e.net = Math.min(e.net, cap);
+      }
       var least = g.cost - g.err;      // a close one goes the player's way
-      if (g.want === e.raw && g.share >= 0.5 && Math.abs(e.at - g.wantAt) < 0.25) g.cost = least = 0;      // the list's own press at the list's own moment: what differs is the walking done for the player
+      if (g.want === e.raw && g.share >= 0.5 && Math.abs(e.at - g.wantAt) < 0.25) g.cost = least = e.net = 0;      // the list's own press at the list's own moment: what differs is the walking done for the player
       e.cost = Math.max(0, g.cost); e.err = g.err; if (g.want) { e.want = g.want; e.wantAt = g.wantAt; }
       e.state = least < fine ? 'ok' : g.cost >= bad && least >= bad * 0.9 ? 'bad' : 'close'; e.graded = true;
       feed(e); verdictOf(e);
@@ -476,9 +493,9 @@
       if (e.pet && petTile[e.id]) { var pt = petTile[e.id].el; again(pt, 'flash'); setTimeout(function (x) { x.classList.remove('flash'); }, 150, pt); }
       if (e.pet || e.dot) continue;
       if (arena) arena.hit(e.other === 4 || (!white && info[e.key] !== undefined) || (!white && s.dist > 5));
-      if (white && e.other === 3) { again($(off ? 'swOH' : 'swMH'), 'hit'); again($(off ? 'wOH' : 'wMH'), 'go'); cut(off, e.c); (off ? HIT.oh : HIT.mh)(); }
-      else if (!hitNow) { hitNow = true; if (SPEC.style === 'melee' && !(s.dist > 8)) { again($('wMH'), 'go'); cut(false, e.c); HIT.strike(); } else if (SPEC.style === 'shot') HIT.shot(); else HIT.spell(); }
-      again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white) { HIT.crit(); if (opt.shake) again($('stage'), 'shake'); }
+      if (white && e.other === 3) { again($(off ? 'swOH' : 'swMH'), 'hit'); again($(off ? 'wOH' : 'wMH'), 'go'); cut(off, e.c); (SPEC.claws ? HIT.claw : off ? HIT.oh : HIT.mh)(); }
+      else if (!hitNow) { hitNow = true; if (SPEC.style === 'melee' && !(s.dist > 8)) { again($('wMH'), 'go'); cut(false, e.c); (SPEC.claws ? HIT.clawStrike : HIT.strike)(); } else if (SPEC.style === 'shot') HIT.shot(); else HIT.spell(); }
+      again($('dummy'), e.c ? 'crit' : 'hit'); if (e.c && !white) { (SPEC.claws ? HIT.clawCrit : HIT.crit)(); if (opt.shake) again($('stage'), 'shake'); }
     }
   }
   function swing(el, txt, w, keep) {
@@ -488,13 +505,17 @@
   }
   function lost() {      // a weave the player walked is priced whole, presses and all; any other press by itself
     var c = 0, done = weaves.filter(function (w) { return w.cost !== null; }); done.forEach(function (w) { c += w.cost; });
-    judged.forEach(function (e) { if (!done.some(function (w) { return e.at > w.from && e.at <= w.to; })) c += e.cost; }); return Math.max(0, c);
+    judged.forEach(function (e) { if (!done.some(function (w) { return e.at > w.from && e.at <= w.to; })) c += SPEC.fairLate && e.net !== undefined ? e.net : e.cost; }); return Math.max(0, c);      // with fairLate, a measurement that came out below nothing counts as measured, so the noise of many presses cancels out
   }
   function scoreNow() { var t = Math.max(1, s.t); return Math.max(0, 1 - lost() / (par.dps * t)); }
+  function okLine() {      // a press still being measured is neither good nor bad yet
+    var c = counted(), ok = c.filter(function (e) { return e.state === 'ok'; }).length, left = c.filter(function (e) { return e.state === 'asking'; }).length;
+    $('sOk').textContent = ok + ' / ' + (c.length - left); $('sOk').nextElementSibling.textContent = left ? 'good presses, ' + left + ' being measured' : 'good presses';
+  }
   function counted() { return judged.filter(function (e) { return e.state !== 'auto' && e.state !== 'cancel'; }); }
   function paint() {
     var t = Math.max(0, s.t), dps = t > 0.5 ? s.dmg / t : 0, c = counted(), ok = c.filter(function (e) { return e.state === 'ok'; }).length;
-    $('sTime').textContent = clock(t) + ' / ' + clock(s.dur); $('sDps').textContent = num(dps); $('sPar').textContent = t >= 5 ? (100 * scoreNow()).toFixed(1) + '%' : '–'; $('sOk').textContent = ok + ' / ' + c.length;
+    $('sTime').textContent = clock(t) + ' / ' + clock(s.dur); $('sDps').textContent = num(dps); $('sPar').textContent = t >= 5 ? (100 * scoreNow()).toFixed(1) + '%' : '–'; okLine();
     var hp = 100 * s.hp, ex = SPEC.exec && hp < SPEC.exec && s.t > 0; $('plateBar').firstElementChild.style.width = hp + '%'; $('plateHp').textContent = Math.ceil(hp) + '%'; $('plate').className = ex ? 'exec' : ''; if (ex && !wasExec) { wasExec = true; banner(SPEC.execText); SOUND.exec(); }
     $('pull').innerHTML = s.t < 0 ? Math.ceil(-s.t) + '<small>the pull</small>' : '';
     $('wOH').style.display = s.oh ? '' : 'none'; $('me').classList.toggle('far', SPEC.style === 'melee' && s.dist > 8);
@@ -528,10 +549,32 @@
       o.sw.style.height = 100 * sw + '%'; o.t.textContent = b.cd > 1.6 && cd > 0.05 ? cdText(cd) : ''; o.n.textContent = b.ch || '';
       o.el.classList.toggle('cool', b.cd > 1.6 && cd > 0.05); o.el.classList.toggle('poor', !!b.why && !(cd > 0.05) && s.t >= 0 && b.why !== 'busy' && !b.on); o.el.classList.toggle('gold', !!b.on); o.el.classList.toggle('queued', s.q === k); o.el.classList.toggle('hint', !!hint[k] && !auto[k]);
     });
+    cuePaint();
     if (first) { for (var j = 0; j < want.length; j++) if (!want[j].off) { w = want[j]; break; } w = w || first; }
     var wk = w ? shown(w.key) : null; SPEC.list.forEach(function (l) { l.el.classList.toggle('now', showHint && l.keys.indexOf(wk) >= 0 && !!wk); });
     $('next').textContent = showHint && w ? (w.at - now > Math.max(1, gl + 0.5) ? 'Next: wait ' + (w.at - now).toFixed(1) + ' s, then ' : 'Next: ') + nameOf(wk || w.key) : '';
   }
+
+  // ---- a finisher's window (the cat's Ferocious Bite). It reads only what a player can see in game: combo points, energy,
+  // the bleed's time left and the free-cast proc, so the same rule can drive an indicator in a cooldown manager.
+  //   go: enough points, the bleed has time left, and energy is at the mark   pool: points and bleed are right, energy is short   dot: the bleed comes first
+  function cueNow() {
+    var c = SPEC.cue; if (!c || !opt.cue || !s || s.t < 0 || s.over || s.cp < c.cp) return null;
+    if (s.cp >= 5 && s.dur - s.t < c.end) return { st: 'go' };      // too little fight left for another bleed
+    var d = (s.target || []).filter(function (a) { return a.id === c.dot; })[0], left = d ? d.e - s.t : 0; if (left < c.left) return { st: 'dot' };
+    var free = (s.self || []).some(function (a) { return a.id === c.proc && (a.e < 0 || a.e > s.t); }), need = free ? c.procEnergy : s.cp >= 5 ? c.fullEnergy : c.energy;
+    return s.en >= need ? { st: 'go', need: need } : { st: 'pool', need: need };
+  }
+  var cueEl = null, cueTick = null;
+  function cuePaint() {
+    if (!SPEC.cue) return; var k = byId[SPEC.cue.id], o = k && tile[k]; if (!o) return;
+    if (!cueEl) { cueEl = document.createElement('span'); cueEl.className = 'cueN'; o.el.appendChild(cueEl); cueTick = document.createElement('u'); cueTick.id = 'cueTick'; $('res').appendChild(cueTick); }
+    var c = cueNow(), st = c ? c.st : '';
+    o.el.classList.toggle('cueGo', st === 'go'); o.el.classList.toggle('cueWait', st === 'pool' || st === 'dot');
+    cueEl.textContent = st === 'go' ? SPEC.cue.go : st === 'pool' ? c.need : st === 'dot' ? SPEC.cue.dotName : '';
+    cueTick.style.display = c && c.need ? '' : 'none'; if (c && c.need) { cueTick.style.left = 100 * c.need / (s.men || 100) + '%'; cueTick.className = st; }
+  }
+  window.TRAINER_CUE = cueNow;
 
   // ---- the timeline. The list plays on from this moment several times, each with its own luck (never this fight's luck, so
   // it cannot show a proc before it happens). One run is drawn, and a press that few of the other runs agree with is faint.
@@ -698,6 +741,7 @@
   }
   function summary() {
     var el = $('summary'), g = groups(), dps = summed.dmg / summed.t, score = Math.max(0, 1 - lost() / (par.dps * summed.t)), c = counted(), left = judged.filter(function (e) { return e.state === 'asking'; }).length, bad = c.filter(function (e) { return e.state === 'bad'; }).length;
+    okLine(); $('sPar').textContent = (100 * score).toFixed(1) + '%';      // the strip on top follows the measuring after the fight too
     el.className = 'panel on'; el.innerHTML = '<h2>This fight</h2><p id="sumLine"></p><div class="cols"><div><h2>Fix first</h2><div class="fixes" id="fixes"></div></div><div><h2>You against the list</h2><table id="versus"></table><p class="small" id="versusNote"></p></div></div>';
     $('sumLine').textContent = (tookAt !== null ? 'Your presses and walking kept ' : 'Your presses kept ') + (100 * score).toFixed(1) + '% of the list\'s damage. ' + num(dps) + ' damage a second over ' + clock(summed.t) + ', luck included; the list averages ' + num(par.dps) + ' over a full fight. ' + (left ? pl(left, 'press') .replace('presss', 'presses') + ' still being measured.' : pl(bad, 'real mistake') + '.') + (!arena ? '' : tookAt === null ? ' The walking was done for you.' : tookAt > 0.5 ? ' The walking was done for you until ' + clock(tookAt) + ', and is counted from there.' : '');
     var f = $('fixes'); g.slice(0, 3).forEach(function (o) { f.appendChild(fixRow(o)); }); if (!g.length) f.innerHTML = '<p class="small">' + (left ? 'Measuring.' : 'Nothing cost enough to mention.') + '</p>';

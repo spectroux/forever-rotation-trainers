@@ -9,8 +9,11 @@
 - Arcane Fire can use Rank 1 Fireball as the filler, and starts on it. Scorch is still there as a setting, and the list follows the choice.
 - Survival weaving has a trap reach setting: 5 yards, or 3 with its own circle. A trap placed too far out says so.
 - Esc cancels your cast on every trainer and never ends the fight. The Stop button does that.
+- The 25 newer trainers show a timeline after a fight of 10 seconds or more: every press, what cost you, and your fight beside the list's. A strip under the buttons shows your last presses during a fight, and can be turned off.
+- Presses on those trainers are measured faster on a computer, and one still being measured no longer counts against your good presses.
+- The feral cat sounds like claws in place of steel, and its list has the right energy for Ferocious Bite.
 - The 25 newer trainers have a Report this fight button after a fight of 10 seconds or more. It writes the report where you can read it, copies it and opens the Discord. The page sends nothing itself.
-- On the five older trainers, Start works while you are changing keys: it finishes the change and begins the fight.
+- On every trainer, Start works while you are changing keys: it finishes the change and begins the fight.
 - Arcane Fire no longer counts a Fire Blast pressed early into the spell queue as a slip, unless the wait for it was too long.
 - Fire has a setting for when mana is short: Rank 1 Fireball in place of Fireball and the filler Scorch under 30% mana.
 - The settings and the Start button come before the fight on every trainer.
