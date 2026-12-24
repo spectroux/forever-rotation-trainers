@@ -96,5 +96,5 @@ window.Arena = function (api) {
       else { g.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; g.lineWidth = 5; g.beginPath(); g.arc(b[0], b[1], b[2] * 1.5, 3.6 + k, 5.4 + k); g.stroke(); }
     });
   }
-  return { place: place, tick: tick, draw: draw, key: key, drop: drop, reset: reset, zone: function () { return zone(dist()); }, dist: dist, away: away, turning: function () { return rmb || lmb; }, moving: function () { return walking; }, flying: function () { return !!fly; }, me: function () { return me; }, turn: function (a) { me.yaw = wrap(a); }, hit: function (shot) { fx.push({ t: performance.now() / 1000, f: 0.28, shot: shot }); } };
+  return { redraw: function () { dummy = art('dummy'); }, place: place, tick: tick, draw: draw, key: key, drop: drop, reset: reset, zone: function () { return zone(dist()); }, dist: dist, away: away, turning: function () { return rmb || lmb; }, moving: function () { return walking; }, flying: function () { return !!fly; }, me: function () { return me; }, turn: function (a) { me.yaw = wrap(a); }, hit: function (shot) { fx.push({ t: performance.now() / 1000, f: 0.28, shot: shot }); } };
 };
