@@ -308,7 +308,7 @@
     </div>
     <div class="panel" style="margin-top:16px">
       <h2>Settings worth knowing</h2>
-      <p class="small" style="margin:0 0 8px"><b>Arcane Wrath.</b> When the list casts it. After 4 stacks is the sim's own list and best in short, well-buffed fights. Stopping at 3, or casting it after 2, sims better in long fights or with little raid mana. With Rank 1 Fireball, that's 4 stacks for kills up to about 4 minutes with every mana buff and 3 after that. With Blessing of Wisdom only, it's 3 up to about 3 minutes, then 2.</p>
+      <p class="small" style="margin:0 0 8px"><b>Arcane Wrath.</b> When the list casts it. From 2 stacks it is never marked as a slip, unless a proc or Fire Blast is waiting or Fire Blast is under a second away. After 4 stacks is the sim's own list and best in short, well-buffed fights. Stopping at 3, or casting it after 2, sims better in long fights or with little raid mana. With Rank 1 Fireball, that's 4 stacks for kills up to about 4 minutes with every mana buff and 3 after that. With Blessing of Wisdom only, it's 3 up to about 3 minutes, then 2.</p>
       <p class="small" style="margin:0 0 8px"><b>Filler.</b> The spell for when nothing better is ready. Scorch hits harder. Rank 1 Fireball costs 30 mana against Scorch's 150, a crit still gives Heating Up, and it can bring Missile Barrage. With every mana buff the two are level in the sim for kills up to about 3 minutes, then Rank 1 Fireball pulls ahead: about 2% at 5 minutes and 7% at 8. With Blessing of Wisdom only, it's about 3% ahead at 3 minutes and 20% at 5. Those figures give each filler its best number of stacks. The sim gives it a 20% chance of Missile Barrage; in one raid log, from 23 December 2026, it came from 18 of 96 casts. Its damage at rank 1 still needs checking in game. Both fillers use the same key here, and the list follows your choice.</p>
       <p class="small" style="margin:0 0 8px"><b>Raid mana.</b> How much mana the group feeds you. With less of it, Evocation, the gem and the potion come round sooner.</p>
       <p class="small" style="margin:0 0 8px"><b>Race.</b> Read Leyline (Skyborne) is best read just before Evocation; Eureka! (Gnome) and Berserking (Troll) go out with Arcane Power. A race with nothing to press has no button.</p>
@@ -480,6 +480,14 @@ var Engine = (function () {
     var n = charges(s);
     return n < s.build || (n > 0 && s.chEnd - s.t < castTime(s, 'ab'));
   }
+  // Arcane Wrath before the list's stacks. In the sim (25 Dec 2026, wowsims f93a490, a raid-geared mage, 1:30 to 5 minutes) Arcane Wrath
+  // from 2, 3 or 4 stacks scores 986 / 988 / 997 with every mana buff, 946 / 947 / 948 with some and 932 / 932 / 931 with Blessing of Wisdom
+  // only, and one cast as the stacks run out costs nothing. Short of the list's stacks, waiting for a Fire Blast under a second away
+  // gains about half a point. So: too early under 2 stacks, or with Fire Blast that close.
+  var WRATH_FROM = 2, WRATH_FB = 1;
+  function fbClose(s) { var d = readyAt(s, 'fb') - decided(s); return d > 1e-9 && d < WRATH_FB && charges(s) < s.build; }
+  function wrathTooEarly(s) { return wrathEarly(s) && (charges(s) < Math.min(WRATH_FROM, s.build) || fbClose(s)); }
+  function wrathFine(s, id, want) { return id === 'aw' && want.rule === 'build' && !wrathTooEarly(s); }
   // The word on the Arcane Blast bar, as an addon might draw it in a fight: PYROBLAST at 3 Heating Up, ARCANE
   // MISSILES with Missile Barrage (both drawn by the game the moment the buff is up), ARCANE WRATH once the stacks are built
   // (or Presence of Mind is ready) and it is ready, ARCANE BLAST while building or as the stacks run out, else the filler.
@@ -698,7 +706,8 @@ var Engine = (function () {
       s.st.noMana++; s.events.push({ kind: 'nomana', id: id, t: s.t });
       return { ok: false, why: 'not enough mana' };
     }
-    var want = advise(s), good = want.id === id || (!s.pulled && (id === 'aw' || id === 'race')) || nearEvo(s, id, want) || fbOverPyro(s, id, want) || wrathWindow(s, id, want) || wrathSoon(s, id, want) || lowBand(s, id, want) || fbQueued(s, id);
+    var want = advise(s), good = want.id === id || (!s.pulled && (id === 'aw' || id === 'race')) || nearEvo(s, id, want) || fbOverPyro(s, id, want) || wrathWindow(s, id, want) || wrathSoon(s, id, want) || lowBand(s, id, want) || fbQueued(s, id) || wrathFine(s, id, want);
+    if (!good && id === 'aw' && want.rule === 'build' && charges(s) >= WRATH_FROM) want.why = 'Fire Blast is back in under a second, and under ' + s.build + ' stacks Arcane Wrath would hold it up; ' + want.why;
     if (!good && id === 'fb' && s.pulled && fbHeld(s) > 0.02) want.why = 'you waited ' + fbHeld(s).toFixed(2) + ' seconds for Fire Blast, and up to ' + fbLimit(s) + ' is fine here; ' + want.why;
     var withBarrage = id === 'am' && barrage(s), ct = castTime(s, id), usedPom = id !== 'race' && s.pom && !sp.channel && sp.cast > 0;
     s.log.push({ t: s.t - s.t0, id: id, want: want.id, rule: want.rule, why: want.why, ok: good, pulled: s.pulled, n: charges(s), h: heat(s), bar: seesBarrage(s) });
@@ -788,7 +797,7 @@ var Engine = (function () {
     if (s.queue && s.queue.id === id) return { ok: true, queued: true };
     // guard: each spell sits in a macro with [nochanneling:Arcane Missiles], so a press during the missiles does nothing at all
     if (s.guard && s.cast && s.cast.channel && s.cast.id === 'am') { s.st.guarded++; return { ok: false, held: true, why: 'the macro holds it until Arcane Missiles ends' }; }
-    if (s.lock && id === 'aw' && wrathEarly(s)) { s.st.held++; return { ok: false, held: true, why: 'held: Arcane Blast to ' + s.build + ' stacks first' }; }
+    if (s.lock && id === 'aw' && wrathTooEarly(s)) { s.st.held++; return { ok: false, held: true, why: charges(s) < WRATH_FROM ? 'held: Arcane Blast to ' + Math.min(WRATH_FROM, s.build) + ' stacks first' : 'held: Fire Blast is back in under a second' }; }
     var hard = s.cast && !s.cast.channel ? s.cast.end : -99, own = readyAt(s, id), busy = Math.max(s.gcdEnd, hard, own);
     if (s.cast && s.cast.channel) {
       var at = Math.max(s.cast.end, own);
@@ -895,7 +904,7 @@ var Engine = (function () {
     return { mean: mean, sd: Math.sqrt(Math.max(0, sq / n - mean * mean)), fbIdle: fbIdle / n, heatIdle: heatIdle / n, idle: idle / n };
   }
 
-  return { cancel: cancel, lowBand: lowBand, EVO_AT: EVO_AT, MANA_WARN: MANA_WARN, HOLD_AB: HOLD_AB, HOLD_SCORCH: HOLD_SCORCH, FILLERS: FILLERS, PLANS: PLANS, planOf: planOf, SPELLS: SPELLS, ORDER: ORDER, MODES: MODES, GROUP: GROUP, RACES: RACES, rules: rules, barWord: barWord, racial: racial, raceUp: raceUp, wrathEarly: wrathEarly, seesBarrage: seesBarrage, seesHeat: seesHeat, REACT: REACT, FB_WAIT: FB_WAIT, readyAt: readyAt, speed: speed, gcdOf: gcdOf, GCD: GCD, PREPULL: PREPULL, create: create, press: press, advance: advance,
+  return { cancel: cancel, lowBand: lowBand, EVO_AT: EVO_AT, MANA_WARN: MANA_WARN, HOLD_AB: HOLD_AB, HOLD_SCORCH: HOLD_SCORCH, FILLERS: FILLERS, PLANS: PLANS, planOf: planOf, SPELLS: SPELLS, ORDER: ORDER, MODES: MODES, GROUP: GROUP, RACES: RACES, rules: rules, barWord: barWord, racial: racial, raceUp: raceUp, wrathEarly: wrathEarly, wrathTooEarly: wrathTooEarly, seesBarrage: seesBarrage, seesHeat: seesHeat, REACT: REACT, FB_WAIT: FB_WAIT, readyAt: readyAt, speed: speed, gcdOf: gcdOf, GCD: GCD, PREPULL: PREPULL, create: create, press: press, advance: advance,
            advise: advise, upNext: upNext, bot: bot, listLook: listLook, par: par, charges: charges, heat: heat, barrage: barrage, clear: clear, power: power, ready: ready,
            costOf: costOf, castTime: castTime, fightTime: fightTime, left: left };
 })();
@@ -1208,7 +1217,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
                                              'Cue: the bar turns back from orange to purple one cast before they end.',
                                              'Habit: when the bar goes purple again, Arcane Blast straight away.'];
     return ['Build Arcane Blast to ' + s.build + ' stacks first: each stack adds damage to everything, for 18 seconds from the first.',
-            'Cue: the Arcane Blast bar is purple, and Arcane Wrath is dimmed with AB first.',
+            'Cue: the Arcane Blast bar is purple. Arcane Wrath is dimmed with AB first while it is too early: under 2 stacks, or with Fire Blast under a second away.',
             'Habit: purple bar, Arcane Blast; orange bar, the rest of the list.'];
   }
   function rulesTips(e) {
@@ -1224,7 +1233,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (e.id === 'pyro' && e.h < 3) return 'Pyroblast under 3 stacks of Heating Up is a slow cast (6 seconds with none): wait for the flame.';
     if (e.id === 'fb' && e.want === 'pyro') return 'Fire Blast with Heating Up at 3 is fine: its stack is lost, but the sim scores Fire Blast first the same as Pyroblast first.';
     if ((e.id === 'evo' || e.id === 'race') && e.rule !== 'evo') return 'Evocation is for ' + Math.round(E.EVO_AT * 100) + '% mana or less (the bar turns red). Any earlier and it refills a bar that is not empty, and its 8 minute cooldown starts too soon.';
-    if (e.id === 'aw' && e.rule === 'build') return 'Arcane Wrath waits for the stacks: its tile is dimmed until they are built.';
+    if (e.id === 'aw' && e.rule === 'build') return e.n >= 2 ? 'From 2 stacks Arcane Wrath is fine, but here Fire Blast was under a second away: let it go first.' : 'Arcane Wrath waits for 2 stacks: its tile is dimmed until then. 4 is still best, by about 1% with every mana buff.';
     if (e.id === s.filler && e.rule === 'build' && /run out/.test(e.why || '')) return 'Scorch here spends a whole cast on the filler and leaves you with no stacks when it lands. The Arcane Blast would have started the next 18 seconds for 182 mana, not five times that.';
     if (e.id === s.filler && e.rule === 'build') return 'Scorch is the filler for the orange bar. While the bar is purple, Arcane Blast.';
     if (e.id === 'am' && !e.bar) return 'Arcane Missiles without Missile Barrage costs 655 mana and takes 5 seconds.';
@@ -1320,7 +1329,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (s.log.length > n) showNew();
     else if (!r.ok && r.why && !r.quiet && r.why !== 'not enough mana') {      // a refusal for mana is told by its event
       say(S[id].name + ': ' + r.why + '.', 'note');
-      if (r.held && /stacks first/.test(r.why)) pause({ kind: 'build', title: 'Arcane Wrath before the stacks', what: 'The lock held it: the list builds Arcane Blast first.', tips: buildTips({ why: '' }) });
+      if (r.held && /stacks first/.test(r.why)) pause({ kind: 'build', title: 'Arcane Wrath before the stacks', what: 'The lock held it: Arcane Blast to 2 stacks first.', tips: buildTips({ why: '' }) });
     }
   }
   // Esc drops the cast, the channel or the queued press, and never ends the fight: the Stop button does that.
@@ -1473,7 +1482,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       glow(keyBtn[id].el, id, lit, near);
       if (icons[id]) { paintIcon(icons[id], id, false); glow(icons[id].el, id, lit, near); }
     });
-    var early = opt.hold !== 'off' && running && E.wrathEarly(s);
+    var early = opt.hold !== 'off' && running && E.wrathTooEarly(s);
     icons.aw.el.classList.toggle('held', early); keyBtn.aw.el.classList.toggle('held', early);
     $('next').textContent = want && want.id !== 'wait' ? 'Next on the list: ' + (want.pom ? 'Presence of Mind, then ' : '') + S[want.id].name : '';
     var rule = running && hintOn && s.pulled ? E.advise(s).rule : '', items = $('list').children;
@@ -1522,7 +1531,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       var o = slips[k] || (slips[k] = { k: k, n: 0, why: e.why });
       o.n++;
     });
-    if (st.held) slips.held = { k: 'held', n: st.held, text: 'Arcane Wrath pressed before the stacks (the lock held it)', why: 'Arcane Blast to ' + s.build + ' stacks first' };
+    if (st.held) slips.held = { k: 'held', n: st.held, text: 'Arcane Wrath pressed before the stacks (the lock held it)', why: 'Arcane Blast to ' + Math.min(2, s.build) + ' stacks first, and not with Fire Blast under a second away' };
     var list = Object.keys(slips).map(function (k) { return slips[k]; }).sort(function (a, b) { return b.n - a.n; });
     return { at: Date.now(), dur: Math.round(ft), early: !!early, pauses: st.pauses || 0, flagged: st.flagged || 0, mode: s.mode, group: s.mode === 'raid' ? s.group : undefined, build: s.plan, filler: s.filler, race: s.race, attuned: s.attuned, guard: s.guard, hold: opt.hold,
       dps: Math.round(dps), par: Math.round(par.mean), pct: Math.round(100 * dps / par.mean), ok: okN, n: s.log.length, busy: Math.round(busy),
@@ -1623,7 +1632,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     fix(st.evoBare ? 6 : 0, 'Evocation went out with Read Leyline ready. Read it first (half a second): the channel then gives ' + (s.attuned ? 'twice' : 'half as much again') + '.');
     fix(!st.apAt.length && ft >= 60 ? 5 : 0, 'Arcane Power was never used. The list fires it with the first Missile Barrage or when Arcane Wrath is ready, about 6 seconds in.');
     fix(!st.pomAt.length && ft >= 60 ? 2 : 0, 'Presence of Mind was never used. The list puts it on an Arcane Wrath.');
-    fix(st.held ? 3 + st.held : 0, 'Arcane Wrath was pressed ' + pl(st.held, 'time') + ' before the stacks were built, and the lock held it. Arcane Blast to ' + s.build + ' first.');
+    fix(st.held ? 3 + st.held : 0, 'Arcane Wrath was pressed ' + pl(st.held, 'time') + ' before the stacks were built, and the lock held it. Arcane Blast to ' + Math.min(2, s.build) + ' first.');
     fixes.sort(function (a, b) { return b[0] - a[0]; });
     var kept = ft >= opt.minSave;
     if (kept) keepAttempt(record(par, dps, okN, busy, fbGap, avgStacks, fixes, early)); historyView();

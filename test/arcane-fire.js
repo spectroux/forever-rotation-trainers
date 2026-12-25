@@ -308,6 +308,16 @@ s = pull(fresh({ build: 2 })); s.cd.fb = 999; s.cd.pom = 999; s.cd.aw = 999;
 s.ccEnd = -99; s.barEnd = -99; E.press(s, 'ab'); go(s, 1.5); s.ccEnd = -99; s.barEnd = -99; s.cd.aw = 0;
 assert.strictEqual(E.press(s, 'aw').good, false, 'Arcane Wrath at 1 stack is still a slip with After 2');
 console.log('Arcane Wrath anywhere from the plan\'s stacks to the cap');
+// 25 Dec: on the default list too, Arcane Wrath from 2 stacks or as they run out is no slip, unless Fire Blast is under a second away
+if (E.wrathTooEarly) {      // not on the old preview page
+const wrathAt = (n, o = {}) => { const s = pull(fresh({ lock: !!o.lock })); s.cd.fb = s.t + (o.fb || 5); s.cd.pom = 999; s.cd.aw = 0; s.chN = n; s.chEnd = s.t + (o.end || 12); s.barEnd = s.heatEnd = -99; if (o.bar) { s.barEnd = s.t + 9; s.barAt = s.t - 2; } return s; };
+for (const [n, o, ok] of [[0, {}, false], [1, {}, false], [2, {}, true], [3, {}, true], [4, {}, true], [2, { fb: 0.8 }, false], [3, { fb: 0.8 }, false], [4, { fb: 0.8 }, true], [2, { end: 1 }, true], [4, { end: 1 }, true], [1, { end: 1 }, false], [3, { bar: 1 }, false], [4, { bar: 1 }, false]]) {
+  const s = wrathAt(n, o), r = E.press(s, 'aw'); assert.strictEqual(r.good, ok, 'Arcane Wrath at ' + n + ' ' + JSON.stringify(o));
+  assert.strictEqual(E.advise(wrathAt(n, o)).id, o.bar ? 'am' : n < 4 || o.end ? 'ab' : 'aw', 'what the list recommends is unchanged');
+}
+assert.ok(E.press(wrathAt(2, { lock: true }), 'aw').ok && E.press(wrathAt(1, { lock: true }), 'aw').held && E.press(wrathAt(2, { lock: true, fb: 0.8 }), 'aw').held);
+console.log('Arcane Wrath from 2 stacks');
+}
 // 16 Dec: each wait for Fire Blast, from free to cast until it went, against what pays: a third of a second while building, a
 // second in place of a Scorch
 s = pull(fresh()); s.cd.aw = 999; s.cd.pom = 999; s.barEnd = -99; s.cd.fb = s.t + 2.1;
