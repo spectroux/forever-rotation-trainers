@@ -13,6 +13,7 @@
 - Esc cancels your cast on every trainer and never ends the fight. The Stop button does that.
 - Hits and procs are easier to see on every trainer: a straw dummy, a small burst where a hit lands, and arcs for procs. Casters and hunters stand back from the target. The Effects setting turns it all off.
 - With the next press shown, it now shows softly from the start of the cast or cooldown, and fully once the game would take the press.
+- On the 25 newer trainers, pressing the list's next button early, into the spell queue, is no longer marked wrong when something changes before it goes off.
 - Hammering a key that can't be used yet makes one sound, then stays quiet.
 - Fixed: just after an update, a trainer could say "The sim could not start in this browser", because the browser mixed new files with older ones it had kept. Updates now load whole, and a trainer that still fails fetches a fresh copy by itself.
 - On the 25 newer trainers, time spent pressing nothing at the end of a fight now counts against the score. A fight you stop yourself isn't charged for it.

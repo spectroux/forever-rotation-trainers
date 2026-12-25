@@ -334,7 +334,7 @@
     watching = WATCH.on = WATCH.was = watch === true; WATCH.paused = false; lastFrame = performance.now();
     if (rebinding) $('rebind').onclick();      // Start while changing keys: leave that mode and begin, where it used to do nothing
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
-    seed = 1 + Math.floor(Math.random() * 2e9); idleFrom = null; judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
+    seed = 1 + Math.floor(Math.random() * 2e9); told = null; idleFrom = null; judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
     weaves = []; weaveAt = 0; weaveOwn = walkMine = false; tookAt = null; lastDist = null; if (arena) { arena.reset(); $('weaveLine').textContent = ''; $('weaveLine').className = ''; $('stepHint').textContent = ''; }
     s = call('start', { seed: seed }); from0 = ownPull() ? Math.min(-3, pullAt - 3) : -3; s = call('advance', { to: from0 });
     now = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
@@ -354,6 +354,7 @@
   function merge(r) { var ev = s ? s.ev : []; r.state.ev = (ev || []).concat(r.state.ev || []); r.state.res = r.res; return r.state; }
   var TRAPS = { 14305: 1, 13813: 1, 13795: 1, 14317: 1, 14316: 1 };      // a hunter's traps lie where they are placed
   var WHY = { cooldown: "isn't ready yet", busy: '', cost: '', charges: 'has no charges', moving: "can't be cast on the move", range: 'is out of range', cannot: "can't be used yet", early: '' };
+  var told = null;
   function doPress(k) {
     if (!running) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); return; }
     if (paused || watching) return;
@@ -363,7 +364,11 @@
     now = Math.max(now, (performance.now() - t0) / 1000);
     s = step(now);
     if (racial() && pickd.racial === B[k].id) { var own = s.b.filter(function (x) { return x.key === k; })[0]; if (own && !own.why && own.r <= s.t + 0.4) act(byId[racial()]); }
+    // A press the list itself would make at this moment, by what can be known now. If it goes in or is queued, it is not marked
+    // down later for something that only happened while it waited in the queue (the cast before it landing a proc, say).
+    var due = null; if (want) for (var wi = 0; wi < want.length; wi++) { if (shown(want[wi].key) === k && want[wi].at - now <= 0.45) { due = want[wi].key; break; } if (!want[wi].off) break; }
     var res = act(k), id = B[k].id, stance = opt.macro && SPEC.macro && SPEC.macro[id];
+    if (due && (res === 'cast' || res === 'queued')) told = { key: due, at: now };
     if (res === 'cannot' && stance && !has(s.self, stance)) { autoKeys[s.presses] = 1; if (act(keyOf(stance)) !== 'cast') delete autoKeys[s.presses]; else { after(); return; } }
     if (res === 'cast' || res === 'queued' || res === 'cancelled') {
       if (res === 'cast') { after(); if (arena && TRAPS[id] && s.dist > opt.trap + 1e-6) setTimeout(function () { say('That trap lies ' + s.dist.toFixed(1) + ' yards from the target and will not spring. It needs ' + opt.trap + '.', 'bad'); }, 0); }
@@ -395,6 +400,7 @@
     casts[e.key] = (casts[e.key] || 0) + 1;
     if (watching) { e.want = p.Key; e.wantAt = e.at; feed(e); return; }      // the list's own press
     if (autoKeys[k]) { e.state = 'auto'; return; }
+    if (told && told.key === p.Key && e.at - told.at <= 0.5 && e.at >= told.at - 0.05 && (p.Off || (p.At - p.Ready) / 1e9 <= GRADE.LATE)) { told = null; e.want = p.Key; e.wantAt = e.at; feed(e); return; }      // pressed when the list would have, and taken or queued then. One made after standing idle is still priced for the wait
     var from = p.Off ? p.At : Math.min(p.At, p.Ready), walks = SPEC.walk ? call('walks') : null, list = presses(call('next', { seed: seed, history: h.slice(0, k), walks: walks, to: from / 1e9, count: 4 + (walks ? 3 : 0), luck: k + 1 })), i, hit = false;
     e.want = list.length ? list[0].key : null; e.wantAt = list.length ? list[0].at : null; e.from = from / 1e9;
     for (i = 0; i < list.length; i++) {
