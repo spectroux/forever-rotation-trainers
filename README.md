@@ -14,11 +14,11 @@ These five came first.
 
 | Trainer | Class and build | Built from |
 |---|---|---|
-| [Arcane Fire](https://spectroux.github.io/forever-rotation-trainers/arcane-fire.html) | Mage, 32/16/3 | Sim versions 1.0.45 to 1.0.74, 13 to 16 December 2026 |
-| [Fire](https://spectroux.github.io/forever-rotation-trainers/fire.html) | Mage, 16/32/3 | Sim version 1.0.125, 22 December 2026 |
-| [Frost](https://spectroux.github.io/forever-rotation-trainers/frost.html) | Mage, 18/0/33 | Sim version 1.0.92, 18 December 2026 |
-| [Affliction](https://spectroux.github.io/forever-rotation-trainers/affliction.html) | Warlock, 35/11/5 with Wrack | Sim version 1.0.92, 18 December 2026 |
-| [Fury](https://spectroux.github.io/forever-rotation-trainers/fury.html) | Warrior, two weapons | Sim version 1.0.115, 21 December 2026 |
+| [Arcane Fire](https://spectroux.github.io/forever-rotation-trainers/trainers/arcane-fire.html) | Mage, 32/16/3 | Sim versions 1.0.45 to 1.0.74, 13 to 16 December 2026 |
+| [Fire](https://spectroux.github.io/forever-rotation-trainers/trainers/fire.html) | Mage, 16/32/3 | Sim version 1.0.125, 22 December 2026 |
+| [Frost](https://spectroux.github.io/forever-rotation-trainers/trainers/frost.html) | Mage, 18/0/33 | Sim version 1.0.92, 18 December 2026 |
+| [Affliction](https://spectroux.github.io/forever-rotation-trainers/trainers/affliction.html) | Warlock, 35/11/5 with Wrack | Sim version 1.0.92, 18 December 2026 |
+| [Fury](https://spectroux.github.io/forever-rotation-trainers/trainers/fury.html) | Warrior, two weapons | Sim version 1.0.115, 21 December 2026 |
 
 Fire and Arcane Fire use the damage figures from the mage changes of 23 December 2026. Those changes left Frost's spells alone.
 
@@ -26,15 +26,15 @@ The rest are new, and need trying out by people who play the class. They play th
 
 | Class | Builds |
 |---|---|
-| Druid | [Balance](https://spectroux.github.io/forever-rotation-trainers/balance.html), [Feral cat](https://spectroux.github.io/forever-rotation-trainers/cat.html) |
-| Hunter | [Beast mastery](https://spectroux.github.io/forever-rotation-trainers/bm.html), [Marksmanship](https://spectroux.github.io/forever-rotation-trainers/mm.html), [Survival (ranged)](https://spectroux.github.io/forever-rotation-trainers/sv.html), [Survival (weaving)](https://spectroux.github.io/forever-rotation-trainers/sv-weave.html), [Survival (melee)](https://spectroux.github.io/forever-rotation-trainers/sv-melee.html) |
-| Mage | [Arcane](https://spectroux.github.io/forever-rotation-trainers/arcane.html), [Frostfire bolt](https://spectroux.github.io/forever-rotation-trainers/frostfire.html) |
-| Paladin | [Retribution (unsealed wrath)](https://spectroux.github.io/forever-rotation-trainers/ret-wrath.html), [Retribution (holy shock)](https://spectroux.github.io/forever-rotation-trainers/ret-shock.html) |
-| Priest | [Shadow](https://spectroux.github.io/forever-rotation-trainers/shadow.html) |
-| Rogue | [Assassination (mutilate)](https://spectroux.github.io/forever-rotation-trainers/mutilate.html), [Combat (venom)](https://spectroux.github.io/forever-rotation-trainers/combat-venom.html), [Combat (adrenaline rush)](https://spectroux.github.io/forever-rotation-trainers/combat.html), [Combat (backstab)](https://spectroux.github.io/forever-rotation-trainers/combat-daggers.html), [Subtlety (death mark)](https://spectroux.github.io/forever-rotation-trainers/hemo-deathmark.html), [Subtlety (slice and dice)](https://spectroux.github.io/forever-rotation-trainers/hemo.html) |
-| Shaman | [Elemental](https://spectroux.github.io/forever-rotation-trainers/elemental.html), [Enhancement](https://spectroux.github.io/forever-rotation-trainers/enhancement.html) |
-| Warlock | [Demonology (fire brand)](https://spectroux.github.io/forever-rotation-trainers/demo-fire.html), [Demonology (shadow brand)](https://spectroux.github.io/forever-rotation-trainers/demo-shadow.html), [Destruction](https://spectroux.github.io/forever-rotation-trainers/destruction.html) |
-| Warrior | [Arms](https://spectroux.github.io/forever-rotation-trainers/arms.html), [Fury (two-hander)](https://spectroux.github.io/forever-rotation-trainers/fury-2h.html) |
+| Druid | [Balance](https://spectroux.github.io/forever-rotation-trainers/trainers/balance.html), [Feral cat](https://spectroux.github.io/forever-rotation-trainers/trainers/cat.html) |
+| Hunter | [Beast mastery](https://spectroux.github.io/forever-rotation-trainers/trainers/bm.html), [Marksmanship](https://spectroux.github.io/forever-rotation-trainers/trainers/mm.html), [Survival (ranged)](https://spectroux.github.io/forever-rotation-trainers/trainers/sv.html), [Survival (weaving)](https://spectroux.github.io/forever-rotation-trainers/trainers/sv-weave.html), [Survival (melee)](https://spectroux.github.io/forever-rotation-trainers/trainers/sv-melee.html) |
+| Mage | [Arcane](https://spectroux.github.io/forever-rotation-trainers/trainers/arcane.html), [Frostfire bolt](https://spectroux.github.io/forever-rotation-trainers/trainers/frostfire.html) |
+| Paladin | [Retribution (unsealed wrath)](https://spectroux.github.io/forever-rotation-trainers/trainers/ret-wrath.html), [Retribution (holy shock)](https://spectroux.github.io/forever-rotation-trainers/trainers/ret-shock.html) |
+| Priest | [Shadow](https://spectroux.github.io/forever-rotation-trainers/trainers/shadow.html) |
+| Rogue | [Assassination (mutilate)](https://spectroux.github.io/forever-rotation-trainers/trainers/mutilate.html), [Combat (venom)](https://spectroux.github.io/forever-rotation-trainers/trainers/combat-venom.html), [Combat (adrenaline rush)](https://spectroux.github.io/forever-rotation-trainers/trainers/combat.html), [Combat (backstab)](https://spectroux.github.io/forever-rotation-trainers/trainers/combat-daggers.html), [Subtlety (death mark)](https://spectroux.github.io/forever-rotation-trainers/trainers/hemo-deathmark.html), [Subtlety (slice and dice)](https://spectroux.github.io/forever-rotation-trainers/trainers/hemo.html) |
+| Shaman | [Elemental](https://spectroux.github.io/forever-rotation-trainers/trainers/elemental.html), [Enhancement](https://spectroux.github.io/forever-rotation-trainers/trainers/enhancement.html) |
+| Warlock | [Demonology (fire brand)](https://spectroux.github.io/forever-rotation-trainers/trainers/demo-fire.html), [Demonology (shadow brand)](https://spectroux.github.io/forever-rotation-trainers/trainers/demo-shadow.html), [Destruction](https://spectroux.github.io/forever-rotation-trainers/trainers/destruction.html) |
+| Warrior | [Arms](https://spectroux.github.io/forever-rotation-trainers/trainers/arms.html), [Fury (two-hander)](https://spectroux.github.io/forever-rotation-trainers/trainers/fury-2h.html) |
 
 ## What they do
 

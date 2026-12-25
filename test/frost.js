@@ -1,4 +1,4 @@
-// Checks for the Frost trainer's model. Run by npm test, or alone: node test/frost.js frost.html
+// Checks for the Frost trainer's model. Run by npm test, or alone: node test/frost.js trainers/frost.html
 const fs = require('fs'), assert = require('assert');
 const html = fs.readFileSync(process.argv[2], 'utf8'), src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1], mod = { exports: {} };
 new Function('module', src)(mod);

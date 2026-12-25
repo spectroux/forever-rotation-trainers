@@ -1,4 +1,4 @@
-// Checks for the Arcane Fire trainer's model. Run by npm test, or alone: node test/arcane-fire.js arcane-fire.html
+// Checks for the Arcane Fire trainer's model. Run by npm test, or alone: node test/arcane-fire.js trainers/arcane-fire.html
 const fs = require('fs'), assert = require('assert');
 const html = fs.readFileSync(process.argv[2], 'utf8');
 const E = new Function(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '; return Engine;')();

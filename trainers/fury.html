@@ -1,0 +1,1585 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fury warrior trainer for WoW Forever</title>
+<meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every cast is checked against the WoWSims Forever priority list.">
+<meta name="theme-color" content="#d3aa7c">
+<style>
+  :root {
+    --bg: #101116; --panel: #1a1c24; --panel2: #232632; --line: #2f3342; --ink: #e8e9ee; --dim: #9a9fb2; --faint: #6c7186;
+    --war: #c79c6e; --rage: #c22a2a; --ok: #58c98b; --bad: #ef6a6a; --amber: #f2b84b; --gold: #f6d365; --frame: rgba(8, 8, 10, .8);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  body { padding: 16px 22px 40px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  h2 { font-size: 13px; margin: 0 0 8px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .8px; }
+  .sub { color: var(--dim); margin: 2px 0 12px; }
+  .made { color: var(--dim); font-size: 12.5px; margin: -8px 0 12px; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  aside .panel + .panel, .main > .panel + .panel { margin-top: 16px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; }
+  .group > span { color: var(--dim); font-size: 12px; }
+  details.more { border-top: 1px solid var(--line); padding: 7px 0 0; margin: 0 0 8px; }
+  details.more > summary { cursor: pointer; color: var(--dim); font-size: 12px; user-select: none; }
+  details.more > summary:hover { color: var(--ink); }
+  details.more[open] > summary { margin-bottom: 8px; }
+  details.more .controls { margin-bottom: 4px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--dim); border: 0; padding: 4px 9px; font: inherit; font-size: 13px; cursor: pointer; border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--panel2); color: var(--ink); box-shadow: inset 0 -2px 0 var(--war); }
+  .btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 14px; font: inherit; cursor: pointer; white-space: nowrap; }
+  .btn.go { background: var(--war); border-color: var(--war); color: #14151b; font-weight: 600; }
+  .btn:hover { filter: brightness(1.12); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat { background: var(--panel2); border-radius: 8px; padding: 7px 10px; }
+  .stat b { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--dim); font-size: 12px; }
+
+  /* ---- the fight screen, laid out as Spectroux's own: buffs, swing timers on the rage bar, three rows of tiles, the player's frame
+     to the left with the potion under it, the target's to the right */
+  #screen { position: relative; border-radius: 8px; overflow: hidden; background: radial-gradient(ellipse at 50% 46%, #302a26 0%, #1b1a1c 45%, #0d0e12 100%); padding-bottom: 18px; }
+  #screen::after { content: ''; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; box-shadow: inset 0 0 70px rgba(190, 40, 30, .22); transition: box-shadow .18s; }
+  #screen.battle::after { box-shadow: inset 0 0 90px rgba(232, 178, 70, .5); }
+  #stage { position: relative; }
+  #stage.shake { animation: shake .17s linear; } #stage.shake2 { animation: shake2 .24s linear; }
+  @keyframes shake { 25% { transform: translate(3px, -2px); } 50% { transform: translate(-3px, 1px); } 75% { transform: translate(1px, 1px); } }
+  @keyframes shake2 { 15% { transform: translate(6px, -4px); } 35% { transform: translate(-6px, 3px); } 60% { transform: translate(4px, 2px); } 80% { transform: translate(-2px, -1px); } }
+  #world { position: relative; height: 322px; }
+  #plate { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: 230px; z-index: 3; }
+  #plate .nm { font-size: 13px; text-shadow: 0 1px 2px #000; margin-bottom: 2px; } #plate .nm b { color: var(--amber); font-weight: 600; }
+  .ubar { position: relative; height: 22px; background: var(--frame); border: 1px solid #000; overflow: hidden; }
+  .ubar > i { position: absolute; left: 0; top: 0; bottom: 0; }
+  .ubar > em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; font-style: normal; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+  .ubar > u { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .5); z-index: 2; }
+  #plateBar > i { background: #8e2a2a; } #plate.exec #plateBar > i { background: #d9433b; animation: pulse .7s ease-in-out infinite; }
+  #plate.exec #plateBar { box-shadow: 0 0 0 1px var(--gold), 0 0 10px rgba(246, 211, 101, .6); }
+  #tdebuffs { display: flex; gap: 2px; margin-top: 3px; height: 28px; } #tdebuffs .buff { width: 26px; height: 26px; } #tdebuffs .buff .t { font-size: 11.5px; }
+
+  /* the target, you, and what passes between them */
+  #dummy { position: absolute; left: 50%; bottom: 34px; margin-left: -85px; width: 170px; height: 204px; transform-origin: 50% 100%; }
+  #dummy.hit { animation: rock .2s ease-out; } #dummy.hitoff { animation: rockoff .16s ease-out; } #dummy.crit { animation: rockcrit .32s ease-out; }
+  @keyframes rock { 25% { transform: rotate(3deg) translateX(2px); filter: brightness(1.45); } } @keyframes rockoff { 25% { transform: rotate(-2deg); filter: brightness(1.25); } }
+  @keyframes rockcrit { 18% { transform: rotate(7deg) translateX(5px); filter: brightness(2); } 55% { transform: rotate(-3deg); } }
+  #shadow { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 210px; height: 30px; background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); }
+  #me { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 104px; height: 128px; overflow: visible; z-index: 2; }
+  #wMH, #wOH { transform-box: view-box; } #wMH { transform-origin: 84px 66px; } #wOH { transform-origin: 20px 66px; }
+  #wMH.wind { transform: rotate(38deg); transition: transform .15s ease-out; } #wOH.wind { transform: rotate(-34deg); transition: transform .13s ease-out; }
+  #wMH.go { animation: cutMH .2s ease-out; } #wOH.go { animation: cutOH .18s ease-out; }
+  @keyframes cutMH { 0% { transform: rotate(38deg); } 35% { transform: rotate(-78deg); } 100% { transform: none; } }
+  @keyframes cutOH { 0% { transform: rotate(-34deg); } 35% { transform: rotate(72deg); } 100% { transform: none; } }
+  #cuts { position: absolute; left: 50%; bottom: 62px; width: 0; height: 0; z-index: 2; pointer-events: none; }
+  #cuts svg { position: absolute; left: -90px; top: -90px; width: 180px; height: 120px; overflow: visible; animation: cut .24s ease-out forwards; }
+  #cuts path { fill: none; stroke-linecap: round; stroke-dasharray: 260; animation: draw .13s ease-out forwards; }
+  @keyframes draw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } } @keyframes cut { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+  .pic { position: absolute; opacity: 0; transition: opacity .12s; pointer-events: none; }
+  .pic.on { opacity: 1; animation: pulse 1.1s ease-in-out infinite; }
+  #arcL { left: calc(50% - 205px); bottom: 24px; } #arcR { left: calc(50% + 125px); bottom: 24px; transform: scaleX(-1); }
+  #arcR.on { animation-name: pulseR; }
+  #opText { position: absolute; left: calc(50% + 132px); bottom: 176px; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; color: #ffe08a; text-shadow: 0 1px 3px #000; opacity: 0; }
+  #opText.on { opacity: 1; }
+  @keyframes pulse { 0%, 100% { opacity: .78; } 50% { opacity: 1; } }
+  @keyframes pulseR { 0%, 100% { opacity: .78; transform: scaleX(-1); } 50% { opacity: 1; transform: scaleX(-1); } }
+  #pull, #uierr, #banner { position: absolute; left: 0; right: 0; text-align: center; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  #pull { top: 118px; font-size: 30px; font-weight: 700; color: var(--amber); z-index: 6; } #pull small { display: block; font-size: 14px; font-weight: 400; color: var(--ink); }
+  #uierr { top: 8px; color: #ff2a2a; font-size: 17px; font-weight: 700; opacity: 0; transition: opacity .7s ease-in; z-index: 5; } #uierr.on { opacity: 1; transition: none; }
+  #banner { top: 160px; white-space: pre; font-size: 19px; font-weight: 800; letter-spacing: 3px; opacity: 0; transition: opacity .5s ease-in; z-index: 7; }
+  #banner.on { opacity: 1; transition: none; } #banner.wf { color: #9fe3ff; } #banner.exec { color: var(--gold); } #banner.battle { color: #ffd98a; } #banner.zerk { color: #ff8d7c; }
+  #stop { display: none; position: absolute; left: 10px; top: 10px; z-index: 25; padding: 5px 12px; font-size: 13px; background: rgba(26, 28, 36, .92); } #stop.on { display: block; }
+  #longbuffs { position: absolute; right: 10px; top: 10px; display: flex; gap: 2px; z-index: 3; }
+  #longbuffs .buff { width: 30px; height: 30px; } #longbuffs .buff .t { font-size: 11.5px; align-items: flex-end; }
+  #fct { position: absolute; left: 50%; top: 96px; width: 0; height: 0; pointer-events: none; z-index: 6; }
+  #fct span { position: absolute; transform: translateX(-50%); white-space: nowrap; font-weight: 800; text-shadow: 0 0 3px #000, 0 2px 3px #000; animation: fct 1.1s ease-out forwards; }
+  #fct span.w { color: #fff; font-size: 16px; } #fct span.y { color: #ffd100; font-size: 20px; } #fct span.t { color: #d8d8d8; font-size: 12px; font-weight: 600; }
+  #fct span.crit { font-size: 32px; animation-name: fctcrit; } #fct span.w.crit { font-size: 25px; } #fct span.no { color: #c9ccd8; font-size: 16px; }
+  @keyframes fct { 0% { opacity: 0; margin-top: 6px; } 12%, 70% { opacity: 1; } 100% { opacity: 0; margin-top: -30px; } }
+  @keyframes fctcrit { 0% { opacity: 0; transform: translateX(-50%) scale(1.8); } 14% { opacity: 1; transform: translateX(-50%) scale(1); } 72% { opacity: 1; } 100% { opacity: 0; margin-top: -20px; } }
+
+  #cluster { display: grid; grid-template-columns: 212px 276px 212px; gap: 14px; justify-content: center; align-items: start; }
+  #buffs { display: flex; justify-content: center; gap: 2px; height: 36px; margin-bottom: 2px; }
+  .ic { position: relative; flex: none; background: #15161c; border: 1px solid #000; overflow: hidden; cursor: pointer; user-select: none; }
+  .ic .g { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; opacity: .95; }
+  .ic .t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+  .ic .n { position: absolute; right: 2px; bottom: 0; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; } .ic .n.dear { color: #ff8d7c; }
+  .ic .k { position: absolute; left: 2px; top: 0; font-size: 10px; font-weight: 600; color: #f2f3f7; text-shadow: 0 0 3px #000, 0 1px 1px #000; z-index: 2; }
+  .ic .sw { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(4, 4, 6, .62); pointer-events: none; }
+  .ic.core { background: linear-gradient(160deg, #6b2a22, #2e1310); } .ic.core .g { color: #ffc9b8; }
+  .ic.weave { background: linear-gradient(160deg, #5d4a23, #2b2210); } .ic.weave .g { color: #f5dfa8; }
+  .ic.rage, .ic.cd { background: linear-gradient(160deg, #4a2a4f, #221326); } .ic.rage .g, .ic.cd .g { color: #e9c6f1; }
+  .ic.stance { background: linear-gradient(160deg, #27445c, #12202b); } .ic.stance .g { color: #bfe0f7; }
+  .ic.art { background-size: cover; background-position: center; } .ic.art .g { display: none; }
+  .ic.cool, .ic.poor { filter: saturate(.25) brightness(.55); }
+  .ic.art.cool, .ic.art.poor { filter: saturate(.15) brightness(.45); }
+  .ic.hint { outline: 3px solid var(--ok); outline-offset: -1px; z-index: 2; }
+  .ic.gold { box-shadow: 0 0 0 2px var(--gold), 0 0 10px 2px rgba(246, 211, 101, .7); z-index: 1; filter: none; }
+  .ic.flash { filter: brightness(1.8); }
+  .ic.listen { outline: 3px solid var(--amber); outline-offset: -1px; }
+  .ic.off { display: none; }
+  .buff { width: 34px; height: 34px; display: none; cursor: default; } .buff.on { display: block; }
+  .buff .t { align-items: flex-start; font-size: 13px; } .buff.warn { box-shadow: 0 0 0 2px var(--amber); }
+
+  /* swing timers: straight on top of the rage bar and as wide as the main row */
+  .swing { position: relative; height: 20px; background: var(--frame); border: 1px solid #000; overflow: hidden; }
+  .swing > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#8d96a8, #666e7e); }
+  .swing > i::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .swing > em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; font-style: normal; font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000, 0 0 3px #000; font-variant-numeric: tabular-nums; }
+  #swOH { height: 16px; margin-top: 1px; } #swOH > i { background: linear-gradient(#69717f, #4d5462); } #swOH > em { font-size: 11px; }
+  .swing.fast > i, #swOH.fast > i { background: linear-gradient(#e08a3c, #b9641f); }
+  #swMH.hs > i { background: linear-gradient(#e6b532, #a87c12); } #swMH.hs { box-shadow: 0 0 0 1px var(--gold), 0 0 8px rgba(246, 211, 101, .6); z-index: 1; }
+  .swing.hit { animation: swhit .2s linear; } @keyframes swhit { 0% { filter: brightness(2.6); } 100% { filter: none; } }
+  #rage { height: 18px; margin-top: 2px; } #rage > i { background: linear-gradient(#d43a35, #a81f1f); }
+  #rage > em { justify-content: center; font-size: 14px; font-weight: 700; z-index: 3; }
+  #rage > u.keep { width: 2px; background: #bfe0f7; }
+  #rage > s { position: absolute; top: 0; bottom: 0; z-index: 1; } #rage > s.up { background: #ffd9a8; animation: seg .45s ease-out forwards; }
+  #rage > s.down { background: #7c2f2b; animation: seg .5s ease-in forwards; } #rage > s.lost { background: repeating-linear-gradient(115deg, #bfe0f7 0 4px, #35566e 4px 8px); animation: seg 1.1s ease-in forwards; }
+  @keyframes seg { from { opacity: 1; } to { opacity: 0; } }
+  #rageHeld { background: repeating-linear-gradient(115deg, #f6d365 0 3px, transparent 3px 7px); opacity: .75; }
+  #rage.capped { box-shadow: 0 0 0 2px #ff3030, 0 0 12px #ff3030; } #rage.refused { box-shadow: 0 0 0 2px #ff3030; }
+  #gains { position: relative; height: 16px; }
+  #gains span { position: absolute; bottom: 0; font-size: 12px; font-weight: 700; color: #ff9c8f; text-shadow: 0 1px 2px #000, 0 0 2px #000; animation: rise 1s ease-out forwards; white-space: nowrap; }
+  #gains span.big { color: var(--gold); font-size: 14px; } #gains span.lost { color: #9a9fb2; }
+  @keyframes rise { 0% { transform: translateY(4px); opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-9px); opacity: 0; } }
+  .rowi { display: flex; justify-content: center; gap: 1px; margin-top: 1px; }
+  #main .ic { width: 54px; height: 54px; } #utility .ic { width: 45px; height: 45px; } #third .ic { width: 40px; height: 40px; } #utility .ic .t, #third .ic .t { font-size: 14px; }
+  .side { margin-top: 57px; }
+  #pStance small { font-size: 12px; font-weight: 400; color: var(--dim); margin-left: 4px; } #pStance small.dear { color: var(--bad); }
+  .stanceRow { display: flex; align-items: center; gap: 7px; height: 36px; margin-bottom: 1px; font-size: 13px; font-weight: 700; color: #ff9d8e; text-shadow: 0 1px 2px #000; }
+  #screen.battle .stanceRow { color: #ffd98a; } #stanceIcon { width: 36px; height: 36px; cursor: default; } #stanceIcon .g { font-size: 11px; }
+  .unit { background: var(--frame); border: 1px solid #000; height: 54px; padding: 6px 9px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; position: relative; overflow: hidden; }
+  .unit b { color: var(--amber); font-weight: 600; }
+  #pFrame { display: flex; align-items: center; justify-content: flex-end; }
+  #tFrame span { display: block; line-height: 20px; } #tNote { position: absolute; right: 9px; bottom: 8px; letter-spacing: 1px; font-size: 12px; }
+  #tBar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; } #tBar > i { position: absolute; left: 0; top: 0; bottom: 0; background: #c23a34; }
+  #tot { height: 26px; padding: 3px 9px; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
+  #consum { display: flex; gap: 1px; margin-top: 2px; } #consum .ic { width: 38px; height: 38px; } #consum .ic .t { font-size: 13px; }
+  @media (max-width: 840px) { #cluster { grid-template-columns: 1fr; justify-items: center; } #mid { width: 276px; order: -1; } .side { margin-top: 0; width: 212px; } }
+
+
+  #verdict { font-size: 16px; min-height: 26px; margin-top: 12px; }
+  #verdict.ok { color: var(--ok); } #verdict.bad { color: var(--bad); } #verdict.note { color: var(--amber); }
+  #next { min-height: 20px; color: var(--ok); font-size: 13px; }
+  #feed { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; color: var(--dim); max-height: 132px; overflow: hidden; }
+  #feed li { display: flex; gap: 8px; padding: 1px 0; }
+  #feed li time { width: 38px; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+  #feed li.bad b { color: var(--bad); font-weight: 600; } #feed li.ok b { color: var(--ok); font-weight: 600; }
+  ol.list { margin: 0; padding-left: 22px; }
+  ol.list li { padding: 2px 4px; border-radius: 4px; color: var(--dim); font-size: 13px; }
+  ol.list li.now { background: rgba(88, 201, 139, .14); color: var(--ink); }
+  ul.facts { margin: 0; padding-left: 18px; } ul.facts li { margin: 3px 0; font-size: 13px; color: var(--dim); } ul.facts li b { color: var(--ink); font-weight: 600; }
+  .small { color: var(--dim); font-size: 12.5px; }
+  #coach { display: none; position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(600px, 94%); z-index: 30; background: rgba(9, 9, 13, .95); border: 1px solid #e0736b; border-radius: 10px; padding: 12px 16px; }
+  #coach.on { display: block; } #coach h3 { margin: 0 0 6px; font-size: 16px; color: #ffb4a8; } #coach p { margin: 0 0 6px; font-size: 13.5px; }
+  #summary, #history { display: none; } #summary.on, #history.on { display: block; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 3px 8px 3px 0; font-weight: 400; font-size: 13px; }
+  th { color: var(--faint); font-size: 12px; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td .mini { display: block; height: 8px; background: var(--war); border-radius: 0 4px 4px 0; min-width: 2px; }
+  td.dim { color: var(--dim); }
+  .fixes { display: grid; gap: 6px; } .fixes p { margin: 4px 0; }
+  .fixes details.row { border: 1px solid var(--line, #2a2d3a); border-radius: 8px; }
+  .fixes details.row > summary { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px; cursor: pointer; list-style: none; }
+  .fixes details.row > summary::-webkit-details-marker { display: none; }
+  .fixes .ic { width: 36px; height: 36px; cursor: inherit; } .fixes .ic .g { font-size: 11px; }
+  .fixes .do { font-weight: 600; line-height: 1.3; } .fixes .do small { display: block; font-weight: 400; color: var(--dim); font-size: 12px; }
+  .fixes .cost { text-align: right; font-variant-numeric: tabular-nums; line-height: 1.3; } .fixes .cost small { display: block; color: var(--dim); font-size: 12px; }
+  .fixes .why { padding: 0 10px 9px 56px; font-size: 13px; color: var(--dim); }
+  .fixes details.rest > summary { cursor: pointer; color: var(--dim); font-size: 13px; padding: 4px 0; } .fixes details.rest .row { margin-top: 6px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 14px; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: inherit; font-size: 12px; }
+  a { color: #e3c08f; }
+  @media (max-width: 1180px) { .wrap { grid-template-columns: 1fr; } } @media (max-width: 1060px) { .cols { grid-template-columns: 1fr; } }
+</style>
+<link rel="icon" href="../look/mage.png">
+<link rel="stylesheet" href="../shared/fx.css?v=b709f0ad">
+<link rel="stylesheet" href="../look/look.css?v=57040fc2">
+</head>
+<body style="--k: #d3aa7c">
+<div class="wrap">
+  <div class="main">
+    <div class="panel">
+      <div class="head">
+        <div>
+          <h1>Fury warrior trainer</h1>
+          <div class="sub">Two weapons, one straw man. Raid or dungeon, with a Windfury Totem or without.</div>
+          <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="../">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 1.0.115, 21 December 2026. Its figures were run again after the hotfix of 22 December 2026.</p>
+        </div>
+        <div class="group"><button class="btn" id="rebind">Change keys</button><button class="btn go" id="start">Start (Enter)</button></div>
+      </div>
+      <div class="controls">
+        <div class="group"><span>Fight</span><div class="seg" id="optDur"></div></div>
+        <div class="group"><span>Setting</span><div class="seg" id="optMode"></div></div>
+        <div class="group"><span>Rotation</span><div class="seg" id="optLevel"></div></div>
+        <div class="group"><span>Windfury Totem</span><div class="seg" id="optWf"></div></div>
+        <div class="group"><span>Show the next press</span><div class="seg" id="optHint"></div></div>
+      </div>
+      <details class="more" id="more">
+        <summary>More settings</summary>
+        <div class="controls">
+          <div class="group"><span>Stance macros</span><div class="seg" id="optMacro"></div></div>
+          <div class="group"><span>Swap stance key</span><div class="seg" id="optStance"></div></div>
+          <div class="group"><span>Battle Shout</span><div class="seg" id="optShout"></div></div>
+          <div class="group"><span>Spell queue</span><div class="seg" id="optQueue"></div></div>
+          <div class="group"><span>Stop on a slip</span><div class="seg" id="optCoach"></div></div>
+          <div class="group"><span>Effects</span><div class="seg" id="optFx"></div></div>
+          <div class="group"><span>Sound</span><div class="seg" id="optSound"></div></div>
+          <div class="group"><span>Volume</span><div class="seg" id="optVol"></div></div>
+          <div class="group"><span>Hit sounds</span><div class="seg" id="optHits"></div></div>
+          <div class="group"><span>Damage numbers</span><div class="seg" id="optNums"></div></div>
+          <div class="group"><span>Shake on a crit</span><div class="seg" id="optShake"></div></div>
+        </div>
+        <div class="controls"><div class="group"><span>Hear them</span><div class="seg" id="tryRow"></div></div></div>
+        <div class="small">Stance macros are on Overpower, Rend and Spearing Strike (to Battle Stance) and on Whirlwind and Berserker Rage (back to Berserker). "Swap, then cast" is <kbd>/cast [stance:1] Overpower; Battle Stance</kbd>: the first press swaps, the next casts. Published Forever macro guides say to plan on those two presses, so it is the setting to practice on. "One press" does both at once and is easier than the game. With the Swap stance key off, the macros do all the swapping: Whirlwind's key takes you back to Berserker Stance even while Whirlwind is on cooldown. Turned on, the key goes to whichever stance you are not in, and the macros can be switched off. Battle Shout is another warrior's to keep up unless you set it to "Mine to renew", which puts it on your bars and on the list.</div>
+      </details>
+      <div class="stats">
+        <div class="stat"><b id="sTime">0:00</b><span>fight</span></div>
+        <div class="stat"><b id="sDps">0</b><span>damage a second</span></div>
+        <div class="stat"><b id="sPar">–</b><span>of the list's damage</span></div>
+        <div class="stat"><b id="sOk">0 / 0</b><span>presses on the list</span></div>
+      </div>
+      <div id="screen">
+        <button class="btn" id="stop">Stop and save</button>
+        <div id="longbuffs"></div>
+        <div id="stage"><div id="world">
+          <div id="plate">
+            <div class="nm"><b>63</b> | Training target</div>
+            <div class="ubar" id="plateBar"><i></i><u style="left:20%"></u><em id="plateHp">100%</em></div>
+            <div id="tdebuffs"></div>
+          </div>
+          <div id="shadow"></div>
+          <svg id="dummy" viewBox="0 0 170 204" aria-hidden="true"><rect x="78" y="120" width="14" height="82" fill="#4b3a2a"/><path d="M50 204 L85 176 L120 204" fill="none" stroke="#4b3a2a" stroke-width="10"/><rect x="14" y="70" width="142" height="13" rx="5" fill="#5f4a34"/><path d="M52 60 Q85 46 118 60 L126 132 Q85 156 44 132 Z" fill="#8a7148"/><path d="M52 60 Q85 46 118 60 L126 132 Q85 156 44 132 Z" fill="none" stroke="#3a2d1e" stroke-width="3"/><path d="M47 92 Q85 106 123 92 M45 116 Q85 132 125 116" fill="none" stroke="#5a4227" stroke-width="5"/><path d="M85 53 V146" stroke="#6d5736" stroke-width="2" stroke-dasharray="6 5"/><circle cx="85" cy="30" r="22" fill="#9a8054" stroke="#3a2d1e" stroke-width="3"/><path d="M75 25 l8 8 m0 -8 l-8 8 M89 25 l8 8 m0 -8 l-8 8" stroke="#2c2116" stroke-width="3" stroke-linecap="round"/><path d="M14 70 q-8 14 -2 26 M156 70 q8 14 2 26" stroke="#b39a63" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+          <div id="cuts"></div>
+          <svg id="me" viewBox="0 0 104 128" aria-hidden="true"><g id="wMH"><path d="M82 68 L86 68 L101 14 L97 6 L90 12 Z" fill="#c9ced9"/><path d="M76 62 L93 68" stroke="#7d6a48" stroke-width="5" stroke-linecap="round"/></g><g id="wOH"><path d="M22 68 L18 68 L6 24 L9 17 L15 22 Z" fill="#aab0bd"/><path d="M28 62 L12 68" stroke="#7d6a48" stroke-width="5" stroke-linecap="round"/></g><path d="M30 128 L34 54 Q52 42 70 54 L74 128 Z" fill="#3a3230"/><path d="M34 54 Q16 50 18 70 L30 72 Z M70 54 Q88 50 86 70 L74 72 Z" fill="#554845"/><ellipse cx="52" cy="30" rx="13" ry="15" fill="#4a3f3c"/><path d="M39 28 Q52 6 65 28 Q52 20 39 28" fill="#5e2620"/></svg>
+          <svg class="pic" id="arcL" width="80" height="150" viewBox="0 0 80 150" aria-hidden="true"><path d="M70 6 Q6 75 70 144" fill="none" stroke="#ffd35c" stroke-width="9" stroke-linecap="round" opacity=".9"/><path d="M70 22 Q26 75 70 128" fill="none" stroke="#fff3c4" stroke-width="3" stroke-linecap="round"/></svg>
+          <svg class="pic" id="arcR" width="80" height="150" viewBox="0 0 80 150" aria-hidden="true"><path d="M70 6 Q6 75 70 144" fill="none" stroke="#ffd35c" stroke-width="9" stroke-linecap="round" opacity=".9"/><path d="M70 22 Q26 75 70 128" fill="none" stroke="#fff3c4" stroke-width="3" stroke-linecap="round"/></svg>
+          <div id="opText">OVERPOWER</div>
+          <div id="fct"></div>
+          <div id="uierr"></div>
+          <div id="banner"></div>
+          <div id="pull"></div>
+        </div></div>
+        <div id="coach"><h3 id="coachTitle"></h3><p id="coachWhat"></p><p class="small" id="coachTip"></p><button class="btn go" id="coachGo">Carry on (Enter)</button></div>
+        <div id="cluster">
+          <div class="side">
+            <div class="stanceRow"><div class="ic stance" id="stanceIcon"><span class="g"></span></div><span id="pStance">Berserker Stance</span></div>
+            <div class="unit" id="pFrame"><span id="pHp">7424 | 100%</span></div>
+            <div id="consum"></div>
+          </div>
+          <div id="mid">
+            <div id="buffs"></div>
+            <div id="gains"></div>
+            <div class="swing" id="swMH" title="Main-hand swing"><i></i><em><span id="swMHn">Main hand</span><span id="swMHt"></span></em></div>
+            <div class="swing" id="swOH" title="Off-hand swing"><i></i><em><span>Off hand</span><span id="swOHt"></span></em></div>
+            <div class="ubar" id="rage"><i></i><s id="rageHeld"></s><u class="keep" style="left:25%" title="25: Whirlwind, and what a stance swap keeps"></u><u style="left:30%" title="30: Bloodthirst"></u><u style="left:40%" title="40: queue Heroic Strike from here"></u><em id="rageN">0</em></div>
+            <div class="rowi" id="main"></div>
+            <div class="rowi" id="utility"></div>
+            <div class="rowi" id="third"></div>
+          </div>
+          <div class="side">
+            <div class="stanceRow"></div>
+            <div class="unit" id="tFrame"><span><b>63</b> | Training target</span><span id="tHp">100%</span><b id="tNote"></b><div id="tBar"><i></i></div></div>
+            <div class="unit" id="tot">Tank</div>
+          </div>
+        </div>
+      </div>
+      <div id="verdict"></div>
+      <div id="next"></div>
+      <ul id="feed"></ul>
+    </div>
+    <div class="panel" id="summary"></div>
+    <div class="panel" id="history"></div>
+  </div>
+  <aside>
+    <div class="panel">
+      <h2>The list</h2>
+      <ol class="list" id="rules"></ol>
+      <div class="small" style="margin-top:8px" id="listNote"></div>
+    </div>
+    <div class="panel">
+      <h2>Rage</h2>
+      <ul class="facts">
+        <li>A main-hand swing that lands gives <b>9.7</b>, an off-hand swing <b>3.9</b>. A crit doubles it. Rage goes by the weapon's speed (3.46 a second of it), so a fast weapon and a slow one earn the same over time.</li>
+        <li><b>Heroic Strike</b> takes the place of the next main-hand swing: 12 rage spent and none earned. Queue it from 40 rage; under that it starves Bloodthirst (30) and Whirlwind (25).</li>
+        <li>The bar stops at <b>100</b>. Anything over is lost, so spend before it fills.</li>
+        <li><b>Execute</b> costs 10 and then burns every point left for damage. Under 20% health nothing else is worth the rage.</li>
+        <li>A stance swap keeps <b>25</b>: 10 from Tactical Mastery and 15 from three points in Improved Tactical Mastery. The rest is gone. The number by your stance (or on the Swap stance tile) is what a swap would cost you now. Swap at 40 or less.</li>
+        <li>Reckless Swings: 5 more from each of the next 4 swings. Bloodrage: 10 now, 10 over 10 seconds. The potion: 45 to 75.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Windfury</h2>
+      <ul class="facts">
+        <li>With a shaman's totem, <b>one main-hand hit in five</b> swings again at once: a free swing with its own rage. It comes from white swings, Heroic Strike and every main-hand strike.</li>
+        <li>In the sim it is <b>17%</b> of a Fury warrior's damage. Get in the shaman's group.</li>
+        <li>That is what <b>Hamstring</b> is for in a raid: 10 rage for one more main-hand hit that can roll it, in a global cooldown nothing else wanted. With no totem it comes off the list.</li>
+        <li>Each crit starts <b>Flurry</b>: the next 3 swings come 30% sooner. The bars turn orange.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>What each habit is worth</h2>
+      <table>
+        <tr><th></th><th class="num">Raid</th><th class="num">Dungeon</th></tr>
+        <tr><td>No Bloodthirst</td><td class="num">-11%</td><td class="num">-7%</td></tr>
+        <tr><td>No Whirlwind</td><td class="num">-9%</td><td class="num">-8%</td></tr>
+        <tr><td>No Execute</td><td class="num">-9%</td><td class="num">-10%</td></tr>
+        <tr><td>No Heroic Strike</td><td class="num">-9%</td><td class="num">-4%</td></tr>
+        <tr><td>Heroic Strike from 15 rage</td><td class="num">-2%</td><td class="num">-4%</td></tr>
+        <tr><td>No Reckless Swings</td><td class="num">-2%</td><td class="num">-3%</td></tr>
+        <tr><td>No Hamstring (with the dance)</td><td class="num">-1%</td><td class="num">-1%</td></tr>
+        <tr><td>No Overpower</td><td class="num">-4%</td><td class="num">-5%</td></tr>
+        <tr><td>No Rend</td><td class="num">-2%</td><td class="num">-3%</td></tr>
+        <tr><td>No Spearing Strike</td><td class="num">-1%</td><td class="num">-2%</td></tr>
+        <tr><td>No stance dance at all</td><td class="num">-6%</td><td class="num">-9%</td></tr>
+        <tr><td>No Windfury Totem</td><td class="num">-17%</td><td class="num">-17%</td></tr>
+      </table>
+      <div class="small" style="margin-top:8px">Three-minute fights in the sim's pre-raid Fury set. Raid: every raid buff and consumable, a level 63 boss. Dungeon: the same gear with your own Battle Shout and a rage potion alone, a level 62 boss and no totem (its Hamstring and totem rows are with one). There the list does about half the damage (534 a second against 1,025), a quarter of swings crit where raid buffs make nearly half, and a Heroic Strike queued too early costs more than never queueing one. Bloodthirst or Whirlwind first, Execute or Whirlwind first, and Heroic Strike from 30 to 60 rage come out level in both, within about 1%. The strikes, Heroic Strike and Reckless Swings are measured on the core list, with no dance and no Hamstring; the other rows on the whole list, where Reckless Swings is worth less (0.3% in a raid, 1.4% in a dungeon). The runs renew their own Battle Shout; with another warrior keeping it up, as this page has it unless you change it, the list scores the same to 0.1% over three minutes, and 1.5% more over five in a raid, with no global cooldown spent on it. Every figure was run again on 22 December 2026, after the hotfix that gave Reckless Swings a full 1.5 second global cooldown.</div>
+    </div>
+    <div class="panel small">
+      The rotation, the rage rules and the figures are from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> (client 1.0.115, 21 December 2026; the rage and stance rules were read against its source again on 22 December). Damage here is a model set to land near the sim: read your score against the list's in this page, never against a log. Icons load from Wowhead; without them the tiles show letters. An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment. Every sound is made in the page as it plays; there are no recordings.
+    </div>
+  </aside>
+</div>
+
+<script id="engine">
+// The model: a Fury warrior with two weapons, as the WoWSims Forever warrior sim plays its pre-raid Fury set
+// (client 1.0.115, 21 Dec 2026). No page code in here.
+var Engine = (function () {
+  'use strict';
+  var GCD = 1.5, REACT = 0.25, SEEN = 0.4, EXEC = 0.2;
+  var MH = 2.8, OH = 1.5, FLURRY = 1.3;            // weapon speeds; Flurry is 30% attack speed for 3 swings after a crit
+  var WF = 0.2, UW = 0.4, DODGE = 0.055;           // Windfury Totem on a main-hand hit; Unbridled Wrath; the boss dodges
+  var HS_AT = 40, HS_FINE = 30, POT_AT = 30, POT_FINE = 45, WEAVE_AT = 40, WEAVE_FINE = 50;
+  var KEEP = 25, STANCE_CD = 1, OP_SECS = 5, RS_SECS = 8, DW_SECS = 30, REND_SECS = 21, DEEP_SECS = 12, SHOUT_SECS = 180, SHOUT_AT = 10, SHOUT_FINE = 20;
+  var MH_RAGE = 3.46 * MH, OH_RAGE = 3.46 * OH * 0.75;      // a landed white hit; a crit doubles it
+  var SCALE = 1.1;
+  // damage of a plain landed hit, set to the sim's averages
+  var D = { mh: 400, oh: 129, wf: 443, hs: 500, bt: 655, wwm: 461, wwo: 237, op: 387, ss: 265, ham: 44, rend: 97, deep: 150, exBase: 600, exRage: 15, exArmour: 0.856 };
+  var GLANCE = 0.65, CRIT_WHITE = 2, CRIT_YELLOW = 2.2;
+  var TABLE = {
+    mh: { miss: 0.18, dodge: DODGE, glance: 0.40, crit: 0.365 },
+    oh: { miss: 0.08, dodge: DODGE, glance: 0.40, crit: 0.401 },
+    wf: { miss: 0, dodge: DODGE, glance: 0, crit: 0.382 },
+    yellow: { miss: 0, dodge: DODGE, glance: 0, crit: 0.376 },
+    op: { miss: 0, dodge: 0, glance: 0, crit: 0.89 },
+    rend: { miss: 0, dodge: DODGE, glance: 0, crit: 0 }
+  };
+  // Two settings. raid: the sim's pre-raid Fury set with every raid buff and consumable, against a level 63 boss. dungeon: the same
+  // gear with your own Battle Shout and a rage potion and nothing else, against a level 62 boss: half the attack power, a quarter of
+  // swings crit where raid buffs cap them, and glancing blows cost less. The rage rules are the same in both. scale sets the whole to
+  // the sim's figure with a Windfury Totem, and bare is the little the model gives the totem too little credit for, taken off without one.
+  var MODES = {
+    raid: { name: 'Raid', d: D, table: TABLE, glance: GLANCE, scale: SCALE, bare: 0.97 },
+    dungeon: {
+      name: 'Dungeon', glance: 0.85, scale: 1.13, bare: 0.956,
+      d: { mh: 277, oh: 84, wf: 319, hs: 371, bt: 414, wwm: 318, wwo: 151, op: 277, ss: 183, ham: 34, rend: 73, deep: 73, exBase: 600, exRage: 15, exArmour: 0.77 },
+      table: {
+        mh: { miss: 0.16, dodge: 0.05, glance: 0.30, crit: 0.249 },
+        oh: { miss: 0.06, dodge: 0.05, glance: 0.30, crit: 0.246 },
+        wf: { miss: 0, dodge: 0.05, glance: 0, crit: 0.233 },
+        yellow: { miss: 0, dodge: 0.05, glance: 0, crit: 0.231 },
+        op: { miss: 0, dodge: 0, glance: 0, crit: 0.737 },
+        rend: { miss: 0, dodge: 0.05, glance: 0, crit: 0 }
+      }
+    }
+  };
+  var LEVELS = { core: 0, ham: 1, full: 2 };
+  var SPELLS = {
+    bt: { name: 'Bloodthirst', ab: 'BT', cost: 30, cd: 6, gcd: GCD, kind: 'core' },
+    ww: { name: 'Whirlwind', ab: 'WW', cost: 25, cd: 8, gcd: GCD, stance: 'zerk', kind: 'core' },
+    ex: { name: 'Execute', ab: 'Ex', cost: 10, gcd: GCD, kind: 'core' },
+    hs: { name: 'Heroic Strike', ab: 'HS', cost: 12, gcd: 0, kind: 'core' },
+    ham: { name: 'Hamstring', ab: 'Ham', cost: 10, gcd: GCD, level: 1, kind: 'weave' },
+    op: { name: 'Overpower', ab: 'OP', cost: 5, cd: 5, gcd: GCD, stance: 'battle', level: 2, kind: 'weave' },
+    rend: { name: 'Rend', ab: 'Rend', cost: 10, gcd: GCD, stance: 'battle', level: 2, kind: 'weave' },
+    ss: { name: 'Spearing Strike', ab: 'SS', cost: 0, cd: 15, gcd: GCD, stance: 'battle', level: 2, kind: 'weave' },
+    bs: { name: 'Battle Stance', ab: 'Bat', gcd: 0, level: 2, kind: 'stance' },
+    zs: { name: 'Berserker Stance', ab: 'Zerk', gcd: 0, level: 2, kind: 'stance' },
+    st: { name: 'Swap stance', ab: 'Swap', gcd: 0, level: 2, kind: 'stance' },        // one key: Battle Stance from Berserker, Berserker from Battle
+    dw: { name: 'Death Wish', ab: 'DW', cost: 10, cd: 180, gcd: GCD, kind: 'cd' },
+    // Reckless Swings had a 1 second global cooldown until the hotfix of 22 Dec 2026 (client 1.0.125). Simmed again with it, 3 / 5 minutes:
+    // core 939 / 931, with Hamstring 966 / 946, whole list 1,026 / 1,007. It is worth 1.8% without the dance and 0.3% with it.
+    rs: { name: 'Reckless Swings', ab: 'RS', cost: 0, cd: 15, gcd: GCD, kind: 'rage' },
+    br: { name: 'Bloodrage', ab: 'BR', cost: 0, cd: 60, gcd: 0, kind: 'rage' },
+    zr: { name: 'Berserker Rage', ab: 'BzR', cost: 0, cd: 30, gcd: GCD, stance: 'zerk', kind: 'rage' },
+    pot: { name: 'Mighty Rage Potion', ab: 'Pot', cost: 0, cd: 120, gcd: 0, kind: 'rage' },
+    shout: { name: 'Battle Shout', ab: 'Sh', cost: 10, gcd: GCD, kind: 'cd' }
+  };
+  var ORDER = ['bt', 'ww', 'ex', 'hs', 'ham', 'op', 'rend', 'ss', 'st', 'dw', 'rs', 'br', 'zr', 'pot', 'shout'];
+  var FILLER = { ham: 1, rs: 1, zr: 1, shout: 1 }, BATTLE = { op: 1, rend: 1, ss: 1 };
+
+  // The list for a level, top first: [id, what it is for]
+  function rules(level, wf, shout) {
+    var L = LEVELS[level] == null ? 0 : LEVELS[level], out = [['dw', 'Death Wish for the last 30 seconds, and every 3 minutes back from there']];
+    if (L >= 2) { out.push(['op', 'Overpower after a dodge: Battle Stance at 40 rage or less, Overpower']); out.push(['ss', 'Spearing Strike when Bloodthirst and Whirlwind are both a global cooldown away']); }
+    out.push(['ww', 'Whirlwind']); out.push(['ex', 'Execute under 20% health']); out.push(['bt', 'Bloodthirst']);
+    out.push(['hs', 'Heroic Strike queued from 40 rage (never under 20% health)']);
+    if (L >= 2) { out.push(['rend', 'Rend when it is off the target: Battle Stance at 40 rage or less, Rend']); out.push(['zs', 'Back to Berserker Stance']); }
+    if (L >= 1 && wf !== false) out.push(['ham', 'Hamstring when Bloodthirst and Whirlwind are both a global cooldown away']);
+    out.push(['pot', 'Rage potion at 30 rage or less']); out.push(['rs', 'Reckless Swings as it comes up']); out.push(['br', 'Bloodrage under 90 rage']);
+    out.push(['zr', 'Berserker Rage when Bloodthirst and Whirlwind are both a global cooldown away']); if (shout !== false) out.push(['shout', 'Battle Shout in its last 10 seconds']);
+    return out;
+  }
+
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function create(opts) {
+    opts = opts || {};
+    var level = LEVELS[opts.level] == null ? 'core' : opts.level;
+    var s = {
+      mode: MODES[opts.mode] ? opts.mode : 'raid', M: MODES[opts.mode] || MODES.raid,
+      level: level, L: LEVELS[level], wf: opts.wf !== false, macro: opts.macro === false ? false : opts.macro === 'one' ? 'one' : 'two', queueWin: opts.queue === 0.2 ? 0.2 : 0.4,
+      shout: opts.shout !== false,      // false: another warrior keeps Battle Shout up, and it is off the list as the sim has it then
+      dur: opts.dur || 180, t: -3, t0: 0, over: false, r: rng(opts.seed == null ? 1 : opts.seed), without: opts.without || {}, snaps: !!opts.snaps,
+      // the opener is done for you, as the sim does it before the pull: Berserker Rage, Bloodrage, Battle Shout, Reckless Swings, a charge
+      rage: 53, stance: 'zerk', gcdEnd: 0, cd: { br: 57, zr: 25.5, rs: 13.5 }, q: null, seq: null, seqAt: -99,
+      sw: { mh: 0.05, oh: 0.8 }, hs: false, flurry: 0, rsN: 4, rsEnd: 6.5, dwEnd: -99, brLeft: 7, brNext: 1, amNext: 5,
+      opEnd: -99, opAt: -99, opOpen: false, rendEnd: -99, rendNext: 0, deepEnd: -99, deepNext: 0, shoutEnd: opts.shout === false ? Infinity : 177, execSaid: false,
+      dmg: {}, total: 0, rageIn: {}, rageOut: {}, log: [], events: [],
+      st: { cap: 0, stanceLost: 0, capSecs: 0, flurrySecs: 0, btIdle: 0, wwIdle: 0, exIdle: 0, hsSwings: 0, hsMissed: 0, hsLow: 0, hsDrop: 0, mhSwings: 0, wfProcs: 0,
+            opWindows: 0, opUsed: 0, opLost: 0, rendSecs: 0, refused: 0, casts: 0, exRage: 0, exN: 0, dwAt: [], shoutGap: 0, crits: 0, dodges: 0, swaps: 0, potAt: [], weaveSecs: 0 }
+    };
+    return s;
+  }
+
+  function fightTime(s) { return Math.max(0, s.t - s.t0); }
+  function left(s) { return s.t0 + s.dur - s.t; }
+  function exec(s, at) { return (at == null ? s.t : at) - s.t0 >= s.dur * (1 - EXEC) - 1e-9; }
+  function haste(s) { return s.flurry > 0 ? FLURRY : 1; }
+  function cdLeft(s, id, at) { var c = s.cd[id]; return c == null ? 0 : Math.max(0, c - (at == null ? s.t : at)); }
+  function gcdLeft(s) { return Math.max(0, s.gcdEnd - s.t); }
+  function mult(s) { return s.M.scale * (s.wf && !s.without.wf ? 1 : s.M.bare) * (s.t < s.dwEnd ? 1.2 : 1) * (s.t < s.shoutEnd ? 1 : 0.975); }
+  function rendUp(s, at) { return s.rendEnd > (at == null ? s.t : at) + 1e-9; }
+  function opUp(s, at) { return s.opOpen && s.opEnd > (at == null ? s.t : at) + 1e-9; }
+  function swingLeft(s, h) { return Math.max(0, s.sw[h] - s.t); }
+  function swingShare(s, h) { return 1 - Math.min(1, swingLeft(s, h) / ((h === 'mh' ? MH : OH) / haste(s))); }
+  function note(s, kind, id, n) { s.events.push({ kind: kind, id: id, n: n, t: s.t }); }
+  function deal(s, id, d) { s.dmg[id] = (s.dmg[id] || 0) + d; s.total += d; }
+
+  function gain(s, src, n) {
+    var room = 100 - s.rage, got = Math.min(room, n);
+    s.rage += got; s.rageIn[src] = (s.rageIn[src] || 0) + got;
+    if (n > got + 1e-9) { s.st.cap += n - got; note(s, 'cap', src, n - got); }
+    if (n >= 5) note(s, 'rage', src, n);
+  }
+  function spend(s, id, n) { s.rage = Math.max(0, s.rage - n); s.rageOut[id] = (s.rageOut[id] || 0) + n; }
+
+  function setFlurry(s, n) {
+    var old = haste(s); s.flurry = n; var nw = haste(s);
+    if (old !== nw) ['mh', 'oh'].forEach(function (h) { var rem = s.sw[h] - s.t; if (rem > 0) s.sw[h] = s.t + rem * old / nw; });
+  }
+  function roll(s, kind) {
+    s.rk = kind;
+    var T = s.M.table[kind], r = s.r();
+    if (r < T.miss) return 'miss'; r -= T.miss;
+    if (r < T.dodge) return 'dodge'; r -= T.dodge;
+    if (r < T.glance) return 'glance'; r -= T.glance;
+    if (r < T.crit) return 'crit';
+    return 'hit';
+  }
+  // what a hit does on average, misses, glances and crits in their shares: a priced press goes by that, with only what a hit sets off left to luck
+  function average(s, kind, crit) { var T = s.M.table[kind]; return T.crit * crit + T.glance * s.M.glance + 1 - T.miss - T.dodge - T.glance - T.crit; }
+  function spread(s, w) { return s.ev ? 1 : 1 + (s.r() * 2 - 1) * w; }
+  // what follows any melee attack: the Overpower window on a dodge, Flurry and Deep Wounds on a crit
+  function after(s, out, id) {
+    if (out === 'dodge') { s.st.dodges++; s.opOpen = true; s.opEnd = s.t + OP_SECS; s.opAt = s.t; s.st.opWindows++; note(s, 'dodge', id); }
+    if (out === 'crit') {
+      s.st.crits++; setFlurry(s, 3);
+      if (s.deepEnd <= s.t || !s.deepNext) s.deepNext = s.t + 3;
+      s.deepEnd = s.t + DEEP_SECS;
+    }
+  }
+  function landed(out) { return out === 'hit' || out === 'crit' || out === 'glance'; }
+  function onWeaponHit(s, white, mainHand, id) {
+    if (s.r() < UW) gain(s, 'uw', 1);
+    if (white && s.rsN > 0 && s.t < s.rsEnd) { s.rsN--; gain(s, 'rs', 5); }
+    if (mainHand && s.wf && !s.without.wf && s.r() < WF) windfury(s);
+  }
+  function windfury(s) {
+    var out = roll(s, 'wf');
+    s.st.wfProcs++; note(s, 'wf', out);
+    if (s.flurry > 0) setFlurry(s, s.flurry - 1);
+    if (s.ev) deal(s, 'wf', s.M.d.wf * average(s, 'wf', CRIT_WHITE) * mult(s));
+    if (landed(out)) {
+      var wd = s.M.d.wf * spread(s, 0.12) * (out === 'crit' ? CRIT_WHITE : 1) * mult(s);
+      if (!s.ev) deal(s, 'wf', wd); note(s, 'hit', 'wf', { o: out, d: wd });
+      gain(s, 'wf', MH_RAGE * (out === 'crit' ? 2 : 1));
+      if (s.r() < UW) gain(s, 'uw', 1);
+      if (s.rsN > 0 && s.t < s.rsEnd) { s.rsN--; gain(s, 'rs', 5); }
+    } else note(s, 'hit', 'wf', { o: out, d: 0 });
+    after(s, out, 'wf');
+  }
+  function yellow(s, id, base, table, w) {
+    var out = roll(s, table || 'yellow');
+    var d = 0;
+    if (s.ev) deal(s, id, base * average(s, table || 'yellow', CRIT_YELLOW) * mult(s));
+    if (landed(out)) { d = base * spread(s, w == null ? 0.1 : w) * (out === 'crit' ? CRIT_YELLOW : 1) * mult(s); if (!s.ev) deal(s, id, d); }
+    note(s, 'hit', id, { o: out, d: d, off: base === s.M.d.wwo });
+    after(s, out, id);
+    return out;
+  }
+
+  function swing(s, h) {
+    var speed = h === 'mh' ? MH : OH, out;
+    if (h === 'mh') {
+      s.st.mhSwings++;
+      if (s.hs && s.rage >= SPELLS.hs.cost) {
+        s.hs = false; s.st.hsSwings++;
+        spend(s, 'hs', SPELLS.hs.cost);
+        if (s.flurry > 0) setFlurry(s, s.flurry - 1);
+        out = yellow(s, 'hs', s.M.d.hs, 'yellow', 0.12);
+        note(s, 'hsland', out);
+        if (landed(out)) onWeaponHit(s, true, true, 'hs'); else if (out === 'dodge') gain(s, 'refund', SPELLS.hs.cost * 0.8);
+        s.sw.mh = s.t + speed / haste(s);
+        return;
+      }
+      if (s.hs) { s.hs = false; s.st.hsDrop++; note(s, 'hsdrop'); }
+      else if (!exec(s) && s.rage >= 60) s.st.hsMissed++;
+    }
+    out = roll(s, h);
+    if (s.flurry > 0) setFlurry(s, s.flurry - 1);
+    if (s.ev) deal(s, h, (h === 'mh' ? s.M.d.mh : s.M.d.oh) * average(s, h, CRIT_WHITE) * mult(s));
+    if (landed(out)) {
+      var sd = (h === 'mh' ? s.M.d.mh : s.M.d.oh) * spread(s, 0.12) * (out === 'crit' ? CRIT_WHITE : out === 'glance' ? s.M.glance : 1) * mult(s);
+      if (!s.ev) deal(s, h, sd); note(s, 'hit', h, { o: out, d: sd });
+      gain(s, h, (h === 'mh' ? MH_RAGE : OH_RAGE) * (out === 'crit' ? 2 : 1));
+      onWeaponHit(s, true, h === 'mh', h);
+    }
+    else note(s, 'hit', h, { o: out, d: 0 });
+    after(s, out, h);
+    note(s, 'swing', h, out);
+    s.sw[h] = s.t + speed / haste(s);
+  }
+
+  // Death Wish is timed back from the end, as the sim's list has it: up for the last 30 seconds, and 3 minutes before that
+  function dwSlot(s, at) {
+    var l = s.t0 + s.dur - at;
+    return l <= DW_SECS + 0.5 || (l >= DW_SECS + SPELLS.dw.cd && (l - DW_SECS) % SPELLS.dw.cd <= 3);
+  }
+  function dwFine(s) { var l = left(s); return l <= DW_SECS + 2 || l >= DW_SECS + SPELLS.dw.cd - 1; }
+
+  // ---- what the list wants. g is when the global cooldown is over; a spell counts as ready if it is by then.
+  function advise(s, o) {
+    o = o || {};
+    var w = s.without, g = Math.max(s.t, s.gcdEnd), L = s.L, ex = exec(s, g), rage = s.rage, zerk = s.stance === 'zerk';
+    var rdy = function (id) { return cdLeft(s, id, g) <= 1e-9; };
+    var delay = cdLeft(s, 'bt', g) >= GCD - 1e-9 && cdLeft(s, 'ww', g) >= GCD - 1e-9;
+    var stanceRdy = cdLeft(s, 'stance') <= 1e-9;
+    var opCan = L >= 2 && !w.op && opUp(s, g) && s.t - s.opAt >= (o.bot ? REACT : o.react || 0) - 1e-9 && rdy('op') && rage >= SPELLS.op.cost;
+    var ssCan = L >= 2 && !w.ss && rdy('ss') && !ex;
+    var rendCan = L >= 2 && !w.rend && !rendUp(s, g + 0.01) && rage >= SPELLS.rend.cost && !ex && left(s) > 9;
+    var off = {
+      hs: !w.hs && !s.hs && rage >= SPELLS.hs.cost && ((!ex && rage >= (w.hsAt || HS_AT)) || (delay && rage > 60)),
+      br: !w.br && cdLeft(s, 'br') <= 1e-9 && rage < 90 && s.t >= s.t0,
+      pot: !w.pot && cdLeft(s, 'pot') <= 1e-9 && rage <= POT_AT && s.t >= s.t0
+    };
+    var out = { off: off, delay: delay, exec: ex, opCan: opCan, ssCan: ssCan, rendCan: rendCan, gcd: 'wait', rule: 'wait' };
+    function set(id, rule) { out.gcd = id; out.rule = rule || id; return out; }
+    // a sequence begun (Battle Stance for Overpower, Rend or Spearing Strike) is finished first
+    if (!zerk && s.seq && s.t - s.seqAt < 3) {
+      if (s.seq === 'op' && opCan) return set('op', 'op');
+      if (s.seq === 'ss' && ssCan) return set('ss', 'ss');
+      if (s.seq === 'rend' && rendCan) return set('rend', 'rend');
+    }
+    if (!w.dw && rdy('dw') && rage >= SPELLS.dw.cost && (w.dwNow || dwSlot(s, g))) return set('dw');
+    if (opCan) {
+      if (!zerk) return set('op');
+      if (rage <= WEAVE_AT && stanceRdy) return set('bs', 'op');
+    }
+    if (ssCan && delay && zerk && stanceRdy) return set('bs', 'ss');
+    if (ssCan && !zerk) return set('ss');
+    if (!w.ww && zerk && rdy('ww') && rage >= SPELLS.ww.cost) return set('ww');
+    if (!w.ex && ex && rage >= SPELLS.ex.cost) return set('ex');
+    if (!w.bt && rdy('bt') && rage >= SPELLS.bt.cost) return set('bt');
+    if (rendCan) {
+      if (!zerk) return set('rend');
+      if (rage <= WEAVE_AT && stanceRdy) return set('bs', 'rend');
+    }
+    if (!zerk && stanceRdy) return set('zs');
+    if (L >= 1 && s.wf && !w.ham && !w.wf && delay && !ex && rage >= SPELLS.ham.cost) return set('ham');
+    if (!w.rs && rdy('rs')) return set('rs');
+    if (!w.zr && delay && rdy('zr') && zerk) return set('zr');
+    if (s.shout && delay && s.shoutEnd - g <= SHOUT_AT && rage >= SPELLS.shout.cost) return set('shout');
+    return out;
+  }
+
+  // ---- is this press what the list would do, or as good? Returns { ok, want, rule, slip }
+  function judge(s, id, by) {
+    var v = judgeWith(s, id, 0, by);
+    // a dodge in the last moment: a press already on its way is set against what could be seen
+    if (!v.ok && v.rule === 'op' && s.t - s.opAt < SEEN) { var v2 = judgeWith(s, id, SEEN, by); if (v2.ok) return v2; }
+    return v;
+  }
+  function judgeWith(s, id, react, by) {
+    var a = advise(s, { react: react }), sp = SPELLS[id], rage = s.rage, zerk = s.stance === 'zerk', v = { ok: true, want: a.gcd, rule: a.rule };
+    function slip(kind) { v.ok = false; v.slip = kind; return v; }
+    if (id === 'hs') { v.want = 'hs'; v.rule = 'hs'; if (a.exec && !(a.delay && rage > 60)) return slip('hsexec'); if (rage < HS_FINE) return slip('hslow'); return v; }
+    if (id === 'br') { v.want = 'br'; v.rule = 'br'; return rage >= 90 ? slip('brcap') : v; }
+    if (id === 'pot') { v.want = 'pot'; v.rule = 'pot'; return rage > POT_FINE ? slip('potcap') : v; }
+    if (id === 'bs') {
+      if (a.gcd === 'bs' || rage <= KEEP) return v;       // with no rage to lose, a swap for nothing costs next to nothing
+      if ((a.opCan || a.rendCan || (a.ssCan && a.delay)) && rage <= WEAVE_FINE) { v.rule = a.opCan ? 'op' : a.rendCan ? 'rend' : 'ss'; return v; }
+      return slip((a.opCan || a.rendCan) ? 'bsrage' : 'bsnothing');
+    }
+    // Whirlwind's own key with Whirlwind ready is a strike taken, before Rend or Spearing Strike as good as after
+    if (id === 'zs' && by === 'ww' && a.gcd !== 'op' && cdLeft(s, 'ww', Math.max(s.t, s.gcdEnd)) <= 1e-9 && rage >= SPELLS.ww.cost) return v;
+    if (id === 'zs') { return (a.gcd === 'op' || a.gcd === 'rend' || a.gcd === 'ss') ? slip('zsearly') : v; }
+    if (id === a.gcd) return v;
+    var core = { bt: 1, ww: 1, ex: 1 };
+    if (a.gcd === 'dw') {                         // Death Wish first is the list; a strike first costs next to nothing
+      var w0 = s.without; s.without = Object.assign({}, w0, { dw: true });
+      var b = advise(s, { react: react }); s.without = w0;
+      v.want = b.gcd; v.rule = b.rule; a = b;
+      if (id === a.gcd) return v;
+    }
+    if (id === 'dw') return dwFine(s) ? v : slip('dwearly');
+    if (id === 'bt' && a.exec && a.gcd === 'ex') return slip('btexec');
+    if (core[id] && core[a.gcd]) return v;                                      // Bloodthirst or Whirlwind first, Execute or Whirlwind first: the same
+    if (core[id] && (a.gcd === 'bs' || a.gcd === 'rend' || a.gcd === 'ss' || FILLER[a.gcd] || a.gcd === 'wait' || a.gcd === 'zs')) return v;   // a strike that is ready is never wrong
+    if (BATTLE[id]) {
+      if (id === 'op' && a.opCan) return v;
+      if (id === 'rend' && a.rendCan && !core[a.gcd]) return v;
+      if (id === 'ss' && a.ssCan && !core[a.gcd] && a.gcd !== 'op') return v;
+      return slip(id + 'now');
+    }
+    if (FILLER[id]) {
+      if (core[a.gcd] || BATTLE[a.gcd] || (a.gcd === 'bs')) return slip('filler');
+      if (id === 'ham') { if (s.L < 1 || !s.wf) return slip('hamnowf'); if (a.exec) return slip('hamexec'); if (!a.delay) return slip('hamdelay'); return v; }
+      if (id === 'rs') return v;
+      if (id === 'zr') return a.delay ? v : slip('zrdelay');
+      if (id === 'shout') { if (s.shoutEnd - s.t > SHOUT_FINE) return slip('shoutearly'); return a.delay ? v : slip('shoutdelay'); }
+    }
+    return slip('other');
+  }
+
+  function entry(s, id, v, by) {
+    var e = { t: fightTime(s), id: id, ok: v.ok, want: v.want, rule: v.rule, slip: v.slip, rage: Math.round(s.rage), stance: s.stance };
+    if (by) e.by = by;
+    if (s.snaps && !v.ok) e.snap = copy(s, 0);
+    s.log.push(e); return e;
+  }
+  function refuse(s, id, why) { s.st.refused++; note(s, 'refused', id, why); return { ok: false, why: why }; }
+
+  function cast(s, id) {
+    var sp = SPELLS[id], out;
+    s.st.casts++;
+    if (sp.cost) spend(s, id, sp.cost);
+    if (sp.cd) s.cd[id] = s.t + sp.cd;
+    if (sp.gcd) s.gcdEnd = s.t + sp.gcd;
+    if (id === 'bt') { out = yellow(s, 'bt', s.M.d.bt, 'yellow', 0.04); if (landed(out)) onWeaponHit(s, false, true, id); else gain(s, 'refund', sp.cost * 0.8); }
+    else if (id === 'ww') {
+      out = yellow(s, 'ww', s.M.d.wwm, 'yellow', 0.12); if (landed(out)) onWeaponHit(s, false, true, id); else gain(s, 'refund', sp.cost * 0.8);
+      var o2 = yellow(s, 'ww', s.M.d.wwo, 'yellow', 0.12); if (landed(o2) && s.r() < UW) gain(s, 'uw', 1);
+    }
+    else if (id === 'ex') {
+      var extra = s.rage; out = roll(s, 'yellow');
+      s.st.exN++; s.st.exRage += extra + sp.cost;
+      if (s.ev) deal(s, 'ex', (s.M.d.exBase + s.M.d.exRage * extra) * s.M.d.exArmour * average(s, 'yellow', CRIT_YELLOW) * mult(s));
+      if (landed(out)) {
+        var xd = (s.M.d.exBase + s.M.d.exRage * extra) * s.M.d.exArmour * (out === 'crit' ? CRIT_YELLOW : 1) * mult(s);
+        if (!s.ev) deal(s, 'ex', xd); note(s, 'hit', 'ex', { o: out, d: xd });
+        spend(s, 'ex', extra); onWeaponHit(s, false, true, id);
+      } else note(s, 'hit', 'ex', { o: out, d: 0 });
+      after(s, out, id);
+    }
+    else if (id === 'ham') { out = yellow(s, 'ham', s.M.d.ham, 'yellow', 0.1); if (landed(out)) onWeaponHit(s, false, true, id); else gain(s, 'refund', sp.cost * 0.8); }
+    else if (id === 'op') { out = yellow(s, 'op', s.M.d.op, 'op', 0.12); s.opOpen = false; s.st.opUsed++; onWeaponHit(s, false, true, id); s.seq = null; }
+    else if (id === 'rend') {
+      out = roll(s, 'rend'); after(s, out, id); s.seq = null;
+      if (landed(out)) { s.rendEnd = s.t + REND_SECS; s.rendNext = s.t + 3; onWeaponHit(s, false, true, id); } else gain(s, 'refund', sp.cost * 0.8);
+    }
+    else if (id === 'ss') { gain(s, 'ss', 15); out = yellow(s, 'ss', s.M.d.ss, 'yellow', 0.12); if (landed(out)) onWeaponHit(s, false, true, id); s.seq = null; }
+    else if (id === 'dw') { s.dwEnd = s.t + DW_SECS; s.st.dwAt.push(fightTime(s)); }
+    else if (id === 'rs') { s.rsN = 4; s.rsEnd = s.t + RS_SECS; }
+    else if (id === 'zr') { gain(s, 'zr', 10); }
+    else if (id === 'shout') { s.shoutEnd = s.t + SHOUT_SECS; }
+    note(s, 'cast', id, out);
+    return out;
+  }
+
+  function press(s, id, by) {      // by: the spell whose macro made a stance swap
+    var sp = SPELLS[id];
+    if (!sp || s.over) return { ok: false, quiet: true };
+    if (s.t < s.t0) return { ok: false, quiet: true, why: 'the pull has not come yet' };
+    if ((sp.level || 0) > s.L) return { ok: false, quiet: true, why: 'not in this rotation' };
+    if (id === 'shout' && !s.shout) return { ok: false, quiet: true, why: 'not in this rotation' };
+    if (id === 'st') return press(s, s.stance === 'zerk' ? 'bs' : 'zs');
+    // a stance macro: the key swaps stance first where the spell needs the other one. 'two' casts on the next press, as
+    // /cast [stance:1] Overpower; Battle Stance does; 'one' swaps and casts in the same press.
+    if (s.macro && sp.stance && sp.stance !== s.stance && s.L >= 2) {
+      var swap = press(s, sp.stance === 'battle' ? 'bs' : 'zs', id);
+      if (s.macro !== 'one' || !swap.ok) return swap;
+    }
+    var v;
+    if (id === 'hs') {
+      if (s.hs) return { ok: false, quiet: true, why: 'already queued' };
+      if (s.rage < sp.cost) return refuse(s, id, 'not enough rage');
+      v = judge(s, id); entry(s, id, v); if (s.rage < HS_FINE) s.st.hsLow++;
+      s.hs = true; note(s, 'cast', id); return { ok: true };
+    }
+    if (id === 'br' || id === 'pot') {
+      if (cdLeft(s, id) > 1e-9) return { ok: false, why: 'not ready yet' };
+      v = judge(s, id); entry(s, id, v);
+      s.cd[id] = s.t + sp.cd; s.st.casts++;
+      if (id === 'br') { gain(s, 'br', 10); s.brLeft = 10; s.brNext = s.t + 1; }
+      else { gain(s, 'pot', 45 + Math.floor(s.r() * 31)); s.st.potAt.push(fightTime(s)); }
+      note(s, 'cast', id); return { ok: true };
+    }
+    if (id === 'bs' || id === 'zs') {
+      var to = id === 'bs' ? 'battle' : 'zerk';
+      if (s.stance === to) return { ok: false, quiet: true, why: 'already in it' };
+      if (cdLeft(s, 'stance') > 1e-9) return { ok: false, why: 'not ready yet' };
+      v = judge(s, id, by); entry(s, id, v, by);
+      var lost = Math.max(0, s.rage - KEEP);
+      if (lost > 0) { s.rage = KEEP; s.st.stanceLost += lost; s.rageOut.stance = (s.rageOut.stance || 0) + lost; }
+      s.stance = to; s.cd.stance = s.t + STANCE_CD; s.st.swaps++;
+      if (id === 'bs') { s.seq = v.rule === 'op' || v.rule === 'ss' || v.rule === 'rend' ? v.rule : null; s.seqAt = s.t; } else s.seq = null;
+      note(s, 'stance', to, lost); return { ok: true };
+    }
+    var wait = Math.max(gcdLeft(s), cdLeft(s, id));
+    if (wait > 1e-9) {
+      if (wait <= s.queueWin) { s.q = { id: id, at: s.t + wait }; return { ok: true, queued: true }; }
+      return { ok: false, why: 'not ready yet', quiet: wait > 1 };
+    }
+    return fire(s, id);
+  }
+  function fire(s, id) {
+    var sp = SPELLS[id];
+    if (sp.stance && sp.stance !== s.stance) return refuse(s, id, sp.stance === 'zerk' ? 'needs Berserker Stance' : 'needs Battle Stance');
+    if (id === 'ex' && !exec(s)) return refuse(s, id, 'only under 20% health');
+    if (id === 'op' && !opUp(s)) return refuse(s, id, 'only after the target dodges');
+    if (s.rage < (sp.cost || 0)) return refuse(s, id, 'not enough rage');
+    entry(s, id, judge(s, id));
+    cast(s, id);
+    return { ok: true };
+  }
+
+  // ---- time
+  function account(s, to) {
+    var dt = to - s.t;
+    if (dt <= 0 || s.t < s.t0) return;
+    var st = s.st, free = s.t >= s.gcdEnd - 1e-9, zerk = s.stance === 'zerk';
+    if (s.rage >= 99.5) st.capSecs += dt;
+    if (s.flurry > 0) st.flurrySecs += dt;
+    if (rendUp(s)) st.rendSecs += dt;
+    if (!zerk) st.weaveSecs += dt;
+    if (s.t >= s.shoutEnd) st.shoutGap += dt;
+    if (free) {
+      if (exec(s)) { if (s.rage >= SPELLS.ex.cost) st.exIdle += dt; }
+      else if (cdLeft(s, 'bt') <= 1e-9 && s.rage >= SPELLS.bt.cost) st.btIdle += dt;
+      if (zerk && cdLeft(s, 'ww') <= 1e-9 && s.rage >= SPELLS.ww.cost) st.wwIdle += dt;
+    }
+  }
+  function nextEvent(s) {
+    var end = s.t0 + s.dur, best = end, kind = 'end';
+    function take(t, k) { if (t < best - 1e-12) { best = t; kind = k; } }
+    take(s.sw.mh, 'mh'); take(s.sw.oh, 'oh'); take(s.amNext, 'am');
+    if (s.brLeft > 0) take(s.brNext, 'br');
+    if (rendUp(s, s.rendNext - 0.001) && s.rendNext > 0) take(s.rendNext, 'rend');
+    if (s.deepEnd > s.deepNext - 1e-9 && s.deepNext > 0) take(s.deepNext, 'deep');
+    if (s.q) take(s.q.at, 'q');
+    if (s.opOpen) take(s.opEnd, 'opend');
+    if (!s.execSaid) take(s.t0 + s.dur * (1 - EXEC), 'exec');
+    return { t: Math.max(best, s.t), kind: kind };
+  }
+  function advance(s, to) {
+    if (s.over) return;
+    if (s.t < s.t0) { if (to < s.t0) { s.t = to; return; } s.t = s.t0; note(s, 'pull'); }
+    for (;;) {
+      var ev = nextEvent(s);
+      if (ev.t > to) break;
+      account(s, ev.t); s.t = ev.t;
+      if (ev.kind === 'end') { s.over = true; note(s, 'over'); return; }
+      if (ev.kind === 'mh' || ev.kind === 'oh') swing(s, ev.kind);
+      else if (ev.kind === 'am') { gain(s, 'am', 1.5); s.amNext += 5; if (s.without.leak) { var lk = Math.min(s.rage, s.without.leak); s.rage -= lk; s.st.leak = (s.st.leak || 0) + lk; } }
+      else if (ev.kind === 'br') { gain(s, 'br', 1); s.brLeft--; s.brNext += 1; }
+      else if (ev.kind === 'rend') { deal(s, 'rend', s.M.d.rend * mult(s)); note(s, 'tick', 'rend', s.M.d.rend * mult(s)); s.rendNext += 3; if (s.rendNext > s.rendEnd + 1e-9) s.rendNext = 0; }
+      else if (ev.kind === 'deep') { deal(s, 'deep', s.M.d.deep * mult(s)); note(s, 'tick', 'deep', s.M.d.deep * mult(s)); s.deepNext += 3; if (s.deepNext > s.deepEnd + 1e-9) s.deepNext = 0; }
+      else if (ev.kind === 'q') { var q = s.q; s.q = null; fire(s, q.id); }
+      else if (ev.kind === 'opend') { s.opOpen = false; if (s.L >= 2) s.st.opLost++; note(s, 'opgone'); }
+      else if (ev.kind === 'exec') { s.execSaid = true; note(s, 'exec'); }
+    }
+    account(s, to); s.t = to;
+  }
+
+  // ---- the list, played by itself
+  function bot(opts) {
+    var s = create(opts), guard = 0;
+    while (!s.over && guard++ < 200000) { listPress(s); advance(s, s.t + 0.05); if (opts.watch) opts.watch(s); }
+    return s;
+  }
+  function listPress(s, own) {      // own: the page's press, when its Watch button plays the fight
+      var press_ = own || press;
+      var a;
+      if (s.t >= s.t0) {
+        a = advise(s, { bot: true });
+        if (s.without.lag) {      // a player who is late to every strike, for pricing the wait
+          if (a.gcd !== 'bt' && a.gcd !== 'ww' && a.gcd !== 'ex') s.late = null;
+          else if (s.t >= s.gcdEnd - 1e-9) { if (s.late == null) s.late = s.t + s.without.lag; if (s.t < s.late - 1e-9) return; s.late = null; }
+        }
+        if (a.off.hs) press_(s, 'hs');
+        if (a.off.br) press_(s, 'br');
+        if (a.off.pot) press_(s, 'pot');
+        if (a.off.hs || a.off.br || a.off.pot) a = advise(s, { bot: true });      // the potion or Bloodrage may have paid for a strike
+        if (a.gcd === 'zs' || (a.gcd === 'bs' && s.t >= s.gcdEnd - 1e-9)) { press_(s, a.gcd); a = advise(s, { bot: true }); }
+        if (a.gcd !== 'wait' && a.gcd !== 'bs' && a.gcd !== 'zs' && s.t >= s.gcdEnd - 1e-9) press_(s, a.gcd);
+      }
+  }
+
+  // ---- what a slip cost. From where the fight stood, the press and then the list are played on many times against the list alone,
+  // each pair on the same luck, and the difference in damage is the price. It counts in full for half the stretch and fades out over
+  // the rest, so that a strike landing just inside or outside the end does not decide it.
+  var LOOK = 24;
+  // What a habit costs, in seconds of the list's own damage: a second a strike sat ready, a point of rage lost, a main-hand swing with no
+  // Heroic Strike, an Overpower window, a second without Rend. From 700 fights each with that one habit put in, on this model.
+  var WORTH = { raid: { idle: 0.29, rage: 0.023, hs: 0.3, op: 0.72, rend: 0.032 }, dungeon: { idle: 0.28, rage: 0.028, hs: 0.3, op: 0.8, rend: 0.036 } };
+  // Death Wish missing from the last 30 seconds, as a share of the fight: used too early, or not at all
+  var NO_DW = { early: 0.005, never: 0.03 };
+  function copy(s, seed) {
+    var c = {}, k, dice = {};
+    for (k in s) c[k] = s[k];
+    ['cd', 'sw'].forEach(function (k) { c[k] = Object.assign({}, s[k]); });
+    c.r = function () { var k = c.rk || ''; if (!dice[k]) { for (var i = 0, h = 0; i < k.length; i++) h = h * 31 + k.charCodeAt(i); dice[k] = rng(seed + 7919 * h); } return dice[k](); };
+    c.q = null; c.snaps = false; c.ev = true; c.dmg = {}; c.total = 0; c.rageIn = {}; c.rageOut = {}; c.log = []; c.events = [];
+    c.st = Object.assign({}, s.st, { dwAt: [], potAt: [] });
+    return c;
+  }
+  function playOn(s, full, end) {
+    var sum = 0, was = 0;
+    while (true) {
+      sum += (s.total - was) * (s.t <= full ? 1 : Math.max(0, (end - s.t) / (end - full))); was = s.total;
+      if (s.over || s.t >= end) return sum;
+      listPress(s); advance(s, s.t + 0.05);
+    }
+  }
+  function price(snap, id, runs) {
+    var L = left(snap), end = snap.t + Math.min(LOOK, L), full = L < LOOK / 2 ? end : snap.t + (end - snap.t) / 2, sum = 0, sq = 0, n = runs || 60;
+    for (var i = 0; i < n; i++) {
+      var a = copy(snap, 77 + i * 104729), b = copy(snap, 77 + i * 104729);
+      press(a, id);
+      var d = playOn(b, full, end) - playOn(a, full, end);
+      sum += d; sq += d * d;
+    }
+    return { cost: sum / n, se: Math.sqrt(Math.max(0, sq / n - sum * sum / n / n) / n) };
+  }
+  var parKept = {};
+  function par(opts, runs) {
+    var key = [opts.mode || 'raid', opts.level, opts.wf !== false, opts.shout !== false, opts.dur, runs, JSON.stringify(opts.without || {})].join('|');
+    if (parKept[key]) return parKept[key];
+    var n = runs || 30, sum = 0, st = { cap: 0, stanceLost: 0, btIdle: 0, wwIdle: 0, exIdle: 0, hsSwings: 0, hsMissed: 0, wfProcs: 0, opUsed: 0, opWindows: 0, casts: 0, flurrySecs: 0, rendSecs: 0, capSecs: 0 }, counts = {};
+    for (var i = 0; i < n; i++) {
+      var s = bot(Object.assign({}, opts, { seed: 1000 + i * 7919 }));
+      sum += s.total / s.dur;
+      Object.keys(st).forEach(function (k) { st[k] += s.st[k] / n; });
+      s.log.forEach(function (e) { counts[e.id] = (counts[e.id] || 0) + 1 / n; });
+    }
+    return (parKept[key] = { dps: sum / n, st: st, counts: counts });
+  }
+
+  return { SPELLS: SPELLS, ORDER: ORDER, LEVELS: LEVELS, MODES: MODES, MH: MH, OH: OH, GCD: GCD, HS_AT: HS_AT, HS_FINE: HS_FINE, POT_AT: POT_AT, WEAVE_AT: WEAVE_AT, KEEP: KEEP, EXEC: EXEC, MH_RAGE: MH_RAGE, OH_RAGE: OH_RAGE, WF: WF,
+           rules: rules, create: create, press: press, advance: advance, advise: advise, judge: judge, bot: bot, listPress: listPress, par: par, price: price, WORTH: WORTH, NO_DW: NO_DW, copy: copy, playOn: playOn,
+           fightTime: fightTime, left: left, exec: exec, haste: haste, cdLeft: cdLeft, gcdLeft: gcdLeft, rendUp: rendUp, opUp: opUp, swingLeft: swingLeft, swingShare: swingShare };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+
+<script src="../shared/fx.js?v=6c4a9a1c"></script>
+<script>
+(function () {
+  var E = Engine, S = E.SPELLS, $ = function (id) { return document.getElementById(id); };
+  var KEY = 'furyTrainer.shared.v1', LOG_KEY = 'furyTrainer.shared.log.v1', LOG_KEEP = 300;
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  var opt = { mode: saved.mode === 'dungeon' ? 'dungeon' : 'raid', dur: saved.dur || 180, level: E.LEVELS[saved.level] == null ? 'full' : saved.level, wf: saved.wf !== false, hint: saved.hint || 'slip',
+              stance: !!saved.stance, shout: !!saved.shout, macro: saved.macro === false ? false : saved.macro === 'one' ? 'one' : 'two', queue: saved.queue === 0.2 ? 0.2 : 0.4, coach: !!saved.coach, fx: saved.fx !== false, sound: saved.sound !== false, hits: saved.hits !== false, nums: saved.nums !== false,
+              shake: saved.shake == null ? !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) : !!saved.shake, vol: [0.45, 1, 1.6].indexOf(saved.vol) < 0 ? 1 : saved.vol };
+  var DEFAULT_KEYS = { bt: '1', ww: '2', ex: '3', hs: '4', ham: '5', op: 'q', rend: 'e', ss: 'r', st: 'z', dw: 'f', rs: 'g', br: 'c', zr: 'v', pot: 't', shout: 'b' };
+  var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
+  // three rows and the potion under the player frame, as Spectroux's own screen has them
+  var ROWS = { main: ['bt', 'ww', 'ex', 'hs', 'op'], utility: ['st', 'rend', 'ss', 'ham', 'rs', 'dw'], third: ['br', 'zr', 'shout'], consum: ['pot'] };
+  var ICON_NAMES = { bt: 'spell_nature_bloodlust', ww: 'ability_whirlwind', ex: 'inv_sword_48', hs: 'ability_rogue_ambush', ham: 'ability_shockwave', op: 'ability_meleedamage', rend: 'ability_gouge',
+                     ss: 'inv_spear_01', bs: 'ability_warrior_offensivestance', zs: 'ability_racial_avatar', dw: 'spell_shadow_deathpact', rs: 'ability_warrior_bloodfrenzy', br: 'ability_racial_bloodrage',
+                     zr: 'spell_nature_ancestralguardian', pot: 'inv_potion_41', shout: 'ability_warrior_battleshout', flurry: 'ability_ghoulfrenzy', wf: 'spell_nature_windfury', deep: 'ability_backstab' };
+  var BUFFS = [['flurry', 'Fl', 'flurry'], ['dw', 'DW', 'dw'], ['rs', 'RS', 'rs'], ['br', 'BR', 'br'], ['shout', 'Sh', 'shout'], ['wf', 'WF', 'wf']], DEBUFFS = [['rend', 'Re', 'rend'], ['deep', 'DW', 'deep']];
+  var SRC = { mh: 'Main-hand swings', oh: 'Off-hand swings', wf: 'Windfury swings', rs: 'Reckless Swings', uw: 'Unbridled Wrath', am: 'Anger Management', br: 'Bloodrage', pot: 'Rage potion', ss: 'Spearing Strike', zr: 'Berserker Rage', refund: 'Refunds (dodged strikes)' };
+  var DMG = { mh: 'Main-hand swings', oh: 'Off-hand swings', wf: 'Windfury swings', hs: 'Heroic Strike', bt: 'Bloodthirst', ww: 'Whirlwind', ex: 'Execute', op: 'Overpower', rend: 'Rend', ss: 'Spearing Strike', ham: 'Hamstring', deep: 'Deep Wounds' };
+  var LEVEL_NAME = { core: 'Core', ham: 'Core and Hamstring', full: 'Full, with the stance dance' };
+  var s = null, running = false, last = 0, rebinding = false, listenFor = null, shown = 0, seenEv = 0, par = null, paused = null, lastKeyT = 0, slipHint = false, IDLE_STOP = 25, STOP_LEAST = 5;
+  var tile = {}, buffEl = {}, bannerTimer = null, errTimer = null, capTimer = null;
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ mode: opt.mode, dur: opt.dur, level: opt.level, wf: opt.wf, hint: opt.hint, stance: opt.stance, shout: opt.shout, macro: opt.macro, queue: opt.queue, coach: opt.coach, fx: opt.fx, sound: opt.sound, hits: opt.hits, nums: opt.nums, shake: opt.shake, vol: opt.vol, keys: keys })); } catch (e) {} }
+  function clock(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  function num(n) { return Math.round(n).toLocaleString('en-GB'); }
+  function pl(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function cdText(v) { return v >= 60 ? Math.ceil(v / 60) + 'm' : v >= 10 ? String(Math.ceil(v)) : v.toFixed(1); }
+  // with no stance key the macros are the only way to swap, so they can't be off
+  function macro() { return opt.stance ? opt.macro : opt.macro || 'two'; }
+  function setup() { return { mode: opt.mode, level: opt.level, wf: opt.wf, dur: opt.dur, macro: macro(), queue: opt.queue, shout: opt.shout }; }
+  function inLevel(id) { return (id !== 'st' || opt.stance) && (id !== 'shout' || opt.shout) && (S[id].level || 0) <= E.LEVELS[opt.level]; }
+  function shownIds() { return E.ORDER.filter(inLevel); }
+
+  // ---- sounds. Every one is built here from oscillators and noise as it plays: there are no recordings in the page.
+  var actx = null, out = null, noiseBuf = null;
+  function audio() {
+    if (!opt.sound) return null;
+    try {
+      if (!actx) wire(new (window.AudioContext || window.webkitAudioContext)());
+      if (actx.state === 'suspended' && actx.resume) actx.resume();
+      out.gain.value = 0.8 * opt.vol;
+      return actx;
+    } catch (e) { return null; }
+  }
+  function wire(c) {
+    actx = c; out = c.createGain(); out.gain.value = 0.8;
+    var lim = c.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+    out.connect(lim); lim.connect(c.destination);
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    var ch = noiseBuf.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  function env(at, rise, dur, gain) {
+    var g = actx.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(gain, at + rise); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    g.connect(out); return g;
+  }
+  function tone(at, from, to, dur, gain, type, rise) {
+    var o = actx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(from, at); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, at + dur);
+    o.connect(env(at, rise || 0.003, dur, gain)); o.start(at); o.stop(at + dur + 0.02);
+  }
+  function hiss(at, from, to, dur, gain, q, type, rise) {
+    var n = actx.createBufferSource(), f = actx.createBiquadFilter(); n.buffer = noiseBuf; f.type = type || 'bandpass'; f.Q.value = q || 0.9;
+    f.frequency.setValueAtTime(from, at); if (to !== from) f.frequency.exponentialRampToValueAtTime(to, at + dur);
+    n.connect(f); f.connect(env(at, rise || 0.003, dur, gain)); n.start(at, Math.random() * 0.4); n.stop(at + dur + 0.02);
+  }
+  // struck metal: partials that are not whole multiples of one another, the high ones gone first
+  function steel(at, base, dur, gain) { [1, 2.76, 5.4, 8.93].forEach(function (m, i) { var f = Math.min(9000, base * m); tone(at, f, f * 0.995, dur / (1 + i * 0.7), gain / (1 + i * 0.8)); }); }
+  function body(at, low, dur, gain) { tone(at, low * 2.4, low, dur, gain); hiss(at, 900, 220, dur * 0.7, gain * 0.9, 0.7, 'lowpass'); }
+  function vary(f) { return f * (0.94 + Math.random() * 0.12); }
+  function play(fn, hit) { return function (o) { if (hit && !opt.hits) return; if (!audio()) return; try { fn(actx.currentTime + 0.002, o); } catch (e) {} }; }
+  var HIT = {
+    airMH: play(function (t) { hiss(t, 320, 1500, 0.17, 0.4, 1.1, 'bandpass', 0.1); }, true),                       // the weapon on its way, just before it lands
+    airOH: play(function (t) { hiss(t, 700, 2300, 0.12, 0.24, 1.3, 'bandpass', 0.07); }, true),
+    mh: play(function (t) { body(t, vary(62), 0.19, 0.95); hiss(t, 2600, 1500, 0.05, 0.5, 0.8); steel(t, vary(520), 0.18, 0.08); }, true),
+    oh: play(function (t) { body(t, vary(105), 0.12, 0.5); hiss(t, 3600, 2200, 0.04, 0.34, 0.9); steel(t, vary(840), 0.12, 0.05); }, true),
+    strike: play(function (t) { body(t, vary(56), 0.24, 1.1); hiss(t, 3200, 900, 0.1, 0.6, 0.7); steel(t, vary(430), 0.28, 0.075); }, true),
+    crit: play(function (t) { body(t, 42, 0.36, 1); hiss(t, 4200, 700, 0.16, 0.5, 0.6); steel(t, vary(350), 0.55, 0.12); tone(t + 0.02, 88, 40, 0.3, 0.4); }, true),   // laid over the hit it belongs to
+    ex: play(function (t) { hiss(t, 260, 1800, 0.12, 0.3, 0.8, 'bandpass', 0.08); body(t + 0.05, 38, 0.45, 1); steel(t + 0.05, 250, 0.7, 0.12); }, true),
+    ww: play(function (t) { hiss(t, 380, 2000, 0.16, 0.5, 1, 'bandpass', 0.08); hiss(t + 0.13, 500, 2600, 0.16, 0.42, 1, 'bandpass', 0.08); }, true),
+    rend: play(function (t) { for (var i = 0; i < 5; i++) hiss(t + i * 0.026, 2800 - i * 330, 1500, 0.04, 0.26, 1.4); }, true),
+    miss: play(function (t) { hiss(t, 1500, 500, 0.19, 0.42, 0.8, 'bandpass', 0.04); }, true),
+    dodge: play(function (t) { hiss(t, 1500, 600, 0.14, 0.32, 0.8, 'bandpass', 0.03); steel(t + 0.02, 1250, 0.2, 0.05); }, true)
+  };
+  var SOUND = {
+    wf: play(function (t) { hiss(t, 900, 5200, 0.3, 0.17, 1.6, 'bandpass', 0.12); tone(t, 1320, 1320, 0.1, 0.09); tone(t + 0.06, 1760, 1760, 0.18, 0.09); }),        // Windfury: a gust and a bright pair
+    op: play(function (t) { tone(t, 880, 880, 0.1, 0.22, 'triangle'); tone(t + 0.08, 1175, 1175, 0.24, 0.22, 'triangle'); }),                                        // an Overpower window: a rising pair
+    exec: play(function (t) { tone(t, 196, 194, 0.6, 0.3, 'triangle'); tone(t + 0.05, 147, 146, 0.8, 0.3, 'triangle'); steel(t, 310, 0.9, 0.05); }),                    // under 20%: a low gong
+    battle: play(function (t) { hiss(t, 1800, 5200, 0.16, 0.2, 2.2, 'bandpass', 0.09); steel(t + 0.13, 990, 0.32, 0.09); }),                                             // into Battle Stance: a blade drawn, up
+    zerk: play(function (t) { hiss(t, 3600, 900, 0.15, 0.2, 1.8, 'bandpass', 0.03); body(t + 0.09, 70, 0.2, 0.3); tone(t + 0.07, 118, 82, 0.28, 0.13, 'sawtooth', 0.05); }),   // back to Berserker: down, and a growl
+    lost: play(function (t) { tone(t + 0.12, 330, 110, 0.32, 0.17, 'triangle'); }),                                                                                       // rage thrown away by a swap: a fall
+    rage: play(function (t) { tone(t, 72, 138, 0.2, 0.26, 'triangle', 0.09); }, true),                                                                                    // 15 rage or more at once: a swell
+    spill: play(function (t) { tone(t, 150, 128, 0.12, 0.13, 'square'); }),                                                                                               // over 100: a dull buzz
+    queue: play(function (t) { tone(t, 420, 420, 0.035, 0.16, 'square'); steel(t + 0.02, 1500, 0.08, 0.04); }),                                                          // Heroic Strike queued: a latch
+    shout: play(function (t) { tone(t, 95, 150, 0.32, 0.18, 'sawtooth', 0.1); hiss(t, 420, 800, 0.32, 0.2, 1.6, 'bandpass', 0.1); }),
+    refused: play(function (t) { tone(t, 230, 115, 0.17, 0.32, 'triangle'); }),                                                                                           // a refused press: a knock
+    hsdrop: play(function (t) { tone(t, 160, 160, 0.14, 0.09, 'square'); })
+  };
+  function tryRow() {
+    [['Main hand', HIT.mh], ['Off hand', HIT.oh], ['Strike', HIT.strike], ['Crit', function () { HIT.strike(); HIT.crit(); }], ['Miss', HIT.miss], ['Execute', HIT.ex], ['Windfury', SOUND.wf], ['Overpower', SOUND.op], ['Battle', SOUND.battle], ['Berserker', SOUND.zerk], ['Rage lost', SOUND.lost]].forEach(function (x) {
+      var b = document.createElement('button'); b.textContent = x[0]; b.onclick = function () { x[1](); }; $('tryRow').appendChild(b);
+    });
+  }
+
+  // ---- settings
+  function seg(el, items, get, set) {
+    el.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.textContent = it[1]; b.className = get() === it[0] ? 'on' : '';
+      b.onclick = function () { if (running) return; set(it[0]); save(); controls(); };
+      el.appendChild(b);
+    });
+  }
+  function controls() {
+    seg($('optDur'), [[120, '2 min'], [180, '3 min'], [300, '5 min'], [480, '8 min']], function () { return opt.dur; }, function (v) { opt.dur = v; });
+    seg($('optMode'), [['raid', 'Raid, every buff'], ['dungeon', 'Dungeon, your own buffs']], function () { return opt.mode; }, function (v) { opt.mode = v; });
+    seg($('optLevel'), [['core', 'Core'], ['ham', '+ Hamstring'], ['full', '+ Stance dance']], function () { return opt.level; }, function (v) { opt.level = v; });
+    seg($('optWf'), [[true, 'On'], [false, 'Off']], function () { return opt.wf; }, function (v) { opt.wf = v; });
+    seg($('optHint'), [['never', 'Never'], ['slip', 'After a slip'], ['always', 'Always']], function () { return opt.hint; }, function (v) { opt.hint = v; });
+    seg($('optMacro'), [['two', 'Swap, then cast'], ['one', 'One press']].concat(opt.stance ? [[false, 'Off']] : []), macro, function (v) { opt.macro = v; });
+    seg($('optStance'), [[false, 'Off'], [true, 'On']], function () { return opt.stance; }, function (v) { opt.stance = v; });
+    seg($('optShout'), [[false, 'Kept up for you'], [true, 'Mine to renew']], function () { return opt.shout; }, function (v) { opt.shout = v; });
+    seg($('optQueue'), [[0.4, '400 ms'], [0.2, '200 ms']], function () { return opt.queue; }, function (v) { opt.queue = v; });
+    seg($('optCoach'), [[false, 'Off'], [true, 'On']], function () { return opt.coach; }, function (v) { opt.coach = v; });
+    seg($('optSound'), [[true, 'On'], [false, 'Off']], function () { return opt.sound; }, function (v) { opt.sound = v; });
+    seg($('optFx'), [[true, 'On'], [false, 'Off']], function () { return opt.fx; }, function (v) { opt.fx = v; Fx.set(v); }); Fx.set(opt.fx);
+    seg($('optHits'), [[true, 'On'], [false, 'Off']], function () { return opt.hits; }, function (v) { opt.hits = v; });
+    seg($('optVol'), [[0.45, 'Quiet'], [1, 'Normal'], [1.6, 'Loud']], function () { return opt.vol; }, function (v) { opt.vol = v; });
+    seg($('optShake'), [[true, 'On'], [false, 'Off']], function () { return opt.shake; }, function (v) { opt.shake = v; });
+    seg($('optNums'), [[true, 'On'], [false, 'Off']], function () { return opt.nums; }, function (v) { opt.nums = v; });
+    layout();
+  }
+  function layout() {
+    E.ORDER.forEach(function (id) { if (tile[id]) tile[id].el.classList.toggle('off', !inLevel(id)); });
+    var ol = $('rules'); ol.innerHTML = '';
+    E.rules(opt.level, opt.wf, opt.shout).forEach(function (r) { var li = document.createElement('li'); li.id = 'rule-' + r[0]; li.textContent = r[1] + (r[0] === 'zs' && !opt.stance ? ', on Whirlwind\'s key' : ''); ol.appendChild(li); });
+    $('listNote').textContent = opt.level === 'core' ? 'Core is the sim\'s list with the weaving left out: a place to learn the strikes. A raid warrior plays the whole list, Hamstring and stance dance included.'
+      : opt.level === 'ham' ? 'Hamstring fills the global cooldowns nothing else wants, for the Windfury roll.'
+      : 'The whole list. Battle Stance for Overpower, Rend and Spearing Strike, then straight back for Whirlwind.';
+    paintKeys(); historyView();
+  }
+
+  // ---- tiles
+  function art(el, key) {
+    if (!ICON_NAMES[key]) return;
+    var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + ICON_NAMES[key] + '.jpg';
+    img.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); };
+    img.src = src;
+  }
+  function makeTile(id) {
+    var d = document.createElement('div');
+    d.className = 'ic ' + S[id].kind; d.title = S[id].name + (S[id].cost ? ' (' + S[id].cost + ' rage)' : '');
+    art(d, id);
+    d.innerHTML = '<span class="g">' + S[id].ab + '</span><span class="sw"></span><span class="t"></span><span class="k"></span><span class="n"></span>';
+    d.onmousedown = function (ev) { if (ev.button !== 0) return; ev.preventDefault(); if (rebinding) listen(id); else doPress(id); };
+    return { el: d, t: d.querySelector('.t'), k: d.querySelector('.k'), n: d.querySelector('.n'), sw: d.querySelector('.sw') };
+  }
+  var stanceArt = {};
+  ['bs', 'zs'].forEach(function (k) {
+    var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + ICON_NAMES[k] + '.jpg';
+    img.onload = function () { stanceArt[k] = 'url(' + src + ')'; };
+    img.src = src;
+  });
+  function paintSwap(o) {
+    var to = s && s.stance === 'battle' ? 'zs' : 'bs';
+    if (o.to === to && o.had === !!stanceArt[to]) return;
+    o.to = to; o.had = !!stanceArt[to];
+    o.el.title = 'Swap stance: to ' + S[to].name; o.el.querySelector('.g').textContent = to === 'bs' ? 'Battle' : 'Zerk';
+    if (stanceArt[to]) { o.el.style.backgroundImage = stanceArt[to]; o.el.classList.add('art'); }
+  }
+  function makeBuff(b, host) {
+    var d = document.createElement('div');
+    d.className = 'ic buff rage'; d.innerHTML = '<span class="g">' + b[1] + '</span><span class="t"></span><span class="n"></span>';
+    art(d, b[2]); host.appendChild(d);
+    buffEl[b[0]] = { el: d, t: d.querySelector('.t'), n: d.querySelector('.n') };
+  }
+  function build() {
+    Object.keys(ROWS).forEach(function (row) { ROWS[row].forEach(function (id) { tile[id] = makeTile(id); $(row).appendChild(tile[id].el); }); });
+    BUFFS.forEach(function (b) { makeBuff(b, $(b[0] === 'shout' || b[0] === 'wf' ? 'longbuffs' : 'buffs')); });
+    DEBUFFS.forEach(function (b) { makeBuff(b, $('tdebuffs')); });
+    buffEl.flurry.el.title = 'Flurry: the next swings come 30% sooner'; buffEl.wf.el.title = 'Windfury Totem'; buffEl.deep.el.title = 'Deep Wounds'; buffEl.rend.el.title = 'Rend';
+  }
+
+  // ---- keys
+  function keyLabel(k) { return (k || '').replace('wheelup', 'W↑').replace('wheeldown', 'W↓').replace('mouse', 'M').replace('shift+', 'S-').replace('ctrl+', 'C-').replace('alt+', 'A-').toUpperCase(); }
+  function paintKeys() { E.ORDER.forEach(function (id) { if (!tile[id]) return; tile[id].k.textContent = keyLabel(keys[id]); tile[id].el.classList.toggle('listen', listenFor === id); }); }
+  function listen(id) { listenFor = id; paintKeys(); say('Press the key, mouse button or wheel direction for ' + S[id].name + ' (Esc to leave it).', 'note'); }
+  function bind(c) {
+    if (!listenFor) return;
+    E.ORDER.forEach(function (id) { if (keys[id] === c) keys[id] = ''; });
+    keys[listenFor] = c; say(S[listenFor].name + ' is on ' + keyLabel(c) + '.', 'note');
+    listenFor = null; save(); paintKeys();
+  }
+  $('rebind').onclick = function () {
+    if (running) return;
+    rebinding = !rebinding; listenFor = null; paintKeys();
+    $('rebind').textContent = rebinding ? 'Done' : 'Change keys';
+    say(rebinding ? 'Click a tile, then press what you use for it in game.' : '', 'note');
+  };
+  function combo(ev, base) { return (ev.ctrlKey ? 'ctrl+' : '') + (ev.altKey ? 'alt+' : '') + (ev.shiftKey ? 'shift+' : '') + base; }
+  function baseOf(ev) {
+    var c = ev.code || '';
+    if (/^Digit\d$/.test(c)) return c.slice(5);
+    if (/^Numpad\d$/.test(c)) return 'n' + c.slice(6);
+    if (/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+    if (/^F\d+$/.test(c)) return c.toLowerCase();
+    var map = { Space: 'space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Tab: 'tab', CapsLock: 'caps' };
+    return map[c] || '';
+  }
+  function fire(c) {
+    if (listenFor) { bind(c); return true; }
+    var ids = shownIds();
+    for (var i = 0; i < ids.length; i++) if (keys[ids[i]] === c) { doPress(ids[i]); return true; }
+    return false;
+  }
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Escape') { if (listenFor) { listenFor = null; paintKeys(); say('', 'note'); } else if (paused) resume(); else if (running) { lastKeyT = s.t; if (!watching) say('Nothing to cancel. The Stop button ends the fight.', 'note'); } return; }
+    if (paused) { if (ev.code === 'Enter' || ev.code === 'Space') resume(); ev.preventDefault(); return; }
+    if (ev.code === 'Enter' && !running && !listenFor) { ev.preventDefault(); start(); return; }
+    if (ev.repeat) { if (running) ev.preventDefault(); return; }
+    var b = baseOf(ev); if (!b) return;
+    if (fire(combo(ev, b)) || running) ev.preventDefault();
+  });
+  // The browser's own use of the wheel, the wheel button and the side buttons (scrolling, back and forward) is held off in a fight, for two
+  // seconds after it and while keys are being changed. The buttons are also held off wherever the cursor is on the fight.
+  var endedAt = -1e9;
+  function busy() { return running || rebinding || !!listenFor || performance.now() - endedAt < 2000; }
+  function ours(ev) { return (ev.button === 1 || ev.button >= 3) && (busy() || !!(ev.target.closest && ev.target.closest('#screen'))); }
+  window.addEventListener('wheel', function (ev) {
+    if (!busy()) return;
+    if (running || listenFor) fire(combo(ev, ev.deltaY < 0 ? 'wheelup' : 'wheeldown'));
+    if (running || listenFor || !rebinding) ev.preventDefault();
+  }, { passive: false });
+  window.addEventListener('mousedown', function (ev) {
+    if (!ours(ev)) return;
+    ev.preventDefault(); fire(combo(ev, 'mouse' + (ev.button === 1 ? 3 : ev.button + 1)));
+  });
+  ['mouseup', 'auxclick'].forEach(function (n) { window.addEventListener(n, function (ev) { if (ours(ev)) ev.preventDefault(); }); });
+
+  // ---- what a slip was, in words
+  function wantName(id) { return id === 'wait' ? 'to wait for rage' : S[id].name; }
+  function slipText(e) {
+    var n = S[e.id].name, w = wantName(e.want), by = e.by && S[e.by].name;
+    if (by && e.slip === 'bsrage') return by + '\'s key at ' + e.rage + ' rage: the swap keeps only 25. Spend down to 40 first.';
+    if (by && e.slip === 'bsnothing') return by + '\'s key ' + ({ op: 'with no dodge to answer', rend: 'with Rend still on or its rage short', ss: 'while it was on cooldown or a strike was due' }[e.by] || 'too soon') + ': it swaps stance all the same, and only 25 rage carries over.';
+    if (by && e.slip === 'zsearly') return by + '\'s key before ' + w + ': it swapped you out of the stance ' + w + ' needs.';
+    switch (e.slip) {
+      case 'hsexec': return 'Heroic Strike under 20% health: every point of rage is worth more in Execute.';
+      case 'hslow': return 'Heroic Strike at ' + e.rage + ' rage: under 30 it takes the rage Bloodthirst and Whirlwind need. Queue it from 40.';
+      case 'brcap': return 'Bloodrage at ' + e.rage + ' rage: most of it spills over 100.';
+      case 'potcap': return 'The potion at ' + e.rage + ' rage: it gives 45 to 75, so drink it at 30 or less.';
+      case 'bsrage': return 'Battle Stance at ' + e.rage + ' rage: only 25 carries over. Spend down to 40 first.';
+      case 'bsnothing': return 'Battle Stance with nothing to do there: no Overpower window, Rend still on, and Spearing Strike not ready or a strike due.';
+      case 'zsearly': return 'Back to Berserker Stance before ' + w + ', which is what the swap was for.';
+      case 'dwearly': return 'Death Wish here will not be back for the last 30 seconds, where Execute does the most. Hold it for then.';
+      case 'btexec': return 'Bloodthirst under 20% health: Execute is the strike there.';
+      case 'filler': return n + ' while ' + w + ' was ready: Bloodthirst, Whirlwind, Execute and Overpower come first.';
+      case 'hamnowf': return 'Hamstring with no Windfury Totem: it is only on the list for the totem.';
+      case 'hamexec': return 'Hamstring under 20% health: all the rage goes to Execute.';
+      case 'hamdelay': case 'zrdelay': case 'shoutdelay': return n + ' with Bloodthirst or Whirlwind under a global cooldown away: it pushes the strike back.';
+      case 'shoutearly': return 'Battle Shout with time still on it: renew it in its last 10 seconds.';
+      default: return n + ': the list wanted ' + w + '.';
+    }
+  }
+  var TIP = {
+    hsexec: 'Execute costs 10 and burns the rest of the bar. Let the bar fill for it.', hslow: 'Watch the mark at 40 on the rage bar. A queued Heroic Strike spends 12 at the swing and that swing earns nothing.',
+    bsrage: 'Whirlwind or Bloodthirst first, then swap.', filler: 'Fillers go in the gaps: when both strikes are 1.5 seconds or more from ready.', hamdelay: 'Look at the two cooldown numbers before a filler.',
+    zrdelay: 'Look at the two cooldown numbers before a filler.', shoutdelay: 'Look at the two cooldown numbers before a filler.', zsearly: 'The swap already cost its rage: take the strike it was for.', potcap: 'It is off the global cooldown: use it in a rage drought.'
+  };
+
+  // ---- stop on a slip
+  function pause(info) {
+    if (watching || !opt.coach || paused || !running) return;
+    paused = info;
+    $('coachTitle').textContent = info.title; $('coachWhat').textContent = info.what; $('coachTip').textContent = info.tip || '';
+    $('coach').className = 'on';
+  }
+  function resume() { paused = null; $('coach').className = ''; last = performance.now(); }
+  $('coachGo').onclick = resume;
+
+  function say(text, cls) { var v = $('verdict'); v.textContent = text; v.className = cls || ''; }
+  function pressName(e) { return e.by ? S[e.id].name + ' (' + S[e.by].name + '\'s key)' : S[e.id].name; }
+  function feed(e) {
+    var li = document.createElement('li');
+    li.className = e.ok ? 'ok' : 'bad';
+    li.innerHTML = '<time>' + clock(e.t) + '</time><span><b>' + pressName(e) + '</b> at ' + e.rage + ' rage' + (e.ok ? '' : ': ' + slipText(e)) + '</span>';
+    var f = $('feed'); f.insertBefore(li, f.firstChild);
+    while (f.children.length > 7) f.removeChild(f.lastChild);
+  }
+  function ruleOf(id) { var l = E.rules(opt.level, opt.wf, opt.shout).filter(function (x) { return x[0] === id; })[0]; return l ? l[1] : ''; }
+  function showNew() {
+    while (shown < s.log.length) {
+      var e = s.log[shown++];
+      feed(e);
+      if (e.ok) { say(watching ? ruleOf(e.id) || pressName(e) : pressName(e) + ' ✓', 'ok'); slipHint = false; }
+      else { say(slipText(e), 'bad'); slipHint = true; pause({ title: S[e.by || e.id].name + ' was off the list', what: slipText(e), tip: TIP[e.slip] || '' }); }
+    }
+  }
+  function flash(id) { var el = tile[id].el; el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 90); }
+  var ERR = { 'not enough rage': 'Not enough rage', 'not ready yet': 'Ability is not ready yet', 'needs Battle Stance': 'Must be in Battle Stance', 'needs Berserker Stance': 'Must be in Berserker Stance',
+              'only under 20% health': 'Target health must be 20% or less', 'only after the target dodges': 'Ability is not ready yet' };
+  var lastKnock = -9999;
+  function refused(id, why) {
+    var e = $('uierr');
+    e.textContent = ERR[why] || (why.charAt(0).toUpperCase() + why.slice(1)); e.className = 'on'; if (/rage/.test(why)) $('rage').classList.add('refused');
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function () { e.className = ''; $('rage').classList.remove('refused'); }, 800);
+    var now = performance.now(); if (now - lastKnock > 1200) SOUND.refused(); lastKnock = now;      // a hammered key sounds once, then stays quiet until it has been left alone for a moment
+  }
+  function banner(text, cls, ms) {
+    var b = $('banner'); b.textContent = text; b.className = 'on ' + cls;
+    clearTimeout(bannerTimer); bannerTimer = setTimeout(function () { b.className = cls; }, ms || 500);
+  }
+  // ---- numbers over the boss's plate, as the game's floating combat text has them: white for swings, yellow for strikes, big for a crit
+  var fctN = 0;
+  function numberText(text, cls) {
+    if (!opt.nums) return;
+    var host = $('fct'), sp = document.createElement('span');
+    sp.textContent = text; sp.className = cls;
+    fctN = (fctN + 1) % 7;
+    sp.style.left = ([-160, 160, -200, 205, -145, 150, -185][fctN]) + 'px'; sp.style.top = ([10, 22, 48, -14, -28, 60, 84][fctN]) + 'px';
+    host.appendChild(sp); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 1150);
+    while (host.children.length > 14) host.removeChild(host.firstChild);
+  }
+  // ---- a blow, seen and heard: the weapon goes back just before the swing is due, so that the hit lands on the timer's end
+  function again(el, cls) { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+  var wound = { mh: false, oh: false };
+  function windUp() {
+    if (s.t < 0 || s.over) return;
+    ['mh', 'oh'].forEach(function (h) {
+      var l = E.swingLeft(s, h), near = l > 0 && l < (h === 'mh' ? 0.15 : 0.11);
+      if (near && !wound[h]) { wound[h] = true; var w = $(h === 'mh' ? 'wMH' : 'wOH'); w.classList.remove('go'); w.classList.add('wind'); (h === 'mh' ? HIT.airMH : HIT.airOH)(); }
+      else if (!near && wound[h]) wound[h] = false;
+    });
+  }
+  function swingArt(id) { var el = $(id); el.classList.remove('wind'); again(el, 'go'); }
+  var CUTS = ['M20 96 Q92 74 164 12', 'M160 100 Q88 78 18 16', 'M12 62 Q90 28 170 58', 'M88 6 Q98 60 84 118'], cutN = 0;
+  function slash(kind, off, crit) {
+    var host = $('cuts'), g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), col = { w: '#f2f4fa', y: '#ffd24a', wf: '#8fe0ff', ex: '#ff5a48' }[kind];
+    cutN++;
+    var d = off ? CUTS[1] : kind === 'y' ? CUTS[cutN % 2 ? 2 : 0] : kind === 'ex' ? CUTS[3] : CUTS[0], w = (off ? 3 : kind === 'w' ? 4 : 6) * (crit ? 1.7 : 1);
+    g.setAttribute('viewBox', '0 0 180 120');
+    g.innerHTML = '<path d="' + d + '" stroke="' + col + '" stroke-width="' + (w * 2.4) + '" opacity=".28"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + w + '"/>' + (crit ? '<path d="' + CUTS[off ? 0 : 1] + '" stroke="#fff" stroke-width="3" opacity=".8"/>' : '');
+    host.appendChild(g); setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 260);
+    while (host.children.length > 5) host.removeChild(host.firstChild);
+  }
+  function reel(off, crit, heavy) {
+    var d = $('dummy'); d.classList.remove('hit', 'hitoff', 'crit'); again(d, crit ? 'crit' : off ? 'hitoff' : 'hit');
+    if (opt.shake && crit && !off) { var st = $('stage'); st.classList.remove('shake', 'shake2'); again(st, heavy ? 'shake2' : 'shake'); }
+  }
+  function hitShown(id, h) {
+    var white = id === 'mh' || id === 'oh' || id === 'wf', off = id === 'oh' || !!h.off, crit = h.o === 'crit';
+    swingArt(off ? 'wOH' : 'wMH');
+    if (id === 'ww' && !off) HIT.ww();
+    if (h.o === 'miss' || h.o === 'dodge') { numberText(h.o === 'miss' ? 'Miss' : 'Dodge', 'no'); HIT[h.o](); return; }
+    numberText(Math.round(h.d), (white ? 'w' : 'y') + (crit ? ' crit' : ''));
+    slash(id === 'wf' ? 'wf' : id === 'ex' ? 'ex' : white ? 'w' : 'y', off, crit); Fx.hit(id === 'wf' ? '#8fe0ff' : white ? '#f2f4fa' : '#ffd24a', crit); reel(off, crit, !white);
+    if (id === 'ex') HIT.ex(); else if (off) HIT.oh(); else if (white) HIT.mh(); else HIT.strike();
+    if (crit && !off) HIT.crit();
+  }
+  // ---- rage as it moves: a bright piece for what came in, a dark one for what was spent, a striped one for what a swap threw away
+  var rageWas = 0, swapLost = 0;
+  function rageMoves() {
+    var r = s.rage, d = r - rageWas;
+    if (Math.abs(d) >= 1) {
+      var el = document.createElement('s'); el.className = d > 0 ? 'up' : swapLost ? 'lost' : 'down';
+      el.style.left = Math.min(r, rageWas) + '%'; el.style.width = Math.abs(d) + '%';
+      $('rage').appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
+    }
+    rageWas = r; swapLost = 0;
+  }
+  function swapped(to, lost) {
+    lost = Math.round(lost || 0); swapLost = lost;
+    banner((to === 'battle' ? 'BATTLE' : 'BERSERKER') + (lost ? '  -' + lost + ' RAGE' : ''), to, lost ? 900 : 450);
+    SOUND[to === 'battle' ? 'battle' : 'zerk']();
+    if (!lost) return;
+    if (lost >= 5) SOUND.lost();
+    say('Stance swap: ' + lost + ' rage lost (25 carries over).', 'note');
+  }
+
+  var gainX = 0;
+  function gainText(src, n, cls) {
+    var g = $('gains'), sp = document.createElement('span');
+    sp.textContent = cls === 'lost' ? '-' + Math.round(n) + ' spilt' : '+' + Math.round(n) + ' ' + ({ mh: 'MH', oh: 'OH', wf: 'WF', rs: 'RS', br: 'BR', pot: 'potion', ss: 'SS', zr: 'BzR', refund: 'back' }[src] || '');
+    sp.className = cls || ''; gainX = (gainX + 1) % 4; sp.style.left = (2 + gainX * 25) + '%';
+    g.appendChild(sp); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 1000);
+  }
+
+  function doPress(id) {
+    if (!running || paused || watching) return;
+    lastKeyT = s.t;
+    var n = s.log.length, r = E.press(s, id);
+    flash(id);
+    if (s.log.length > n) showNew();
+    else if (!r.ok && r.why === 'not ready yet') refused(id, r.why);
+    else if (!r.ok && !r.quiet && r.why && !/rage|stance|health|dodges/.test(r.why)) say(S[id].name + ': ' + r.why + '.', 'note');
+  }
+  // Watching: the list plays the fight in the player's place. look/look.js has the button, the pause and the half speed.
+  var WATCH = window.WATCH = window.WATCH || {}, watching = false;
+  WATCH.begin = function () { if (!running) start(true); };
+  function listKey(s, id) { var r = E.press(s, id); if (r && r.ok) flash(id === 'bs' || id === 'zs' ? 'st' : id); return r; }
+  function listPlays(dt) { for (var to = s.t + dt; s.t < to - 1e-9 && !s.over;) { E.listPress(s, listKey); E.advance(s, Math.min(to, s.t + 0.05)); } }
+  function start(watch) {
+    if (rebinding) $('rebind').onclick();   // Start also finishes changing keys
+    var o = setup();
+    par = E.par(o, 30);
+    s = E.create(Object.assign({ snaps: true, seed: (Math.random() * 4294967296) >>> 0 }, o));
+    watching = WATCH.on = WATCH.was = watch === true; WATCH.paused = false; running = true; wound = { mh: false, oh: false }; rageWas = s.rage; audio(); last = performance.now(); shown = 0; seenEv = 0; slipHint = false; paused = null; lastKeyT = 0;
+    $('coach').className = ''; $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur(); $('stop').className = 'btn on';
+    say('The opener is done for you: Bloodrage, ' + (opt.shout ? 'Battle Shout, ' : '') + 'Reckless Swings and a charge. You arrive with 53 rage. Death Wish waits for ' + clock(Math.max(0, opt.dur - 30)) + '.', 'note');
+    if (watching) say('The list plays this one. Each press shows here.', 'note');
+    requestAnimationFrame(frame);
+  }
+  $('start').onclick = function () { if (running) finish(true, false); else start(); };
+  $('stop').onclick = function () { if (running) finish(true, true); };
+
+  function frame(now) {
+    if (!running) return;
+    if (paused || watching && WATCH.paused) { last = now; requestAnimationFrame(frame); return; }
+    var dt = (now - last) / 1000; last = now;
+    if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
+    if (watching) listPlays(dt * (WATCH.rate || 1)); else E.advance(s, s.t + dt);
+    showNew();
+    while (seenEv < s.events.length) {
+      var ev = s.events[seenEv++];
+      if (ev.kind === 'wf') { banner('WINDFURY', 'wf', 450); SOUND.wf(); }
+      else if (ev.kind === 'dodge' && s.L >= 2) SOUND.op();
+      else if (ev.kind === 'cast' && (ev.id === 'br' || ev.id === 'zr' || ev.id === 'dw' || ev.id === 'shout' || ev.id === 'rs')) SOUND.shout();
+      else if (ev.kind === 'cast' && ev.id === 'hs') SOUND.queue();
+      else if (ev.kind === 'cast' && ev.id === 'rend' && ev.n !== 'miss' && ev.n !== 'dodge') { HIT.rend(); slash('y', false, false); }
+      else if (ev.kind === 'exec') { banner('EXECUTE', 'exec', 1800); SOUND.exec(); say('Under 20%: Execute. Whirlwind when it is up, no more Heroic Strikes.', 'note'); }
+      else if (ev.kind === 'refused') { refused(ev.id, ev.n); say(S[ev.id].name + ': ' + ev.n + '.', 'bad'); }
+      else if (ev.kind === 'hsdrop') { SOUND.hsdrop(); say('Heroic Strike fell off the queue: under 12 rage at the swing.', 'note'); }
+      else if (ev.kind === 'cap') { var r = $('rage'); r.classList.add('capped'); clearTimeout(capTimer); capTimer = setTimeout(function () { r.classList.remove('capped'); }, 500); if (ev.n >= 3) SOUND.spill(); if (ev.n >= 3) gainText('', ev.n, 'lost'); }
+      else if (ev.kind === 'rage') { gainText(ev.id, ev.n, ev.n >= 15 ? 'big' : ''); if (ev.n >= 15) SOUND.rage(); }
+      else if (ev.kind === 'stance') swapped(ev.id, ev.n);
+      else if (ev.kind === 'swing') { var b = $(ev.id === 'mh' ? 'swMH' : 'swOH'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
+      else if (ev.kind === 'hit') hitShown(ev.id, ev.n);
+      else if (ev.kind === 'tick') numberText(Math.round(ev.n), 't');
+    }
+    if (!watching && !s.over && s.t > 0 && s.t - lastKeyT > IDLE_STOP) { say('No key for ' + IDLE_STOP + ' seconds: the fight was stopped and not kept.', 'note'); finish(true, false, true); return; }
+    windUp(); rageMoves(); paint();
+    if (s.over) finish(false, true); else requestAnimationFrame(frame);
+  }
+
+  // ---- drawing
+  function usable(id) {
+    var sp = S[id];
+    if (sp.stance && sp.stance !== s.stance && !(s.macro && s.L >= 2)) return false;
+    if (id === 'ex') return E.exec(s) && s.rage >= sp.cost;
+    if (id === 'op') return E.opUp(s) && s.rage >= sp.cost;
+    if (id === 'st') return true;
+    return s.rage >= (sp.cost || 0);
+  }
+  function setBuff(key, on, text, count, warn) {
+    var b = buffEl[key]; b.el.classList.toggle('on', !!on); b.el.classList.toggle('warn', !!warn);
+    if (on) { b.t.textContent = text == null ? '' : text; b.n.textContent = count == null ? '' : count; }
+  }
+  function wanted() {
+    var a = E.advise(s), out = {};
+    if (a.off.hs) out.hs = 1; if (a.off.br) out.br = 1; if (a.off.pot) out.pot = 1;
+    if (a.gcd === 'bs' || a.gcd === 'zs') { if (opt.stance) out.st = 1; if (a.gcd === 'bs' && S[a.rule]) out[a.rule] = 1; if (a.gcd === 'zs' && !opt.stance) out.ww = 1; }
+    else if (a.gcd !== 'wait') out[a.gcd] = E.gcdLeft(s) <= opt.queue ? 1 : 'soon';      // soon: shown softly until a press would be taken
+    return { a: a, ids: out };
+  }
+  function paint() {
+    var ft = E.fightTime(s), dps = ft > 0 ? s.total / ft : 0, ok = 0;
+    for (var i = 0; i < s.log.length; i++) if (s.log[i].ok) ok++;
+    $('sTime').textContent = clock(ft) + ' / ' + clock(s.dur);
+    $('sDps').textContent = num(dps);
+    $('sPar').textContent = ft >= 10 && par ? Math.round(100 * dps / par.dps) + '%' : '–';
+    $('sOk').textContent = ok + ' / ' + s.log.length;
+    var hp = Math.min(100, Math.max(0, 100 * E.left(s) / s.dur)), ex = E.exec(s);
+    $('plateBar').firstElementChild.style.width = hp + '%';
+    $('plateHp').textContent = $('tHp').textContent = Math.ceil(hp) + '%'; $('tBar').firstElementChild.style.width = hp + '%';
+    $('plate').className = ex ? 'exec' : ''; $('tNote').textContent = ex ? 'EXECUTE' : '';
+    $('pull').innerHTML = s.t < 0 ? Math.ceil(-s.t) + '<small>the pull</small>' : '';
+    // swings
+    var fast = s.flurry > 0;
+    ['mh', 'oh'].forEach(function (h) {
+      var el = $(h === 'mh' ? 'swMH' : 'swOH'), share = s.t < 0 ? 0 : E.swingShare(s, h);
+      el.firstElementChild.style.width = (100 * share) + '%';
+      $(h === 'mh' ? 'swMHt' : 'swOHt').textContent = s.t < 0 ? '' : E.swingLeft(s, h).toFixed(1);
+      if (h === 'mh') $('swMHn').textContent = s.hs ? 'Heroic Strike' : 'Main hand';
+      el.classList.toggle('fast', fast);
+    });
+    $('swMH').classList.toggle('hs', s.hs);
+    $('rage').firstElementChild.style.width = s.rage + '%'; $('rageN').textContent = Math.floor(s.rage);
+    $('rage').classList.toggle('queued', s.hs);
+    var held = $('rageHeld'); held.style.left = Math.max(0, s.rage - S.hs.cost) + '%'; held.style.width = (s.hs ? Math.min(s.rage, S.hs.cost) : 0) + '%';
+    $('screen').classList.toggle('battle', s.stance === 'battle');
+    var toll = opt.stance || s.L < 2 ? 0 : Math.max(0, Math.floor(s.rage - E.KEEP));      // the Swap stance tile's number, when there is no tile
+    $('pStance').innerHTML = (s.stance === 'zerk' ? 'Berserker Stance' : 'Battle Stance') + (toll ? ' <small' + (toll > 15 ? ' class="dear"' : '') + '>a swap loses ' + toll + '</small>' : '');
+    var sa = stanceArt[s.stance === 'zerk' ? 'zs' : 'bs']; $('stanceIcon').style.backgroundImage = sa || ''; $('stanceIcon').classList.toggle('art', !!sa); $('stanceIcon').firstElementChild.textContent = s.stance === 'zerk' ? 'Zerk' : 'Bat';
+    // buffs
+    setBuff('flurry', s.flurry > 0, '', s.flurry);
+    setBuff('dw', s.t < s.dwEnd, Math.ceil(s.dwEnd - s.t));
+    setBuff('rs', s.rsN > 0 && s.t < s.rsEnd, '', s.rsN);
+    setBuff('br', s.brLeft > 0, s.brLeft);
+    var sh = s.shoutEnd - s.t; setBuff('shout', sh > 0, sh > 1e6 ? '' : sh >= 60 ? Math.ceil(sh / 60) + 'm' : Math.ceil(sh), null, sh <= 10);
+    setBuff('wf', s.wf);
+    setBuff('rend', E.rendUp(s), Math.ceil(s.rendEnd - s.t));
+    setBuff('deep', s.deepEnd > s.t, Math.ceil(s.deepEnd - s.t));
+    var opOn = s.L >= 2 && E.opUp(s);
+    $('arcL').classList.toggle('on', opOn); $('arcR').classList.toggle('on', opOn);
+    $('opText').className = opOn ? 'on' : ''; if (opOn) $('opText').textContent = 'OVERPOWER ' + Math.max(0, s.opEnd - s.t).toFixed(1);
+    // tiles
+    var hintOn = watching || opt.hint === 'always' || (opt.hint === 'slip' && slipHint), w = hintOn && s.t >= 0 ? wanted() : null, gl = E.gcdLeft(s);
+    shownIds().forEach(function (id) {
+      var o = tile[id], sp = S[id], cd = E.cdLeft(s, id === 'st' ? 'stance' : id), g = sp.gcd ? gl : 0, sw = 0;
+      if (id === 'st') { paintSwap(o); var cost = Math.max(0, Math.floor(s.rage - E.KEEP)); o.n.textContent = cost ? '-' + cost : ''; o.n.className = 'n' + (cost > 15 ? ' dear' : ''); }
+      if (cd > 0.05 && sp.cd) sw = Math.min(1, cd / sp.cd); else if (g > 0.02) sw = g / E.GCD;
+      o.sw.style.height = (100 * sw) + '%';
+      o.t.textContent = cd > 0.05 && id !== 'st' ? cdText(cd) : '';
+      o.el.classList.toggle('cool', cd > 0.05 && id !== 'st');
+      o.el.classList.toggle('poor', !(cd > 0.05) && s.t >= 0 && !usable(id));
+      o.el.classList.toggle('gold', (id === 'hs' && s.hs) || (id === 'op' && opOn && cd <= 0.05) || (id === 'ex' && ex && s.rage >= sp.cost));
+      o.el.classList.toggle('hint', !!w && w.ids[id] === 1); o.el.classList.toggle('soon', !!w && w.ids[id] === 'soon');
+    });
+    var nx = '';
+    if (w) {
+      var a = w.a;
+      nx = a.gcd === 'wait' ? (w.ids.hs ? 'Next: queue Heroic Strike.' : 'Next: nothing to cast yet. Let the swings bring rage.') : 'Next: ' + (a.gcd === 'bs' ? 'Battle Stance, then ' + S[a.rule].name : a.gcd === 'zs' && !opt.stance ? 'Whirlwind\'s key, back to Berserker Stance' : S[a.gcd].name) + (w.ids.hs ? ', with Heroic Strike queued' : '');
+      E.rules(opt.level, opt.wf, opt.shout).forEach(function (r) { var li = $('rule-' + r[0]); if (li) li.className = (r[0] === a.rule || (r[0] === 'hs' && w.ids.hs)) ? 'now' : ''; });
+    }
+    $('next').textContent = nx;
+  }
+
+  // ---- the end of a fight
+  function attempts() { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]') || []; } catch (e) { return []; } }
+  function keepAttempt(rec) { var a = attempts(); a.push(rec); if (a.length > LOG_KEEP) a = a.slice(a.length - LOG_KEEP); try { localStorage.setItem(LOG_KEY, JSON.stringify(a)); } catch (e) {} }
+  function finish(early, keep, quiet) {
+    WATCH.on = false; running = false; endedAt = performance.now(); paused = null; $('coach').className = '';
+    $('start').textContent = 'Start (Enter)'; $('stop').className = 'btn';
+    var ft = s ? E.fightTime(s) : 0;
+    if (!s || ft < STOP_LEAST) { if (!quiet) say('Stopped before the fight got going.', 'note'); return; }
+    paint(); if (watching) watched(ft, par.dps); else summary(early, keep && !quiet);
+  }
+  function tr(a, b, c) { return '<tr><td class="dim">' + a + '</td><td class="num">' + b + '</td>' + (c == null ? '' : '<td class="num dim">' + c + '</td>') + '</tr>'; }
+  function watched(ft, usual) {      // nothing to mark after a fight the list played
+    var n = {}; s.log.forEach(function (e) { n[e.id] = (n[e.id] || 0) + 1; });
+    $('summary').innerHTML = '<h2>The list\'s fight</h2><p>' + num(s.total / ft) + ' damage a second over ' + clock(ft) + ', luck included. The list averages ' + num(usual) + ' here. This one isn\'t kept with your attempts.</p>' +
+      '<table><tr><th>Button</th><th class="num">Pressed</th></tr>' + E.ORDER.filter(function (id) { return n[id]; }).map(function (id) { return '<tr><td>' + S[id].name + '</td><td class="num">' + n[id] + '</td></tr>'; }).join('') + '</table>';
+    $('summary').className = 'panel on';
+  }
+  function summary(early, keep) {
+    var ft = E.fightTime(s), dps = s.total / ft, st = s.st, share = ft / s.dur, P = par.st, pct = Math.round(100 * dps / par.dps), ok = 0, kinds = {};
+    s.log.forEach(function (e) { if (e.ok) ok++; else { var k = e.slip + (e.by || e.id); (kinds[k] = kinds[k] || { n: 0, e: e, all: [] }).n++; kinds[k].all.push(e); } });
+    var slips = Object.keys(kinds).map(function (k) { return kinds[k]; });
+    var sec = function (v) { return v.toFixed(1) + ' s'; }, sc = function (v) { return v * share; };
+    var rageIn = 0, rageOut = 0; Object.keys(s.rageIn).forEach(function (k) { rageIn += s.rageIn[k]; }); Object.keys(s.rageOut).forEach(function (k) { rageOut += s.rageOut[k]; });
+    var h = '<h2>How it went' + (early ? ' (stopped at ' + clock(ft) + ')' : '') + '</h2>';
+    h += '<p style="font-size:16px;margin:0 0 10px">You did <b>' + num(dps) + '</b> damage a second: <b>' + pct + '%</b> of what the list scores here (' + num(par.dps) + ': ' + (s.mode === 'dungeon' ? 'dungeon gear and your own buffs' : 'raid buffs') + ', ' + LEVEL_NAME[opt.level].toLowerCase() + (opt.wf ? '' : ', no Windfury Totem') + (opt.shout ? ', renewing your own Battle Shout' : '') + ').</p>';
+    h += '<div class="cols"><div><table><tr><th></th><th class="num">You</th><th class="num">The list</th></tr>';
+    h += tr('Presses on the list', ok + ' of ' + s.log.length, '');
+    h += tr('Rage spilt over 100', num(st.cap), num(sc(P.cap)));
+    h += tr('Bloodthirst sat ready, with the rage', sec(st.btIdle), sec(sc(P.btIdle)));
+    h += tr('Whirlwind sat ready, with the rage', sec(st.wwIdle), sec(sc(P.wwIdle)));
+    if (ft > s.dur * 0.8) h += tr('Execute sat ready', sec(st.exIdle), sec(P.exIdle));
+    h += tr('Heroic Strikes landed on a swing', st.hsSwings, num(sc(P.hsSwings)));
+    h += tr('Main-hand swings at 60 rage or more with none queued', st.hsMissed, num(sc(P.hsMissed)));
+    h += tr('Heroic Strikes queued under 30 rage', st.hsLow, '0');
+    h += tr('Heroic Strikes that fell off the queue', st.hsDrop, '');
+    if (s.L >= 2) {
+      h += tr('Overpower windows used', st.opUsed + ' of ' + st.opWindows, num(sc(P.opUsed)) + ' of ' + num(sc(P.opWindows)));
+      h += tr('Rend on the target', Math.round(100 * st.rendSecs / ft) + '%', Math.round(100 * P.rendSecs / s.dur) + '%');
+      h += tr('Rage lost to stance swaps', num(st.stanceLost), num(sc(P.stanceLost)));
+    }
+    h += tr('Death Wish went out at', st.dwAt.length ? st.dwAt.map(clock).join(', ') : 'never', clock(Math.max(0, s.dur - 30)));
+    h += tr('Windfury swings', st.wfProcs, num(sc(P.wfProcs)));
+    h += tr('Flurry up', Math.round(100 * st.flurrySecs / ft) + '%', Math.round(100 * P.flurrySecs / s.dur) + '%');
+    h += tr('Presses the game refused', st.refused, '');
+    h += '</table></div><div><h2>Fix first</h2><div class="fixes" id="fixes"><p class="small">Working out what each one cost\u2026</p></div></div></div>';
+    h += '<div class="cols"><div><h2>Where the rage came from</h2><table>';
+    Object.keys(s.rageIn).sort(function (a, b) { return s.rageIn[b] - s.rageIn[a]; }).forEach(function (k) { h += '<tr><td class="dim">' + (SRC[k] || k) + '</td><td class="num">' + num(s.rageIn[k]) + '</td><td style="width:40%"><span class="mini" style="width:' + (100 * s.rageIn[k] / rageIn) + '%"></span></td></tr>'; });
+    h += '</table><h2 style="margin-top:14px">Where it went</h2><table>';
+    Object.keys(s.rageOut).sort(function (a, b) { return s.rageOut[b] - s.rageOut[a]; }).forEach(function (k) { h += '<tr><td class="dim">' + (k === 'stance' ? 'Lost to stance swaps' : S[k].name) + '</td><td class="num">' + num(s.rageOut[k]) + '</td><td style="width:40%"><span class="mini" style="width:' + (100 * s.rageOut[k] / rageOut) + '%"></span></td></tr>'; });
+    h += '</table></div><div><h2>Where the damage came from</h2><table>';
+    Object.keys(s.dmg).sort(function (a, b) { return s.dmg[b] - s.dmg[a]; }).forEach(function (k) { h += '<tr><td class="dim">' + (DMG[k] || k) + '</td><td class="num">' + Math.round(100 * s.dmg[k] / s.total) + '%</td><td style="width:40%"><span class="mini" style="width:' + (100 * s.dmg[k] / s.total) + '%"></span></td></tr>'; });
+    h += '</table></div></div>';
+    if (keep) {
+      keepAttempt({ at: Date.now(), mode: s.mode, level: opt.level, wf: opt.wf, dur: s.dur, secs: Math.round(ft), dps: Math.round(dps), pct: pct, ok: ok, n: s.log.length, cap: Math.round(st.cap), hs: st.hsMissed, stopped: !!early });
+    } else h += '<p class="small">This one was not kept in your attempts.</p>';
+    $('summary').innerHTML = h; $('summary').className = 'panel on';
+    fixFirst(s, habits(s, early, P, sc, sec), slips);
+    historyView();
+  }
+  // ---- fix first: a row for each habit and each kind of slip, by the damage it cost
+  // What to do, in a few words. The longer story is slipText and TIP.
+  function todo(e) {
+    var n = S[e.by || e.id].name, w = wantName(e.want);
+    switch (e.slip) {
+      case 'hsexec': return 'No Heroic Strike under 20% health';
+      case 'hslow': return 'Hold Heroic Strike until 40 rage';
+      case 'brcap': return 'Bloodrage before you reach 90 rage';
+      case 'potcap': return 'Save the potion for 30 rage or less';
+      case 'bsrage': return 'Spend down to 40 rage before ' + (e.by ? n : 'you swap');
+      case 'bsnothing': return e.by === 'op' ? 'Overpower only after a dodge' : e.by === 'rend' ? 'Leave Rend until it drops' : e.by === 'ss' ? 'Spearing Strike only in a gap' : 'Swap stance only with a use for it';
+      case 'zsearly': return w + ' before you swap back';
+      case 'btexec': return 'Execute first under 20% health';
+      case 'filler': return 'Strikes before ' + n;
+      case 'hamnowf': return 'No Hamstring without a Windfury Totem';
+      case 'hamexec': return 'No Hamstring under 20% health';
+      case 'hamdelay': case 'zrdelay': case 'shoutdelay': return 'Keep ' + n + ' for a longer gap';
+      case 'shoutearly': return 'Battle Shout in its last 10 seconds';
+      default: return e.want === 'wait' ? 'Hold ' + n + ' for now' : w + ' before ' + n;
+    }
+  }
+  // What the totals show, set against the list's own fight: { id, what, times, cost, why }
+  function habits(s, early, P, sc, sec) {
+    var st = s.st, out = [], W = E.WORTH[s.mode], unit = par.dps;
+    function add(id, what, times, secs, why) { out.push({ id: id, what: what, times: times, cost: secs * unit, why: why }); }
+    var over = function (k) { return Math.max(0, st[k] - sc(P[k])); };
+    if (over('hsMissed') >= 2) add('hs', 'Queue Heroic Strike from 40 rage', pl(st.hsMissed, 'swing') + ' without it', over('hsMissed') * W.hs, 'Those main-hand swings went out at 60 rage or more with nothing queued: each was a plain swing where a Heroic Strike would have hit for about half as much again.');
+    if (over('cap') >= 10) add('hs', 'Spend before the bar fills', num(st.cap) + ' rage spilt', over('cap') * W.rage, 'The list spilt ' + num(sc(P.cap)) + '. Heroic Strike is the dump, and it is off the global cooldown.');
+    var ids = ['bt', 'ww', 'ex'].sort(function (a, b) { return over(b + 'Idle') - over(a + 'Idle'); }), idle = Math.max(0, st.btIdle + st.wwIdle + st.exIdle - sc(P.btIdle + P.wwIdle + P.exIdle));
+    if (idle >= 1.5) add(ids[0], 'Take strikes as they come up', sec(st.btIdle + st.wwIdle + st.exIdle) + ' sat ready', idle * W.idle, 'With the rage to cast: Bloodthirst ' + sec(st.btIdle) + ', Whirlwind ' + sec(st.wwIdle) + ', Execute ' + sec(st.exIdle) + '. They are most of the damage you press.');
+    if (s.L >= 2) {
+      var opMissed = P.opWindows > 0 ? st.opWindows * P.opUsed / P.opWindows - st.opUsed : 0;
+      if (opMissed >= 1.5) add('op', 'Answer more dodges with Overpower', st.opUsed + ' of ' + pl(st.opWindows, 'window') + ' used', opMissed * W.op, 'The arcs either side of you mean the boss dodged. The list takes about ' + Math.round(100 * P.opUsed / P.opWindows) + '% of them: the rest come while the rage is too high to swap.');
+      var rend = sc(P.rendSecs) - st.rendSecs;
+      if (rend >= 10) add('rend', 'Keep Rend on the target', Math.round(100 * st.rendSecs / E.fightTime(s)) + '% of the fight', rend * W.rend, 'The list has it on for ' + Math.round(100 * P.rendSecs / s.dur) + '%. Put it back when it drops, at 40 rage or less.');
+      if (over('stanceLost') >= 30) add('op', 'Swap stance at 40 rage or less', num(st.stanceLost) + ' rage lost', over('stanceLost') * W.rage, 'Only 25 carries over a swap. The list lost ' + num(sc(P.stanceLost)) + '.');
+    }
+    if (!early && !st.dwAt.some(function (t) { return t >= s.dur - 32; })) add('dw', 'Save Death Wish for the last 30 seconds', st.dwAt.length ? 'went out at ' + st.dwAt.map(clock).join(', ') : 'never used', (st.dwAt.length ? E.NO_DW.early : E.NO_DW.never) * s.dur, 'That is where Execute burns whole bars of rage: press it at ' + clock(s.dur - 30) + '.');
+    return out;
+  }
+  var PRICED = 6;      // of a slip made many times, this many are priced, spread over the fight, and the rest go at their average
+  function fixFirst(f, rows, slips) {
+    var jobs = [];
+    slips.forEach(function (k) {
+      if (k.e.slip === 'dwearly') return;      // told by the Death Wish row: its price falls at the end of the fight, past where a press is played on
+      var n = Math.min(PRICED, k.all.length), row = { id: k.e.by || k.e.id, what: todo(k.e), times: k.n === 1 ? 'once' : k.n + ' times', cost: 0, why: 'At ' + clock(k.e.t) + ': ' + slipText(k.e) + (TIP[k.e.slip] ? ' ' + TIP[k.e.slip] : '') };
+      rows.push(row);
+      for (var i = 0; i < n; i++) jobs.push({ row: row, e: k.all[Math.floor(i * k.all.length / n)], share: k.n / n });
+    });
+    // a few at a time, so that the page never stands still
+    (function next() {
+      if (s !== f || running) return;
+      var t = performance.now();
+      while (jobs.length && performance.now() - t < 40) { var j = jobs.shift(); j.row.cost += E.price(j.e.snap, j.e.id, 50).cost * j.share; }
+      if (jobs.length) { setTimeout(next, 0); return; }
+      f.log.forEach(function (e) { e.snap = null; });
+      fixView(rows, par.dps * E.fightTime(f));
+    })();
+  }
+  function fixRow(r, whole) {
+    var pc = 100 * r.cost / whole, d = r.cost >= 1000 ? Math.round(r.cost / 100) * 100 : Math.round(r.cost / 50) * 50;
+    return '<details class="row"><summary><span class="ic ' + S[r.id].kind + '" data-art="' + r.id + '"><span class="g">' + S[r.id].ab + '</span></span><span class="do">' + r.what + '<small>' + r.times + '</small></span><span class="cost">' +
+      (pc >= 0.1 ? '<b>~' + num(d) + '</b><small>damage, ' + pc.toFixed(1) + '%</small>' : '<small>next to nothing</small>') + '</span></summary><div class="why">' + r.why + '</div></details>';
+  }
+  function fixView(rows, whole) {
+    var el = $('fixes'); if (!el) return;
+    rows.sort(function (a, b) { return b.cost - a.cost; });
+    var top = rows.filter(function (r) { return r.cost >= 0.002 * whole; }).slice(0, 3), rest = rows.filter(function (r) { return top.indexOf(r) < 0; }), one = function (r) { return fixRow(r, whole); };
+    el.innerHTML = (top.length ? top.map(one).join('') : '<p>Nothing here cost you much. Try the next rotation level, or a longer fight.</p>') +
+      (rest.length ? '<details class="rest"><summary>' + rest.length + (top.length ? ' more, smaller' : ' small ones') + '</summary>' + rest.map(one).join('') + '</details>' : '') +
+      (rows.length ? '<p class="small">Tap a row for the reason. The damage is an estimate from this page\'s model, with and without the slip, and its share of what the list would have done. Rows can overlap, so they don\'t add up.</p>' : '');
+    [].forEach.call(el.querySelectorAll('[data-art]'), function (d) { art(d, d.getAttribute('data-art')); });
+  }
+  function historyView() {
+    var a = attempts(), el = $('history');
+    if (!a.length) { el.className = 'panel'; return; }
+    var h = '<div class="head"><h2>Your attempts</h2><button class="btn" id="clearLog">Clear</button></div><table><tr><th>When</th><th>Setting</th><th>Totem</th><th class="num">Fight</th><th class="num">Of the list</th><th class="num">On the list</th><th class="num">Rage spilt</th><th class="num">Swings with no HS</th></tr>';
+    a.slice(-12).reverse().forEach(function (r) {
+      var d = new Date(r.at);
+      h += '<tr><td class="dim">' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</td><td>' + (r.mode === 'dungeon' ? 'Dungeon' : 'Raid') + ', ' + ({ core: 'core', ham: '+ Hamstring', full: '+ stance dance' }[r.level] || r.level) +
+        '</td><td>' + (r.wf ? 'on' : 'off') + '</td><td class="num">' + clock(r.secs) + (r.stopped ? ' (stopped)' : '') + '</td><td class="num">' + r.pct + '%</td><td class="num">' + r.ok + ' / ' + r.n + '</td><td class="num">' + r.cap + '</td><td class="num">' + r.hs + '</td></tr>';
+    });
+    el.innerHTML = h + '</table>'; el.className = 'panel on';
+    $('clearLog').onclick = function () { if (running) return; try { localStorage.removeItem(LOG_KEY); } catch (e) {} historyView(); };
+  }
+
+  build(); tryRow(); controls();
+  s = E.create(setup()); paint(); s = null;
+  say('Press Start, or Enter. Change keys first if these are not yours.', 'note');
+  if (/[?&]debug\b/.test(location.search)) window.trainer = { E: E, state: function () { return s; }, opt: opt, press: doPress };
+})();
+</script>
+<script src="../look/look.js?v=3eaffd85" data-trainer="fury"></script>
+<script src="../shared/older.js?v=3f455a9a"></script>
+<script src="../shared/export.js?v=646e75b9"></script>
+<script src="../shared/timeline.js?v=292f9029"></script>
+</body>
+</html>

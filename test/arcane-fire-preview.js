@@ -1,5 +1,5 @@
 // Checks for the Arcane Fire preview: the model's own checks, then the three grades and Esc. Run by npm test, or alone:
-// node test/arcane-fire-preview.js arcane-fire-preview.html
+// node test/arcane-fire-preview.js lab/arcane-fire-preview.html
 require('./arcane-fire.js');
 const fs = require('fs'), assert = require('assert');
 const src = fs.readFileSync(process.argv[2], 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1], mod = { exports: {} };

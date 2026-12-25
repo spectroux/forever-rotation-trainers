@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survival hunter, melee weaving trainer for WoW Forever</title>
+<meta name="description" content="A free, unofficial rotation trainer that runs in your browser. Every press is checked against the WoWSims Forever sim.">
+<link rel="stylesheet" href="../shared/trainer.css?v=ecdae213">
+<style>:root { --cls: #AAD372; --dotc: #AAD372; --glow: #e6f7c4; --res: #2f62c4; }</style>
+<meta name="theme-color" content="#aad372">
+<link rel="icon" href="../look/mage.png">
+<link rel="stylesheet" href="../look/look.css?v=57040fc2">
+</head>
+<body style="--k: #aad372">
+<div class="wrap">
+  <div class="main">
+    <div class="panel" id="play">
+      <div id="tbar"><button class="btn go" id="tStart">Start (Enter)</button><button class="btn" id="tMore">See the breakdown</button><button class="btn" id="tLeave">Leave theatre</button></div>
+      <div class="head">
+        <div>
+          <h1>Survival hunter, melee weaving trainer</h1>
+          <div class="sub">This one is new. If something looks wrong, <a href="https://discord.gg/4pSBaJEktU" target="_blank" rel="noopener">tell me on Discord</a> what you pressed.</div>
+          <p class="made">Made by <a href="https://www.twitch.tv/spectroux" target="_blank" rel="noopener">Spectroux</a>. Free to use. <a href="../">All the trainers</a>, <a href="https://github.com/spectroux/forever-rotation-trainers" target="_blank" rel="noopener">source and licences</a>.<br>Built from WoWSims Forever version 461de2d, 22 December 2026.</p>
+        </div>
+        <div class="group"><button class="btn" id="theatre" title="Fill the window with the fight">Theatre</button><button class="btn" id="rebind">Change keys</button><button class="btn go" id="start" disabled>Loading</button></div>
+      </div>
+      <div class="controls">
+        <div class="group"><span>Fight</span><div class="seg" id="optDur"></div></div>
+        <div class="group"><span>Show the next press</span><div class="seg" id="optHint"></div></div>
+        <div class="group" id="lineGroup" title="The next few presses slide towards a line. Press each one as it gets there."><span>Timeline (a test)</span><div class="seg" id="optLine"></div></div>
+        <div class="group" id="fxGroup" style="display:none" title="Hit bursts, proc arcs and the straw dummy. Off gives the plain look."><span>Effects</span><div class="seg" id="optFx"></div></div>
+        <div class="group" id="cueGroup" style="display:none"><span>Finisher cue</span><div class="seg" id="optCue"></div></div>
+        <div class="group" id="dotGroup"><span>DoTs and debuffs</span><div class="seg" id="optDots"></div></div>
+        <div class="group"><span>Stop on a mistake</span><div class="seg" id="optCoach"></div></div>
+      </div>
+      <div class="controls" id="raceControls">
+        <div class="group"><label for="optRace">Race</label><select id="optRace"></select></div>
+        <div class="group" id="racialGroup"><label for="optRacial" id="racialName"></label><select id="optRacial"></select></div>
+      </div>
+      <div class="controls" id="walkControls">
+        <div class="group"><span>Walking</span><div class="seg" id="optWalk"></div></div>
+        <div class="group"><span>Your weapon speeds, before haste</span><label>Melee <input id="meleeSpeed" inputmode="decimal"></label><label>Ranged <input id="rangedSpeed" inputmode="decimal"></label><button class="btn" id="speedReset">Reset</button></div>
+        <div class="group"><span>Boots enchant</span><div class="seg" id="optBoots"></div></div>
+        <div class="group"><span id="runSpeed"></span></div>
+        <div class="group"><span>Trap reach</span><div class="seg" id="optTrap"></div></div>
+        <div class="group"><span>Movement keys</span><div class="seg" id="moveKeys"></div></div>
+        <div class="group"><span>Left and Right keys</span><div class="seg" id="optAD"></div></div>
+        <div class="group"><span>Range rings</span><div class="seg" id="optRings"></div></div>
+        <div class="group"><span>Mouse</span><div class="seg" id="optMouse"></div></div>
+      </div>
+      <details class="more">
+        <summary>More settings</summary>
+        <div class="controls">
+          <div class="group" id="macroGroup"><span>Stance macros</span><div class="seg" id="optMacro"></div></div>
+          <div class="group"><span>Sound</span><div class="seg" id="optSound"></div></div>
+          <div class="group"><span>Hit sounds</span><div class="seg" id="optHits"></div></div>
+          <div class="group"><span>Volume</span><div class="seg" id="optVol"></div></div>
+          <div class="group"><span>Damage numbers</span><div class="seg" id="optNums"></div></div>
+          <div class="group"><span>Shake on a crit</span><div class="seg" id="optShake"></div></div>
+        </div>
+        <div class="controls"><div class="group"><span>Pressed for you</span><div class="seg" id="optAuto"></div></div></div>
+      </details>
+      <div class="stats">
+        <div class="stat"><b id="sTime">0:00</b><span>fight</span></div>
+        <div class="stat"><b id="sDps">0</b><span>damage a second</span></div>
+        <div class="stat" title="Your presses against the list's, with the luck taken out"><b id="sPar">–</b><span>of the list's damage kept</span></div>
+        <div class="stat"><b id="sOk">0 / 0</b><span>good presses</span></div>
+      </div>
+      <div id="screen">
+        <canvas id="arena"></canvas>
+        <button class="btn" id="stop">Stop</button>
+        <div id="helped"></div>
+        <div id="coach"><h3 id="coachTitle"></h3><p id="coachWhat"></p><p class="small" id="coachTip"></p><button class="btn go" id="coachGo">Carry on (Enter)</button></div>
+        <div id="scene"><div id="stage"><div id="world">
+          <div id="plate"><div class="nm"><b>63</b> | Training target</div><div class="ubar" id="plateBar"><i></i><u style="left:20%"></u><em id="plateHp">100%</em></div><div id="tdebuffs"></div></div>
+          <div id="shadow"></div>
+          <svg id="dummy" viewBox="0 0 170 204" aria-hidden="true"><rect x="78" y="120" width="14" height="82" fill="#4b3a2a"/><path d="M50 204 L85 176 L120 204" fill="none" stroke="#4b3a2a" stroke-width="10"/><rect x="14" y="70" width="142" height="13" rx="5" fill="#5f4a34"/><path d="M52 60 Q85 46 118 60 L126 132 Q85 156 44 132 Z" fill="#8a7148" stroke="#3a2d1e" stroke-width="3"/><path d="M47 92 Q85 106 123 92 M45 116 Q85 132 125 116" fill="none" stroke="#5a4227" stroke-width="5"/><circle cx="85" cy="30" r="22" fill="#9a8054" stroke="#3a2d1e" stroke-width="3"/><path d="M75 25 l8 8 m0 -8 l-8 8 M89 25 l8 8 m0 -8 l-8 8" stroke="#2c2116" stroke-width="3" stroke-linecap="round"/></svg>
+          <div id="fx"></div>
+          <svg id="me" viewBox="0 0 104 128" aria-hidden="true"><g id="hands"><g id="wMH"><path d="M82 68 L86 68 L101 14 L97 6 L90 12 Z" fill="#c9ced9"/></g><g id="wOH"><path d="M22 68 L18 68 L6 24 L9 17 L15 22 Z" fill="#aab0bd"/></g></g><path d="M30 128 L34 54 Q52 42 70 54 L74 128 Z" fill="#2f2f36"/><path d="M34 54 Q16 50 18 70 L30 72 Z M70 54 Q88 50 86 70 L74 72 Z" fill="#4a4a54"/><ellipse cx="52" cy="30" rx="13" ry="15" fill="#3e3e46"/><path d="M39 28 Q52 6 65 28 Q52 20 39 28" fill="#AAD372"/><path d="M36 62 Q52 54 68 62 L70 74 Q52 66 34 74 Z" fill="#AAD372" opacity=".55"/></svg>
+          <div id="fct"></div><div id="uierr"></div><div id="banner"></div><div id="pull"></div><div id="stepHint"></div><div id="zone"></div>
+        </div></div>
+        <div id="mid">
+          <div id="buffs"></div>
+          <div id="dots"></div>
+          <div class="ubar swing" id="swMH"><i></i><em><span id="swMHn"></span><span id="swMHt"></span></em></div>
+          <div class="ubar swing" id="swOH"><i></i><em><span id="swOHn"></span><span id="swOHt"></span></em></div>
+          <div class="ubar" id="cast"><i></i><em><span id="castName"></span><span id="castLeft"></span></em></div>
+          <div class="ubar" id="res"><i></i><div id="gain"></div><em id="resN"></em></div>
+          <div id="cps" style="display:none"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="line"><u></u></div>
+          <div class="rowi" id="main"></div>
+          <div class="rowi" id="second"></div>
+          <div id="unit"><p id="petLine"></p><div id="petBar"></div><div class="ubar" id="petDo"><i></i><em><span></span><span></span></em></div><div class="ubar" id="petHp"><i></i><em></em></div><div class="ubar" id="petPow"><i></i></div><div class="ubar" id="player"><i></i><em>You</em></div></div>
+        </div></div>
+      </div>
+      <div id="verdict"></div><div id="weaveLine"></div><div id="next"></div><ul id="feed"></ul>
+    </div>
+    <div class="panel" id="summary"></div>
+    <div class="panel" id="history"></div>
+  </div>
+  <aside>
+    <div class="panel"><h2>The list, one target</h2><ol class="list" id="rules"></ol><p class="small" id="parLine" style="margin:8px 0 0"></p></div>
+    <div class="panel"><h2>Good to know</h2><ul class="facts" id="facts"></ul></div>
+    <div class="panel"><h2>What is done for you</h2><ul class="facts">
+      <li>Trinkets, potions, runes and engineering items go off by themselves when the list would use them. The name shows at the top right.</li>
+      <li>So does everything before the pull. The walking is done for you until you take it over.</li>
+      <li>Any button can be handed over under More settings. It is then pressed when the list wants it, and not counted.</li>
+    </ul></div>
+    <div class="panel"><h2>Theatre mode</h2><ul class="facts">
+      <li>The Theatre button, or T, fills the window with the fight. T again, or the button at the top right, brings the page back. The choice is remembered.</li>
+      <li>Esc never leaves theatre, as it drops your cast. For the whole screen, press F11 as well: Esc does not end that in Chrome, Edge or Firefox.</li>
+      <li>To move it off T, press Change keys and click the Theatre button.</li>
+    </ul></div>
+    <div class="panel"><h2>How a press is graded</h2><ul class="facts">
+      <li>The sim plays the fight on for 45 seconds from your press (to the end of the fight for cooldowns of a minute or more), and again from the same moment with the list deciding, 80 times or more with the same luck on both sides. The difference is what the press cost.</li>
+      <li>Under 0.2 seconds of the list's damage counts as good. From 0.75 seconds it is a real mistake. Between the two it is "slightly behind".</li>
+      <li>Waiting counts as well: a late press is priced from the moment you were free.</li>
+      <li>Esc drops a cast and never ends the fight: the Stop button does that. Whether the game hands back the global cooldown when you do is unconfirmed; here it does not.</li>
+    </ul></div>
+    <div class="panel small">Spells, timings and the list are from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> as it stood on 22 December 2026 (461de2d), with the gear, talents and raid buffs of its own preset for this build. The sim marks this spec as alpha, so its numbers can change. Icons load from Wowhead; without them the tiles show letters. An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment. Every sound is made in the page as it plays; there are no recordings.</div>
+  </aside>
+</div>
+<script src="../look/look.js?v=3eaffd85" data-trainer="sv-weave"></script>
+<script src="../specs/sv-weave.js?v=16a3a88e"></script>
+<script src="../shared/engine.js?v=3dfdbe19"></script>
+<script src="../shared/arena.js?v=304ca927"></script>
+<script src="../shared/trainer.js?v=1ce30b8e"></script>
+<script src="../shared/export.js?v=646e75b9"></script>
+<script src="../shared/timeline.js?v=292f9029"></script>
+</body>
+</html>

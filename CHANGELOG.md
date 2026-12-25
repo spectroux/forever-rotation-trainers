@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The trainers have moved into a folder of their own, `trainers/`. Old links and bookmarks still open the right page, and your settings and attempts are kept.
 - First public version, with five trainers: Arcane Fire, Fire and Frost mage, Affliction warlock and Fury warrior.
 - Another 25 trainers, marked as new, so every class has at least one. These run the sim itself in the page.
 - Survival weaving shows the walking in and out. It can be done for you, or you walk it yourself.

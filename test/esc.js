@@ -2,7 +2,7 @@
 const fs = require('fs'), assert = require('assert'), path = require('path');
 const HARD = { 'arcane-fire': ['ab', 'race'], fire: ['fball', 'race'], frost: ['bolt', 'race'], affliction: ['sb'] }, CHANNEL = { 'arcane-fire': 'evo', fire: 'evo', frost: 'evo', affliction: 'wrack' };
 for (const page in HARD) {
-  const src = fs.readFileSync(path.join(__dirname, '..', page + '.html'), 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1], mod = { exports: {} };
+  const src = fs.readFileSync(path.join(__dirname, '../trainers', page + '.html'), 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1], mod = { exports: {} };
   new Function('module', src)(mod); const E = mod.exports;
   const fight = () => { const s = E.create({ mode: 'raid', dur: 120, race: 'skyborne', seed: 4 }); E.advance(s, 20); s.mana *= 0.5; return s; };
   for (const id of HARD[page]) {

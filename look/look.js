@@ -18,7 +18,8 @@
   ].map(function (b) { return { id: b[0], cls: b[1], name: b[2], build: b[3], full: b[2] + (b[3] ? ', ' + b[3] : ''), fresh: TRIED.indexOf(b[0]) < 0, words: b.slice(1).join(' ').split(' ') }; });
   if (typeof document === 'undefined') { module.exports = { BUILDS: BUILDS, CLASSES: CLASSES }; return; }
 
-  var tag = document.currentScript.dataset, here = tag.trainer || '', KEEP = 'trainers-class', fighting = false;
+  var tag = document.currentScript, here = tag.dataset.trainer || '', root = tag.getAttribute('src').split('look/look.js')[0], TRAINERS = root + 'trainers/',      // root is '' on the front page and '../' in a folder
+    KEEP = 'trainers-class', fighting = false;
   function $(q, r) { return (r || document).querySelector(q); }
   function all(q, r) { return [].slice.call((r || document).querySelectorAll(q)); }
   function make(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
@@ -41,7 +42,7 @@
   var NOTE = '<p class="fresh">the new ones could use a second pair of eyes. if something\'s off, ' + away(DISCORD, 'tell me on discord') + '.</p>';
   function row(b, withClass) {
     var small = [b.build, withClass ? b.cls : ''].filter(Boolean).join(', '), inner = '<b>' + b.name + '</b>' + (small ? '<span>' + small + '</span>' : '');
-    return '<li><a href="' + b.id + '.html"' + (b.id === here ? ' aria-current="page"' : '') + '>' + inner + (b.fresh ? '<em>new</em>' : '') + '</a></li>';
+    return '<li><a href="' + TRAINERS + b.id + '.html"' + (b.id === here ? ' aria-current="page"' : '') + '>' + inner + (b.fresh ? '<em>new</em>' : '') + '</a></li>';
   }
 
   function paint() {
@@ -106,7 +107,7 @@
   // ---- the front page
   if (!mine) {
     var top = $('#picker');
-    top.innerHTML = '<div class="lead"><p class="brand"><img src="look/mage.png" alt="" width="200" height="189">spectroux\'s rotation trainers</p>' + search + '</div><div class="hatbox">' + hat() + '</div>' +
+    top.innerHTML = '<div class="lead"><p class="brand"><img src="' + root + 'look/mage.png" alt="" width="200" height="189">spectroux\'s rotation trainers</p>' + search + '</div><div class="hatbox">' + hat() + '</div>' +
       '<div class="choice"><h1 class="say">i want to practice <span class="cname"></span></h1><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div>';
     wire(top); paint(); return;
   }
@@ -119,7 +120,7 @@
   // ---- a trainer: the sentence, the fight, then everything else in one column
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
-  var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="./"><img src="look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
+  var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="' + (root || './') + '"><img src="' + root + 'look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
     '<select id="wspec" aria-label="Spec">' + of(mine.cls).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + '>' + b.full + '</option>'; }).join('') +
     '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
     '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div></div></div>');
@@ -127,7 +128,7 @@
   if (sub) $('.headline > div', head).appendChild(sub);
   document.body.insertBefore(head, wrap); wire(head);
   var spec = $('#wspec');
-  spec.addEventListener('change', function () { if (spec.value !== here) location.href = spec.value + '.html'; });
+  spec.addEventListener('change', function () { if (spec.value !== here) location.href = TRAINERS + spec.value + '.html'; });
   spec.addEventListener('keydown', function (e) { if (/^Arrow/.test(e.key) && spec.showPicker) { e.preventDefault(); try { spec.showPicker(); } catch (x) {} } });      // arrows on a closed menu would change page at once
   window.addEventListener('pageshow', function () { spec.value = here; });
 

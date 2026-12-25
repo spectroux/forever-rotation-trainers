@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rotation trainers: page not found</title>
+<script>
+// GitHub Pages shows this page for any address that isn't there. The trainers used to sit beside index.html, so an old link is sent to the page's new place.
+(function () {
+  var HOME = '/forever-rotation-trainers/';
+  var TRAINERS = ['affliction', 'arcane', 'arcane-fire', 'arms', 'balance', 'bm', 'cat', 'combat', 'combat-daggers', 'combat-venom', 'demo-fire', 'demo-shadow', 'destruction', 'elemental', 'enhancement', 'fire', 'frost', 'frostfire', 'fury', 'fury-2h', 'hemo', 'hemo-deathmark', 'mm', 'mutilate', 'ret-shock', 'ret-wrath', 'shadow', 'sv', 'sv-melee', 'sv-weave'];
+  var LAB = ['arcane-fire-preview', 'cat-cue', 'cat-kill'];      // and every trainer's -light page
+  var RENAMED = { 'arcane-fx': 'arcane', 'sv-weave-walk': 'sv-weave' };
+  function moved(path) {      // the new address, or '' for a page that was never here
+    var m = path.indexOf(HOME) === 0 && path.slice(HOME.length).match(/^([\w-]+?)(?:\.html)?$/); if (!m) return '';
+    var id = RENAMED.hasOwnProperty(m[1]) ? RENAMED[m[1]] : m[1];
+    if (TRAINERS.indexOf(id) >= 0) return HOME + 'trainers/' + id + '.html';
+    if (LAB.indexOf(id) >= 0 || /-light$/.test(id) && TRAINERS.indexOf(id.slice(0, -6)) >= 0) return HOME + 'lab/' + id + '.html';
+    return '';
+  }
+  if (typeof module !== 'undefined') { module.exports = moved; return; }
+  var to = moved(location.pathname); if (to) location.replace(to + location.search + location.hash);
+})();
+</script>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; background: #0b0b0d; color: #eee; font: 18px/1.5 system-ui, sans-serif; } a { color: #5fd3f0; }</style>
+</head>
+<body>
+<p>There's no page here. <a href="/forever-rotation-trainers/">All the trainers are on the front page</a>.</p>
+</body>
+</html>

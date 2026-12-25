@@ -1,33 +1,43 @@
-// Checks that hold for every page: credits, version lines, links between pages, and no game files.
+// Checks that hold for every page: credits, version lines, links between pages, old addresses, and no game files.
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const { stamp } = require('../tools/stamp.js');
+const { stamp, pages: list } = require('../tools/stamp.js');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html')), home = read('index.html'), readme = read('README.md');
+const pages = list().filter((f) => f !== '404.html'), home = read('index.html'), readme = read('README.md');
+assert.deepStrictEqual(fs.readdirSync(root).filter((f) => f.endsWith('.html')).sort(), ['404.html', 'index.html'], 'trainers go in trainers/, test pages in lab/');
 for (const f of pages) {
-  const html = read(f), moved = html.match(/http-equiv="refresh" content="0; ?url=([^"]+)"/i);
-  if (moved) { assert.ok(pages.includes(moved[1]), f + ' sends people to a page that exists'); continue; }
+  const html = read(f), at = (link) => path.join(root, path.dirname(f), link), unlisted = /<meta name="robots" content="noindex">/.test(html);
   assert.ok(html.includes('href="https://github.com/wowsims/forever"'), f + ' links to WoWSims');
   assert.ok(/unofficial fan project/i.test(html), f + ' says it is unofficial');
   assert.ok(!/data:(audio|image)/.test(html), f + ' holds no sound or picture files');
-  for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#|\.\/")([^"]+)"/g)) assert.ok(fs.existsSync(path.join(root, link)), f + ' links to ' + link);
-  for (const [, src] of html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"?]+)/g)) assert.ok(fs.existsSync(path.join(root, src)), f + ' loads ' + src);
-  assert.ok(stamp(html) === html, f + ' links to the scripts and styles as they are now: run node tools/stamp.js');
+  for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#)([^"]+)"/g)) assert.ok(fs.existsSync(at(link)), f + ' links to ' + link);
+  for (const [, src] of html.matchAll(/<(?:script src|link rel="(?:stylesheet|icon)" href)="([^"?]+)/g)) assert.ok(fs.existsSync(at(src)), f + ' loads ' + src);
+  assert.ok(stamp(html, f) === html, f + ' links to the scripts and styles as they are now: run node tools/stamp.js');
   if (f === 'index.html') continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
-  // A page that asks search engines to skip it is unlisted: it works at its own address and nothing here points to it.
-  if (/<meta name="robots" content="noindex">/.test(html)) {
-    for (const g of ['README.md', ...pages.filter((p) => p !== f)]) assert.ok(!read(g).includes(f), g + ' does not mention ' + f);
+  // A test page asks search engines to skip it, works at its own address, and nothing here points to it.
+  assert.strictEqual(unlisted, f.startsWith('lab/'), f + ': unlisted pages, and only those, are in lab/');
+  if (unlisted) {
+    for (const g of ['README.md', ...pages.filter((p) => p !== f)]) assert.ok(!read(g).includes(path.basename(f)), g + ' does not mention ' + f);
     continue;
   }
   assert.ok(home.includes('href="' + f + '"'), 'the front page lists ' + f);
   for (const [name, text] of [['the front page', home], ['the README', readme]]) assert.ok(text.includes(built[1]), name + ' gives the same version as ' + f);
 }
+for (const [, link] of readme.matchAll(/github\.io\/forever-rotation-trainers\/([^)]+)/g)) assert.ok(fs.existsSync(path.join(root, link)), 'the README links to ' + link);
 // The picker: every build in it has a listed page.
 const { BUILDS } = require('../look/look.js');
 for (const b of BUILDS) {
-  assert.ok(home.includes('href="' + b.id + '.html"'), 'the front page lists ' + b.id);
-  assert.ok(read(b.id + '.html').includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look');
-  assert.ok(!read(b.id + '.html').includes('content="noindex"'), b.id + ' is listed');
+  const f = 'trainers/' + b.id + '.html';
+  assert.ok(pages.includes(f), f + ' is there');
+  assert.ok(read(f).includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look');
 }
+// Old addresses, from when every page was beside index.html: 404.html sends each one to its new place, with or without the .html.
+const mod = { exports: {} }; new Function('module', read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1])(mod);
+const moved = mod.exports, HOME = '/forever-rotation-trainers/';
+for (const { id } of BUILDS) for (const end of ['.html', '']) assert.strictEqual(moved(HOME + id + end), HOME + 'trainers/' + id + '.html');
+for (const f of pages.filter((p) => p.startsWith('lab/'))) for (const old of [path.basename(f), path.basename(f, '.html')]) assert.strictEqual(moved(HOME + old), HOME + f);
+assert.strictEqual(moved(HOME + 'arcane-fx.html'), HOME + 'trainers/arcane.html');
+assert.strictEqual(moved(HOME + 'sv-weave-walk.html'), HOME + 'trainers/sv-weave.html');
+for (const none of ['nothing.html', 'trainers/nothing.html', 'trainers/fire', 'constructor', 'nothing-light.html', '']) assert.strictEqual(moved(HOME + none), '', none + ' goes nowhere');
 console.log(pages.length + ' pages checked');
