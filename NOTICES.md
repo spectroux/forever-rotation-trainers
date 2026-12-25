@@ -32,7 +32,7 @@ The simulator itself, built for the browser, is in `shared/engine.js` for the te
 
 ## Spell icons
 
-The pages load spell icons from Wowhead's image server. No icon files are kept in this repository, and the licence in [LICENSE](LICENSE) does not cover them. The icons belong to Blizzard Entertainment.
+The pages load spell icons from Wowhead's image server. The only icons kept in this repository are the ones showing in the pictures of the add-ons, in `look/add-ons`. The licence in [LICENSE](LICENSE) does not cover any of them. The icons belong to Blizzard Entertainment.
 
 ## Fonts
 
@@ -40,7 +40,7 @@ Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Ope
 
 ## The mage
 
-`look/mage.png` is Spectroux's avatar. The licence in [LICENSE](LICENSE) does not cover it.
+`look/mage.png` and `look/spectroux.webp` are Spectroux's avatar, and `look/add-ons/pocket-tweaks.webp` is the Pocket Tweaks icon. The licence in [LICENSE](LICENSE) does not cover them.
 
 ## Names
 

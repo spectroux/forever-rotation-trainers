@@ -228,6 +228,22 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 .about { display: grid; gap: 34px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ready { list-style: none; margin: 10px 0 0; padding: 0; }
 .ready li { padding: 5px 0; }
+.about .me { display: flex; gap: 20px; align-items: flex-start; }
+.about .me img { width: 112px; height: 112px; flex: none; }
+
+/* ---- the add-ons, on the front page */
+.things { padding-bottom: 44px; margin-bottom: 38px; border-bottom: 2px solid #444; }
+.things h2 { font-size: 34px; }
+.things article { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 48px; align-items: center; margin-top: 30px; }
+.things img { display: block; width: 100%; height: 230px; object-fit: contain; }
+.things h3 { margin: 0; font-size: 26px; line-height: 1.15; }
+.foot .things p { max-width: 46ch; }
+.foot .things .state { margin-top: 4px; font-weight: 700; color: var(--c); }
+.things .cue { --c: #ff8a3d; } .things .pocket { --c: #ffb648; } .things .ui { --c: #5fd3f0; }
+.things .pocket img { background: #451737; }
+.things .ui img { object-fit: cover; }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.get .do { padding: 9px 16px; background: #fff; color: #000; font-weight: 700; text-decoration: none; }
 
 @media (max-width: 760px) {
   .picker, #drawer .picker { grid-template-columns: minmax(0, 1fr); padding-top: 12px; gap: 12px; }
@@ -242,6 +258,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .headline { gap: 12px; align-items: flex-start; } .headline .sub { font-size: 16px; }
   .finding .hatbox { display: none; }      /* so the results sit above a phone's keyboard */
   .about, .cols, .guide { grid-template-columns: minmax(0, 1fr); }
+  .things article { grid-template-columns: minmax(0, 1fr); } .things img { height: 170px; } .things :is(.cue, .ui) img { height: auto; }
   .order ol.list, .notes { columns: 1; }
   .stage #cluster { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .stage #mid { order: -1; width: 276px; }

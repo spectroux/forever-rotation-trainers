@@ -107,7 +107,7 @@
   // ---- the front page
   if (!mine) {
     var top = $('#picker');
-    top.innerHTML = '<div class="lead"><p class="brand"><img src="' + root + 'look/mage.png" alt="" width="200" height="189">spectroux\'s rotation trainers</p>' + search + '</div><div class="hatbox">' + hat() + '</div>' +
+    top.innerHTML = '<div class="lead"><p class="brand"><img src="' + root + 'look/mage.png" alt="" width="200" height="211">spectroux\'s rotation trainers</p>' + search + '</div><div class="hatbox">' + hat() + '</div>' +
       '<div class="choice"><h1 class="say">i want to practice <span class="cname"></span></h1><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div>';
     wire(top); paint(); return;
   }
@@ -120,7 +120,7 @@
   // ---- a trainer: the sentence, the fight, then everything else in one column
   keep(mine.cls);
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
-  var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="' + (root || './') + '"><img src="' + root + 'look/mage.png" alt="All the trainers" width="200" height="189"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
+  var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="' + (root || './') + '"><img src="' + root + 'look/mage.png" alt="All the trainers" width="200" height="211"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
     '<select id="wspec" aria-label="Spec">' + of(mine.cls).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + '>' + b.full + '</option>'; }).join('') +
     '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
     '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div></div></div>');

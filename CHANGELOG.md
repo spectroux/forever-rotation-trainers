@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The front page has a section for my add-ons, and there's a new picture of me on every page.
 - Arcane Fire no longer counts Arcane Wrath from 2 stacks up as a slip, nor one cast as the stacks run out. The list still builds to 4. It's still too early under 2 stacks, while a proc or Fire Blast is waiting, or with Fire Blast under a second away.
 - The trainers have moved into a folder of their own, `trainers/`. Old links and bookmarks still open the right page, and your settings and attempts are kept.
 - First public version, with five trainers: Arcane Fire, Fire and Frost mage, Affliction warlock and Fury warrior.
