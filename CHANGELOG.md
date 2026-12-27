@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone mode, on every trainer: the fight sideways, with big buttons down both sides for your thumbs. It turns itself, so rotation lock can stay on. Cooldowns that go with a spell share its button (Presence of Mind with Arcane Wrath, Inner Focus with Mind Blast), as do stances, seals and totems, and you can split them again. Phones get asked once whether to try it, and there's a button for it after that.
 - The bars on every trainer are laid out like my own UI: the same sizes, font and colours, your frame and your target's either side of the cooldowns, and the spell's picture on the cast bar. "Frames" in the settings swaps class colour for dark.
 - On a phone the fight takes up less height, so the buttons are nearer the top, and the words about the Enter key are gone.
 - The site has moved to [spectroux.com](https://spectroux.com/). Old links still open the right page. Settings and attempts are kept by address, so keys need setting again.

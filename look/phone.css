@@ -1,0 +1,36 @@
+/* Phone mode: the fight sideways, the cooldown icons as buttons down both sides. look/phone.js puts body.phone on and off; the rest of the page is hidden, not gone. */
+html:has(body.phone) { overflow: hidden; background: #0b0b0d; } body.phone { position: fixed; inset: 0; margin: 0; overflow: hidden; background: #0b0b0d; }
+body.phone > :not(.stage) { display: none !important; }
+body.phone .stage { position: fixed; left: 0; top: 0; margin: 0; padding: 0; max-width: none; border: 0; background: radial-gradient(ellipse at 50% 45%, #1d1d22 0%, #0d0d10 70%); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.phone .stage.turn { transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); }
+body.phone #play, body.phone #screen { position: static; margin: 0; padding: 0; border: 0; background: none; overflow: visible; max-width: none; width: auto; min-height: 0; border-radius: 0; } body.phone #screen::after, body.phone #tbar, body.phone .watch-bar, body.phone .stats, body.phone .ftl-recent, body.phone #next, body.phone .again, body.phone #line { display: none !important; }
+body.phone .ufs, body.phone #keys, body.phone #second, body.phone #utility, body.phone #main, body.phone #third, body.phone #player, body.phone #stop, body.phone #start, body.phone #hint, body.phone #tNote { display: none !important; }
+body.phone #scene { position: absolute; left: 0; top: 0; width: 300px !important; transform-origin: 0 0; margin: 0; padding: 0; }
+body.phone .stage #mid, body.phone .stage #cluster > #mid { width: 300px !important; min-width: 0; margin: 0; }
+body.phone .stage #world { height: var(--wh) !important; } body.phone .stage #plate { top: 0; width: 230px; } body.phone .stage #plate .nm { padding-left: 0; }
+body.phone .stage :is(#dummy, #me, #shadow) { zoom: 1 !important; } body.phone .stage #dummy { width: 74px; height: auto; left: 50%; bottom: 0; top: auto; margin: 0; transform: translateX(-50%); } body.phone .stage #me { width: 34px; height: auto; left: 54px; bottom: 0; } body.phone .stage #shadow { display: none; }
+body.phone .stage .slot { min-height: 0; padding: 2px 0 3px; } body.phone .stage #verdict { font-size: 15px !important; line-height: 18px !important; min-height: 18px !important; margin: 0; text-align: center; }
+body.phone .stage #dots .dot { display: none; } body.phone .stage #dots { min-height: 0; } body.phone .stage #tdebuffs, body.phone .stage #debuffs { display: none; }
+body.phone .stage #uierr { left: 0; right: 0; top: 48px; font-size: 16px; } body.phone .stage #pull { top: 50px; font-size: 24px; } body.phone .stage #pull small { font-size: 14px; }
+body.phone .stage #unit { width: 300px !important; position: static; margin-top: 3px !important; } body.phone .stage #petLine, body.phone .stage #petBar { display: none; }
+/* the icons, now buttons */
+body.phone .stage .ic.mb { position: absolute; width: var(--s); height: var(--s); margin: 0; border-radius: 10px; border: 1px solid #000; z-index: 3; touch-action: none; box-shadow: 0 0 0 1px rgba(255,255,255,.10); }
+body.phone .stage .ic.mb .k { display: none; } body.phone .stage .ic.mb .sw { border-radius: inherit; } body.phone .stage .ic.mb .g { font-size: 14px; }
+body.phone .stage .ic.mb .t { font-size: calc(var(--s) * .34) !important; } body.phone .stage .ic.mb .n { font-size: 16px; right: 6px; bottom: 3px; } body.phone .stage .ic.mb.gold { box-shadow: 0 0 0 3px #f6d365, 0 0 14px 3px rgba(246,211,101,.65); } body.phone .stage .ic.mb.hint { outline: 4px solid var(--ok); outline-offset: 0; } body.phone .stage .ic.mb.flash { filter: brightness(1.7); }
+#phoneX, #phoneGo button { font: 600 17px/1 Sliproad, Overpass, sans-serif; color: #fff; background: #17171b; border: 1px solid #55555e; border-radius: 8px; min-height: 48px; padding: 0 20px; }
+#phoneX { position: absolute; z-index: 6; width: 44px; min-height: 44px; padding: 0; background: rgba(23,23,27,.8); font-size: 20px; }
+#phoneGo { position: absolute; z-index: 5; display: flex; gap: 8px; justify-content: center; } #phoneGo .go { background: var(--k); color: #000; border-color: var(--k); } #phoneGo button:disabled { opacity: .5; } body.fighting #phoneGo { display: none; } body.phone .stage #coach { z-index: 8; }
+body.phone .stage #unit { display: none !important; }     /* the pet looks after itself */
+body.phone .stage #verdict { max-height: 36px; overflow: hidden; } body.phone .stage .ic.mb.poor:not(.cool) { filter: saturate(.35) brightness(.68); }
+body.phone .stage .procArc { left: 50% !important; right: auto !important; }
+body.phone .stage #screen #arcL { left: calc(50% - 74px); } body.phone .stage #screen #arcR { left: calc(50% + 42px); right: auto; }
+body.phone .stage #screen #flare { left: 50%; margin-left: -43px; top: 40px; bottom: auto; }
+/* what rides on a spell: its own icon, small, in the corner of the big one. Its cooldown shows there */
+body.phone .stage .ic.mb.badge { z-index: 4; pointer-events: none; border-radius: 7px; box-shadow: 0 0 0 2px #0d0d10; } body.phone .stage .ic.mb.badge .n { display: none; } body.phone .stage .ic.mb.badge .t { font-size: 14px !important; }
+body.phone .stage .ic.mb.under { visibility: hidden; pointer-events: none; } body.phone .stage .ic.mb.rest { filter: saturate(.35) brightness(.6); }
+#phoneGo { flex-wrap: wrap; } #phoneGo .small { min-height: 44px; font-size: 15px; padding: 0 14px; color: #f1f1f3; } #phoneGo button[hidden] { display: none; }
+/* the way in, shown on phones only */
+.phone-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; padding: 14px; background: #1b1b20; border-left: 4px solid var(--k); } .phone-tip p { margin: 0; flex: 1 1 220px; } .phone-tip .btn { min-height: 48px; }
+.phone-tip .btn { min-height: 46px; padding: 7px 18px 4px; border: 1px solid #777; border-radius: 0; background: #0b0b0b; color: #fff; font: 600 16px Overpass, sans-serif; } .phone-tip .btn.go { background: var(--k); border-color: var(--k); color: #000; font-weight: 800; }
+body.phone.walk .stage #plate { left: 0; transform: none; }     /* the walking scene starts at the top, so the target makes room for the way out */
+body.phone .stage #helped { max-width: 180px; pointer-events: none; }
