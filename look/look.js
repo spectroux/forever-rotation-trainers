@@ -195,6 +195,16 @@
   var foot = make('footer', 'foot'), footIn = make('div', 'in'); footIn.appendChild(madeBy); foot.appendChild(footIn); document.body.insertBefore(foot, wrap); wrap.remove();
   all('.controls').forEach(function (c) { if (!c.children.length || !c.textContent.trim() && !$('button, .seg', c)) c.remove(); });
 
+  // a touch screen has no Enter key, so the words about it go
+  if (matchMedia('(hover: none) and (pointer: coarse)').matches) ['#start', '#tStart', '#pull', '#coachGo', '#verdict'].forEach(function (q) {
+    var el = $(q); if (!el) return;
+    function plain() {
+      var walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while (n = walk.nextNode()) if (/ \(Enter\)|, or Enter\b/.test(n.data)) n.data = n.data.replace(/ \(Enter\)|, or Enter\b/, '');
+    }
+    new MutationObserver(plain).observe(el, { childList: true, characterData: true, subtree: true }); plain();
+  });
+
   // while you fight, the picker is locked and the rest of the page fades back
   var start = $('#start'), rebind = $('#rebind'), stop = $('#stop');
   function watch() {

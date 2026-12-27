@@ -327,3 +327,10 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .uirow > #unit { order: 8; grid-column: 1 / -1; width: auto; margin-top: 6px !important; } .uirow:has(#unit.on) .ufs.foe { grid-column: 1 / -1; } .stage .ufs .stanceRow { position: static; height: auto; min-height: 36px; margin-bottom: 2px; } .uirow:has(.stanceRow) .ufs { align-self: end; }
   .ufs { position: relative; order: 9; inset: auto !important; width: auto; margin-top: 6px; } .uf > em { font-size: 17px; } .uf > span { font-size: 13px; left: 6px; } .uf > span b { display: none; }
 }
+/* the strip of last presses ends in a line; it waits for the first press */
+.ftl-recent:not(:has(> div)) { border-right-color: transparent; }
+/* a phone: a smaller dummy and less room round it, so the buttons are nearer the top */
+@media (max-width: 560px) {
+  body:not(.theatre):not(.walk) .stage #world { height: 238px; } body:not(.theatre):not(.walk) .stage :is(#dummy, #me, #shadow) { zoom: .7; }
+  .stage .slot { min-height: 62px; padding-block: 2px 4px; } .foe .uf.of:not(:has(#tNote)) { display: none; }
+}
