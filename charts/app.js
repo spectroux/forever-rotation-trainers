@@ -1,5 +1,6 @@
 // Draws the charts from data.json. A trinket's row is [item, damage without its condition, {condition: damage with it}];
 // Every build has one set of charts per view (number of targets and fight length); D.views names them, and a picker shows once there are two.
+// a view's h holds its trinkets and pairs again with the gear 3% under the hit cap, where that was worked out, and a build's short is how far its gear sits from the cap without trinkets;
 // a condition is a letter and a number: a = area type, m = creature type, f = creature family, as the simulator numbers them.
 {
 const COLOUR = { druid: '#ff9a4d', hunter: '#aad372', mage: '#5fd3f0', paladin: '#f7a3c8', priest: '#ffffff', rogue: '#fff468', shaman: '#6fb4ff', warlock: '#a9aaf5', warrior: '#d3aa7c' };
@@ -32,8 +33,9 @@ function active(cond) {                          // is this condition met by the
 }
 const areaLabel = i => c => { const x = D.items[i].c.find(y => y.k === c); return x && x.any && x.any.length > 1 ? 'in ' + x.any.map(a => AREA[a]).join(' or ') : label(c); };
 
+const low = () => short && now.h ? now.h : now;      // the trinket charts on show: the tick box swaps in the ones under the hit cap
 function trinketRows() {
-  return now.trinkets.filter(t => !noSlow || !slow(t[0])).map(([i, off, on]) => {
+  return low().trinkets.filter(t => !noSlow || !slow(t[0])).map(([i, off, on]) => {
     const it = D.items[i], met = it.c.filter(c => active(c) && c.k in on).map(c => c.k), v = Math.max(off, ...met.map(k => on[k]), met.length ? -99 : off);
     const best = Object.entries(on).sort((a, b) => b[1] - a[1])[0], say = areaLabel(i);
     return { last: LAST[i], key: 't' + i, pics: [it.ic], name: it.n, off, v, max: best ? Math.max(best[1], off) : off,
@@ -42,7 +44,7 @@ function trinketRows() {
   });
 }
 function pairRows() {
-  return now.pairs.filter(p => !LAST[p[0]] && !LAST[p[1]] && (!partner || p[0] === partner || p[1] === partner) && (!noSlow || !slow(p[0]) && !slow(p[1]))).map(([a, b, st]) => {
+  return low().pairs.filter(p => !LAST[p[0]] && !LAST[p[1]] && (!partner || p[0] === partner || p[1] === partner) && (!noSlow || !slow(p[0]) && !slow(p[1]))).map(([a, b, st]) => {
     const conds = [...D.items[a].c, ...D.items[b].c], key = l => [...new Set(l)].sort().join('+');
     const v = st[key(conds.filter(active).map(c => c.k))];
     if (v === undefined) return null;
@@ -71,7 +73,7 @@ const RACE = { 2: 'Artisan’s Precision: 1% hit with everything, worth nothing 
   9: "Touch of the Grave: your hits can drain health, which counts as damage.", 10: '2% faster attacks and casts, and 5% more damage to elementals. Read Leyline is only in the charts where the simulator already casts it.', 11: '2% faster attacks and casts, and 5% more damage to elementals.' };
 const about = i => { const t = D.items[i], side = { 1: 'Alliance only. ', 2: 'Horde only. ' }[t.side] || ''; return `<p><b>${esc(t.n)}</b> ${side}${esc(t.what)}${slow(i) ? ` You can use it ${slow(i)}.` : ''}${t.src.length ? '<br>' + esc(t.src.join('; ')) : ''}</p>`; };
 const sign = v => (v < 0 ? '−' : '+') + Math.abs(Math.round(v));
-const percent = v => now.dps ? `<p>${(v / now.dps * 100).toFixed(1)}% of this build's ${now.dps.toLocaleString('en-GB')} damage a second</p>` : '';
+const percent = v => now.dps && low() === now ? `<p>${(v / now.dps * 100).toFixed(1)}% of this build's ${now.dps.toLocaleString('en-GB')} damage a second</p>` : '';
 
 function drawRows() {
   const box = document.getElementById('rows'); if (!box) return;
@@ -91,7 +93,7 @@ function drawRows() {
 const LEAD = { trinkets: 'Extra damage a second from each trinket, over an empty slot. Tap one to see what it does and where it comes from.', pairs: 'Extra damage a second from both together, over two empty slots. This counts trinkets sharing a cooldown, so it isn’t always the top two.', races: 'Extra damage a second over the lowest race here. A bar right across would be 10% of this build’s damage. Tap one to see where it comes from.' };
 function foes() {
   const used = new Set();
-  now.trinkets.forEach(t => Object.keys(t[2]).forEach(c => used.add(c))); now.races.forEach(r => Object.keys(r[2]).forEach(c => used.add(c)));
+  low().trinkets.forEach(t => Object.keys(t[2]).forEach(c => used.add(c))); now.races.forEach(r => Object.keys(r[2]).forEach(c => used.add(c)));
   const opts = l => l.filter(c => used.has(c)).map(c => `<option value="${c}"${foe === c ? ' selected' : ''}>${esc(label(c).slice(3))}</option>`).join('');
   if (foe && !used.has(foe)) foe = '';
   const a = opts(Object.keys(TYPE).map(k => 'm' + k)), b = opts(Object.keys(FAMILY).map(k => 'f' + k));
@@ -100,19 +102,24 @@ function foes() {
 function drawPanel() {
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   let n = 0;
-  const who = [...new Set(now.pairs.flatMap(p => [p[0], p[1]]))].filter(i => !LAST[i]).sort((a, b) => D.items[a].n.localeCompare(D.items[b].n));
+  const who = [...new Set(low().pairs.flatMap(p => [p[0], p[1]]))].filter(i => !LAST[i]).sort((a, b) => D.items[a].n.localeCompare(D.items[b].n));
   if (!who.includes(partner)) partner = 0;
-  document.getElementById('panel').innerHTML = `<div class="fight">${views().length > 1 ? `<label><span>fight</span><select id="view">${views().map(v => `<option value="${v.id}"${v.id === view ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>` : ''}<label id="whereBox"><span>where</span><select id="where"${tab === 'races' ? ' disabled hidden' : ''}>${PLACES.map(g => `<optgroup label="${g[0]}">${g[1].map(p => { const i = n++; return `<option value="${i}"${i === place ? ' selected' : ''}>${esc(p[0])}</option>`; }).join('')}</optgroup>`).join('')}</select></label><label><span>against</span><select id="foe">${foes()}</select></label>${tab === 'pairs' ? `<label><span>with</span><select id="with"><option value="0">any trinket</option>${who.map(i => `<option value="${i}"${i === partner ? ' selected' : ''}>${esc(D.items[i].n)}</option>`).join('')}</select></label>` : ''}${tab !== 'races' ? `<label class="tick"><input type="checkbox" id="slow"${noSlow ? ' checked' : ''}><span>leave out trinkets with a cooldown of 10 minutes or more</span></label>` : now.races.some(r => 'h' in r[2]) ? `<label class="tick"><input type="checkbox" id="short"${short ? ' checked' : ''}><span>3% under the hit cap</span></label>` : ''}</div><p class="gap" id="gap"></p><p class="lead">${LEAD[tab]}</p>${now.flat ? `<p class="lead">The sim’s own rotation for this build ${now.dps < build.views['1-180'].dps ? 'does less damage here than against one enemy' : 'hardly gains from extra enemies'}, so treat this view as a rough guide.</p>` : ''}<div class="key" id="key"></div><ul class="rows" id="rows"></ul><button class="all" id="all" type="button"></button><div class="last" id="last"></div>`;
+  document.getElementById('panel').innerHTML = `<div class="fight">${views().length > 1 ? `<label><span>fight</span><select id="view">${views().map(v => `<option value="${v.id}"${v.id === view ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>` : ''}<label id="whereBox"><span>where</span><select id="where"${tab === 'races' ? ' disabled hidden' : ''}>${PLACES.map(g => `<optgroup label="${g[0]}">${g[1].map(p => { const i = n++; return `<option value="${i}"${i === place ? ' selected' : ''}>${esc(p[0])}</option>`; }).join('')}</optgroup>`).join('')}</select></label><label><span>against</span><select id="foe">${foes()}</select></label>${tab === 'pairs' ? `<label><span>with</span><select id="with"><option value="0">any trinket</option>${who.map(i => `<option value="${i}"${i === partner ? ' selected' : ''}>${esc(D.items[i].n)}</option>`).join('')}</select></label>` : ''}${tab !== 'races' ? `<label class="tick"><input type="checkbox" id="slow"${noSlow ? ' checked' : ''}><span>leave out trinkets with a cooldown of 10 minutes or more</span></label>` : ''}${(tab === 'races' ? now.races.some(r => 'h' in r[2]) : now.h) ? `<label class="tick"><input type="checkbox" id="short"${short ? ' checked' : ''}><span>3% under the hit cap</span></label>` : ''}</div><p class="gap" id="gap"></p><p class="lead">${LEAD[tab]}</p>${now.flat ? `<p class="lead">The sim’s own rotation for this build ${now.dps < build.views['1-180'].dps ? 'does less damage here than against one enemy' : 'hardly gains from extra enemies'}, so treat this view as a rough guide.</p>` : ''}<div class="key" id="key"></div><ul class="rows" id="rows"></ul><button class="all" id="all" type="button"></button><div class="last" id="last"></div>`;
   if (tab === 'races') document.getElementById('whereBox').hidden = true;
   drawRows();
 }
 const views = () => D.views.filter(v => v.id in build.views);
 const missing = c => ({ mage: 1, warlock: 1, priest: 1 }[c] || ['balance', 'elemental'].includes(build.id)) ? "Burst of Knowledge, the Left Tusk of Umbrinoth's bonus hit on demons, Barov Peasant Caller, Six Demon Bag and Ramstein's Lightning Bolts" : "Fingerbreaker Stamp, Barov Peasant Caller, Six Demon Bag, Ramstein's Lightning Bolts and the two ancestor trinkets";
+function hitNote() {                              // where this build's gear sits against the hit cap before any trinkets, and what that does to trinkets with hit
+  const s = build.short, by = Math.abs(s) + '%', past = build.two ? 'hit past the cap only helps your white hits' : 'hit past the cap adds nothing';
+  if (s >= 2.5) return `Before trinkets, the sim’s gear for this build is ${by} under the hit cap, so all the hit on a trinket counts. If you’re already at the cap, trinkets with hit are worth less than this.`;
+  return `Before trinkets, the sim’s gear for this build is ${Math.abs(s) < .3 ? 'at the hit cap' : by + (s > 0 ? ' under the hit cap' : ' over the hit cap')}, and ${past}.${Object.values(build.views).some(v => v.h) ? ' Tick “3% under the hit cap” if you’re short of hit, as trinkets that have it can move up.' : ''}`;
+}
 function drawBuild() {
   const art = build.cls === 'warlock' ? 'hex' : 'spec';
   page.innerHTML = `<div class="in"><div class="top"><div><h1>${esc(build.name)} ${build.build ? `<small>${esc(build.build)}</small>` : ''}</h1><p>${now.dps.toLocaleString('en-GB')} damage a second in ${build.id === 'cat' ? "the sim's cat gear, which has no raid drops" : "the sim's best gear"}, ${esc((D.views.find(v => v.id === view) || D.views[0]).name)}</p><label class="swap"><select id="spec" aria-label="Change spec">${classes().map(([c, bs]) => `<optgroup label="${c}">${bs.map(b => `<option value="${b.id}"${b === build ? ' selected' : ''}>${esc(full(b))}</option>`).join('')}</optgroup>`).join('')}</select></label> <a class="do go" href="${TRAINERS}${TRAINER[build.id] || build.id}.html">Practice this rotation</a></div><img src="art/${art}.webp" alt=""></div>
 <div class="tabs" role="tablist">${TABS.map(t => `<button type="button" role="tab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><section class="panel" id="panel"></section></div>
-<div class="in notes"><div><h2>your gear can change the order</h2><p>These are for the sim's best gear and its own rotation. Under the hit cap, a trinket with hit can beat ones above it here, and the same goes for pairs. A gap of a point or two is as good as a tie. Trinkets with a long cooldown say so, and won’t be ready for every pull.</p>${GUIDES[build.id] ? `<p><a href="${DISCORD}" target="_blank" rel="noopener">The ${GUIDES[build.id]} guide is in the Discord</a></p>` : ''}</div><div><h2>what's in here</h2><p>Trinkets you can get now, against level 63 targets. Made with wowsims for WoW Forever, version ${esc(D.sim)}, ${esc(D.made)}. The sim still marks its specs as alpha.</p><p>The sim doesn't work out ${missing(build.cls)}, so they're missing or too low.</p></div></div>`;
+<div class="in notes"><div><h2>your gear can change the order</h2><p>These are for the sim's best gear and its own rotation. ${hitNote()} Swapping other gear to suit a trinket isn’t worked out here. A gap of a point or two is as good as a tie. Trinkets with a long cooldown say so, and won’t be ready for every pull.</p>${GUIDES[build.id] ? `<p><a href="${DISCORD}" target="_blank" rel="noopener">The ${GUIDES[build.id]} guide is in the Discord</a></p>` : ''}</div><div><h2>what's in here</h2><p>Trinkets you can get now, against level 63 targets. Made with wowsims for WoW Forever, version ${esc(D.sim)}, ${esc(D.made)}. The sim still marks its specs as alpha.</p><p>The sim doesn't work out ${missing(build.cls)}, so they're missing or too low.</p></div></div>`;
   drawPanel();
 }
 const full = b => b.name + (b.build ? ', ' + b.build : '');
@@ -134,7 +141,7 @@ page.addEventListener('change', e => {
   const v = e.target.value;
   if (e.target.id === 'spec') { location.hash = v; return; }
   if (e.target.id === 'view') { view = v; now = build.views[v]; drawBuild(); return; }
-  if (e.target.id === 'short') short = e.target.checked;
+  if (e.target.id === 'short') { short = e.target.checked; drawPanel(); document.getElementById('short').focus(); return; }
   if (e.target.id === 'slow') noSlow = e.target.checked;
   if (e.target.id === 'where') place = +v; if (e.target.id === 'foe') foe = v; if (e.target.id === 'with') partner = +v;
   drawRows();
