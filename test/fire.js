@@ -52,6 +52,7 @@ assert.deepStrictEqual([abCost({ ab: 0 }), abCost({}), abCost({ abLeft: 1 })], [
 s = fight({ bar: 1 }); const before = s.mana; E.press(s, 'am'); assert.ok(near(s.cast.end - s.t, 2.5) && s.mana === before && !E.barrage(s));
 s = fight({ bar: 1, guard: true }); E.press(s, 'am'); go(s, 1.6); assert.ok(!E.press(s, 'scorch').ok && s.cast.id === 'am');
 s = fight({ bar: 1 }); E.press(s, 'am'); go(s, 1.6); E.press(s, 'scorch'); assert.strictEqual(s.cast.id, 'scorch'); assert.strictEqual(s.st.clips, 1);
+s = fight({ fb: 0.3 }); assert.ok(E.press(s, 'fb').queued); E.press(s, 'scorch'); assert.ok(s.cast && !s.queue, 'a newer press takes the place of the one that was waiting'); go(s, 1); assert.ok(s.cast || s.log.length < 3, 'and the old one does not go off in the middle of it');
 s = fight({ bar: 1 }); E.press(s, 'am'); go(s, 2.2); assert.ok(E.press(s, 'scorch').queued); go(s, 0.5); assert.strictEqual(s.st.clips, 0);
 
 // Combustion: crit chance up with each fire hit, gone after three crits (four with five pieces of the tier set), its cooldown from then

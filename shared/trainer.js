@@ -326,23 +326,24 @@
 
   // ---- the fight
   var pullAt = 0, from0 = -3;
-  var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {};
+  var running = false, paused = false, s = null, seed = 0, t0 = 0, now = 0, fightNo = 0, judged = [], want = null, wantAt = -9, slipHint = false, lastKey = 0, wasExec = false, autoKeys = {}, casts = {}, walked = 0;      // walked: how far into the fight the player's own walking has been worked out, since a press moves now on between frames
   // Watching: the list plays the fight in the player's place, at the moment it wants each press. look/look.js has the button, the pause and the half speed.
   var WATCH = window.WATCH = window.WATCH || {}, watching = false, lastFrame = 0;
   WATCH.begin = function () { start(true); };
+  var raf = 0; function loop() { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }      // one drawing loop, however quickly a new fight follows a stop
   function start(watch) {
     if (!ready || running) return;
     watching = WATCH.on = WATCH.was = watch === true; WATCH.paused = false; lastFrame = performance.now();
     if (rebinding) $('rebind').onclick();      // Start while changing keys: leave that mode and begin, where it used to do nothing
     audio(); fightNo++; if (document.activeElement) document.activeElement.blur();
-    seed = 1 + Math.floor(Math.random() * 2e9); told = null; idleFrom = null; judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
+    seed = 1 + Math.floor(Math.random() * 2e9); told = null; idleFrom = null; summed = null; judged = []; want = null; wantAt = -9; slipHint = false; lineReset(); wasExec = false; autoKeys = {}; casts = {}; lastKey = 0; heldTo = -9;
     weaves = []; weaveAt = 0; weaveOwn = walkMine = false; tookAt = null; lastDist = null; if (arena) { arena.reset(); $('weaveLine').textContent = ''; $('weaveLine').className = ''; $('stepHint').textContent = ''; }
     s = call('start', { seed: seed }); from0 = ownPull() ? Math.min(-3, pullAt - 3) : -3; s = call('advance', { to: from0 });
-    now = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
+    now = walked = from0; t0 = performance.now() - from0 * 1000; running = true; paused = false;
     $('summary').className = 'panel'; $('feed').innerHTML = ''; $('fct').innerHTML = ''; $('stop').classList.add('on'); $('start').disabled = $('tStart').disabled = true; document.body.classList.remove('fought'); $('coach').className = '';
     track.forEach(function (o) { o.was = o.seen = false; o.end = 0; });
     if (arena) { arena.place(s.dist); if (opt.walker === 'own' && !watching) takeWalk(true); }
-    say(watching ? 'The list plays this one. Each press shows here with its line from the list.' : arena ? (walkMine ? 'You start ' + Math.round(s.dist) + ' yards away. The walking is yours.' : 'The walking is done for you. Watch when it goes in and out, and press a movement key to take it over.') : ownPull() ? pullText() : SPEC.opener || '', 'note'); requestAnimationFrame(frame);
+    say(watching ? 'The list plays this one. Each press shows here with its line from the list.' : arena ? (walkMine ? 'You start ' + Math.round(s.dist) + ' yards away. The walking is yours.' : 'The walking is done for you. Watch when it goes in and out, and press a movement key to take it over.') : ownPull() ? pullText() : SPEC.opener || '', 'note'); loop();
   }
   function pullText() {      // what to press in the countdown, in the list's order
     var n = {}, l = []; SPEC.pull.forEach(function (id) { var x = SPEC.names[id]; if (!n[x]) { n[x] = 0; l.push(x); } n[x]++; });
@@ -362,7 +363,7 @@
     lastKey = now;
     if (arena && arena.away() && info[k].range > 0) { tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90); refuse('You are facing the wrong way!'); return; }
     tile[k].el.classList.add('flash'); setTimeout(function () { tile[k].el.classList.remove('flash'); }, 90);
-    now = Math.max(now, (performance.now() - t0) / 1000);
+    away(); now = Math.max(now, (performance.now() - t0) / 1000);
     s = step(now);
     if (racial() && pickd.racial === B[k].id) { var own = s.b.filter(function (x) { return x.key === k; })[0]; if (own && !own.why && own.r <= s.t + 0.4) act(byId[racial()]); }
     // A press the list itself would make at this moment, by what can be known now. If it goes in or is queued, it is not marked
@@ -467,22 +468,23 @@
     $('coachTip').innerHTML = tipFor(e.want) ? 'From the list: ' + tipFor(e.want) : ''; $('coach').className = 'on';
   }
   var pausedAt = 0;
-  function resume() { if (!paused) return; paused = false; t0 += performance.now() - pausedAt; $('coach').className = ''; requestAnimationFrame(frame); }
+  function resume() { if (!paused) return; paused = false; t0 += performance.now() - pausedAt; $('coach').className = ''; loop(); }
   $('coachGo').onclick = resume; $('start').onclick = start; $('stop').onclick = function () { finish(true); };
 
   function frame() {
     if (!running || paused) return;
     var at = performance.now(), lap = Math.min(0.1, (at - lastFrame) / 1000), real = (at - t0) / 1000; lastFrame = at;
-    if (watching) { if (WATCH.paused) { requestAnimationFrame(frame); return; } real = now + lap * (WATCH.rate || 1); t0 = at - real * 1000; }
-    if (real - now > 1.5) { t0 += (real - now - 0.05) * 1000; real = now + 0.05; }      // the tab was hidden: carry on from where it was
-    var dt = real - now; now = real; s = step(now); after(); if (arena) { arena.tick(now, dt, s.spd || 7); if (arena.moving()) lastKey = now; weaving(); arena.draw(); }
+    if (watching) { if (WATCH.paused) { loop(); return; } real = now + lap * (WATCH.rate || 1); t0 = at - real * 1000; }
+    if (away()) real = now + 0.05;
+    var dt = Math.max(0, real - walked); now = walked = real; s = step(now); after(); if (arena) { arena.tick(now, dt, s.spd || 7); if (arena.moving()) lastKey = now; weaving(); arena.draw(); }
     idleWatch();
     if (now - wantAt > 0.12 && now > (ownPull() ? from0 : -0.4)) { wantAt = now; want = lined() ? lineAsk() : call('next', { seed: seed, to: askAt(), count: 4, luck: 1 + judged.length }); if (arena) { stepWant = want && want.length && (want[0].key === 'in' || want[0].key === 'out') ? want[0] : null; want = presses(want); } if (!watching) autos(); }
     if (watching) listPlays();
     events(); paint();
     if (!s.over && !watching && now - Math.max(0, lastKey) > 25) { finish(true, 'No key for 25 seconds, so the fight was stopped.'); return; }
-    if (s.over) finish(false); else requestAnimationFrame(frame);
+    if (s.over) finish(false); else loop();
   }
+  function away() { var gap = (performance.now() - t0) / 1000 - now; if (watching || !(gap > 1.5)) return false; t0 += (gap - 0.05) * 1000; return true; }      // the tab was hidden: carry on from where it was
   function askAt() { return ownPull() ? now : Math.max(0, now); }
   // buttons the person has handed over: pressed the moment the list wants them
   function autos() {

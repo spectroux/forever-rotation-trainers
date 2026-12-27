@@ -4,6 +4,8 @@
 
 - Infographics and guides: raid cheat sheets for Arcane Fire, Fire and Frost, with a picture for each part and a few lines of the guide under it. They have a tab at the top of every page and a place on the front page.
 - The front page shows what's in the Discord, channel by channel.
+- Fixed: a new fight could show the last one's results; walking on the hunter pages got slower while you pressed keys; on Fire a waiting Fire Blast could still go off after you had moved on to another spell; a quick stop and start could run the drawing twice; keys pressed between two frames are judged by the moment you pressed them.
+- With "Gem alone" chosen, phone mode has the robe's own button. Enter and Space work the button you reached with Tab, and screen readers hear which setting is chosen.
 - Ko-fi: a link at the top of every page, a line after a fight, and a sleeping bear on the front page.
 - Phone mode, on every trainer: the fight sideways, with big buttons down both sides for your thumbs. It turns itself, so rotation lock can stay on. Cooldowns that go with a spell share its button (Presence of Mind with Arcane Wrath, Inner Focus with Mind Blast), as do stances, seals and totems, and you can split them again. Phones get asked once whether to try it, and there's a button for it after that.
 - The bars on every trainer are laid out like my own UI: the same sizes, font and colours, your frame and your target's either side of the cooldowns, and the spell's picture on the cast bar. "Frames" in the settings swaps class colour for dark.

@@ -224,7 +224,7 @@
     r.feed = function (s) {
       var t = s.t, pool = s.men || s.mrage; if (r.start == null) r.start = t;
       var last = r.power[r.power.length - 1], have = s.men ? s.en : s.mrage ? s.rage : s.mana;
-      if (!last || t - last[0] >= 0.1 || s.cp !== last[2]) r.power.push([+t.toFixed(2), pool ? +have.toFixed(1) : Math.round(have), s.men ? s.cp : 0]);
+      if (!last || t - last[0] >= 0.1 || (s.men ? s.cp : 0) !== last[2]) r.power.push([+t.toFixed(2), pool ? +have.toFixed(1) : Math.round(have), s.men ? s.cp : 0]);
       r.max = s.men || s.mrage || s.mmana; r.res = s.men ? 'Energy' : s.mrage ? 'Rage' : 'Mana'; r.pool = !!pool; r.points = !!s.men;
       s.b.forEach(function (b) {
         var c = cd[b.key]; if (b.cd <= 1.6) return;

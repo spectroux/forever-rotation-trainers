@@ -147,6 +147,13 @@
   function holdOrGo() { WATCH.paused = !WATCH.paused; hold.firstChild.data = WATCH.paused ? 'Carry on' : 'Pause'; }
   show.onclick = begin; hold.onclick = function () { this.blur(); holdOrGo(); };
   slow.onclick = function () { this.blur(); WATCH.rate = WATCH.rate === 1 ? 0.5 : 1; slow.textContent = WATCH.rate === 1 ? 'Half speed' : 'Full speed'; };
+  // Enter and Space work the button or link you reached with Tab; the rest of the time they belong to the trainer.
+  var tabbed = false; window.addEventListener('pointerdown', function () { tabbed = false; }, true);
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Tab') { tabbed = true; return; }
+    if (!tabbed || fighting || !/^(Enter|NumpadEnter|Space)$/.test(ev.code) || document.body.classList.contains('binding') && document.activeElement !== rebind) return;
+    if (document.activeElement && document.activeElement.matches('button, a[href], summary, select, input')) ev.stopImmediatePropagation();
+  }, true);
   window.addEventListener('keydown', function (ev) { if (!WATCH.on || ev.code !== 'Space' || ev.ctrlKey || ev.altKey || ev.metaKey) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) holdOrGo(); }, true);
   if (sim) { var showBig = make('button', 'btn watch', 'Watch a fight'); showBig.onclick = begin; $('#tStart').insertAdjacentElement('afterend', showBig); }
   // The pages that run the sim keep their first panel round the fight, because theatre mode pins that panel over the window.
@@ -214,11 +221,14 @@
     all('.watch').forEach(function (b) { b.disabled = start.disabled || /^(Loading|Could)/.test(start.textContent); });
     if (on === fighting) return;
     document.body.classList.toggle('watching', on && !!WATCH.on); again.textContent = WATCH.was ? 'Your turn' : 'Go again'; hold.firstChild.data = 'Pause';
-    fighting = on; document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = links.inert = on;
+    fighting = on; if (on && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); document.body.classList.toggle('fighting', on); if (on && open()) drawer(false); head.inert = links.inert = on;
     if (!sim) (on ? screen : go).insertBefore(start, on ? null : go.firstChild);      // this button is also how you stop
     if (!on) { document.body.classList.add('played'); return; }
     var box = stage.getBoundingClientRect(); if (!document.body.classList.contains('theatre') && (box.top < 0 || box.bottom > innerHeight)) stage.scrollIntoView();
   }
+  // the chosen setting is told to screen readers as well as shown by colour
+  function pressed() { all('.seg button').forEach(function (b) { var v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); }
+  all('.controls, details.more').forEach(function (c) { new MutationObserver(pressed).observe(c, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }); }); pressed();
   new MutationObserver(watch).observe(start, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true });
   new MutationObserver(watch).observe(rebind, { childList: true, characterData: true, subtree: true });
   if (sim) new MutationObserver(watch).observe(stop, { attributes: true, attributeFilter: ['class'] });

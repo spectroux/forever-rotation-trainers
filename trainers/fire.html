@@ -742,7 +742,8 @@ var Engine = (function () {
       s.queue = { id: id, at: busy, want: advise(s), alt: advise(s, view(s, true), true).id, early: hard > s.t };
       return { ok: true, queued: true };
     }
-    return begin(s, id);
+    var gone = begin(s, id); if (gone.ok) s.queue = null;      // one spell waits at a time, and a newer press takes its place
+    return gone;
   }
 
   // Esc. A cast in progress stops, as in the game: nothing is paid, and its press counts neither for nor against you. A channel stops
@@ -878,7 +879,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   var keys = Object.assign({}, DEFAULT_KEYS, saved.keys || {});
   // Rank 1 Fireball came later: where 7 is already bound to something else, it starts without a key.
   if (saved.keys && saved.keys.r1 == null) ROW.forEach(function (id) { if (id !== 'r1' && keys[id] === keys.r1) keys.r1 = ''; });
-  var s = null, running = false, last = 0, hintOn = false, rebinding = false, listenFor = null, parCache = {}, shown = 0, seenEv = 0;
+  var s = null, running = false, last = 0, raf = 0, hintOn = false, rebinding = false, listenFor = null, parCache = {}, shown = 0, seenEv = 0;
   var MAIN = ['fb', 'comb'], UTILITY = ['evo', 'gem', 'robe', 'race'], CONSUM = ['pot'];
   var BUFFS = [['heat', 'HU', 'fire'], ['bar', 'MB', 'arcane'], ['ch', 'AB', 'arcane'], ['comb', 'Comb', 'fire'], ['cc', 'CC', 'util'], ['race', 'Race', 'util']];
 
@@ -1212,8 +1213,15 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function flash(id) {
     [icons[id], keyBtn[id]].forEach(function (o) { if (!o) return; o.el.classList.add('flash'); setTimeout(function () { o.el.classList.remove('flash'); }, 90); });
   }
+  function loop() { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }      // one drawing loop, however quickly a new fight follows a stop
+  // A key goes in between two frames: bring the fight up to that moment first, so a press is judged by what is true now.
+  function catchUp() {
+    var at = performance.now(), dt = (at - last) / 1000; if (document.hidden || !(dt > 0) || dt > 2) return;
+    last = at; E.advance(s, s.t + dt); showNew();
+  }
   function doPress(id) {
     if (!running || paused || watching) return;
+    catchUp(); if (paused || s.over) return;
     lastKeyT = s.t;
     if (id === 'gem' && opt.gemRobe && E.press(s, 'robe').ok) flash('robe');        // one key for both, as a mana macro has it
     var n = s.log.length, r = E.press(s, id);
@@ -1224,6 +1232,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   // Esc drops the cast, the channel or the queued press, and never ends the fight: the Stop button does that.
   function stopCast() {
     if (watching) return;
+    catchUp(); if (paused || s.over) return;
     lastKeyT = s.t;
     var r = E.cancel(s);
     if (!r.ok) { say('Nothing to cancel. The Stop button ends the fight.', 'note'); return; }
@@ -1244,12 +1253,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
     $('feed').innerHTML = ''; $('summary').className = 'panel'; $('start').textContent = 'Stop'; $('start').blur();
     say('Pyroblast ' + E.castTime(s, 'pyro').toFixed(1) + ' seconds before the pull, then Fire Blast.', 'note');
     if (watching) say('The list plays this one. Each press shows here.', 'note');
-    requestAnimationFrame(frame);
+    loop();
   }
   function frame(now) {
     if (!running) return;
-    if (paused || watching && WATCH.paused) { last = now; requestAnimationFrame(frame); return; }
-    var dt = (now - last) / 1000; last = now;
+    if (paused || watching && WATCH.paused) { last = now; loop(); return; }
+    var dt = Math.max(0, now - last) / 1000; last = Math.max(last, now);
     if (document.hidden || dt > 2) dt = 0;       // the tab was away: do not run the fight on without you
     if (watching) listPlays(dt * (WATCH.rate || 1)); else E.advance(s, s.t + dt);
     Fx.play(s, S);
@@ -1273,7 +1282,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     }
     if (!watching && !paused && !s.over && s.t - lastKeyT > IDLE_STOP) { abandon(); return; }
     paint();
-    if (s.over) finish(false); else requestAnimationFrame(frame);
+    if (s.over) finish(false); else loop();
   }
 
   function paintIcon(o, id, row) {
@@ -1526,10 +1535,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
   if (location.search.indexOf('debug') >= 0) window.trainer = { state: function () { return s; }, press: doPress };   // for checking the pictures
 })();
 </script>
-<script src="../look/look.js?v=f89fe1ef" data-trainer="fire"></script>
+<script src="../look/look.js?v=c6abea8d" data-trainer="fire"></script>
 <script src="../shared/older.js?v=3f455a9a"></script>
 <script src="../shared/export.js?v=646e75b9"></script>
-<script src="../shared/timeline.js?v=292f9029"></script>
-<script src="../look/phone.js?v=42c2bcc4"></script>
+<script src="../shared/timeline.js?v=d4bacddc"></script>
+<script src="../look/phone.js?v=c96f7989"></script>
 </body>
 </html>

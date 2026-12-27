@@ -79,7 +79,8 @@
 
   // ---- taking the icons, and putting them back
   function shown(e) { return getComputedStyle(e).display !== 'none'; }
-  function fits(e) { return shown(e) && !e.classList.contains('combo') && !/^Robe/.test(e.title); }
+  function fits(e) { return shown(e) && !e.classList.contains('combo') && (!/^Robe/.test(e.title) || alone()); }
+  function alone() { var b = doc.querySelector('#optGemRobe .on'); return !!b && /alone/.test(b.textContent); }      // the robe has its own button only when the gem's key doesn't use it too
   function take() {
     var a, b, n = BIG[here];
     if (n) { b = all('#keys .ic'); a = b.splice(0, n).filter(fits); b = b.filter(fits); }
