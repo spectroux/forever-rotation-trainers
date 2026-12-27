@@ -4,7 +4,7 @@
 
 - Infographics and guides: raid cheat sheets for Arcane Fire, Fire and Frost, with a picture for each part and a few lines of the guide under it. They have a tab at the top of every page and a place on the front page.
 - The front page shows what's in the Discord, channel by channel.
-- The bear is in the meadow, and the mage has a new sabre.
+- The Discord part of the front page is much shorter.
 - The game's icons load from this site, so your browser no longer asks Wowhead for them.
 - The add-ons have bigger pictures you can zoom into, and spectroux UI shows a whole screen.
 - A link to the site shows a preview of all of it: trainers, guides, add-ons and sim charts.
