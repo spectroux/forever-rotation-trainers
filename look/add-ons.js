@@ -3,17 +3,20 @@
   'use strict';
   var DISCORD = 'https://discord.gg/4pSBaJEktU', look = document.currentScript.getAttribute('src').split('add-ons.js')[0];
   var LIST = [      // class, name, where it stands, words, picture [file, width, height, what it shows], links [address, words]; the first link is the button,
-                   // then the bigger pictures [tab, file, width, height, what it shows], which open over the page
+                   // then the bigger pictures [tab, file, width, height, what it shows], which open over the page, and last
+                   // a label on the card's picture, for something that isn't in the download yet
     ['cue', 'Blast Cue', 'Out now, free', 'For mages. One bar that names your next spell, and tells you when to stop building Arcane Blast.',
       ['blast-cue.png', 660, 230, 'The bar saying Arcane Blast, then Fireball, then Arcane Missiles.'], [['https://www.curseforge.com/wow/addons/blast-cue', 'Get it on CurseForge'], ['https://addons.wago.io/addons/blast-cue', 'or Wago']],
       [['arcane', 'cue-bar.webp', 760, 660, 'Arcane Fire: the bar names the spell, and fills up as your Arcane Blast stacks do.'],
        ['fire and frost', 'cue-fire-frost.webp', 760, 560, 'Fire gets the six seconds between Fire Blasts. Frost gets Winter\'s Chill as five pips.'],
        ['settings', 'cue-window.webp', 920, 1200, 'Pick your stack number for each boss, and which spells it names.']]],
-    ['pocket', 'Pocket Tweaks', 'Out now, free', 'Small fixes in one window, for any class: trinket swaps, a low health warning, trade chat without the repeats. Each one is off until you tick it.',
-      ['pocket-tweaks.webp', 460, 460, 'A patched pocket with a spanner sticking out.'], [['https://github.com/spectroux/PocketTweaks/releases/latest', 'Get it on GitHub'], ['https://addons.wago.io/addons/pocket-tweaks', 'or Wago']],
-      [['the tweaks', 'pocket-window.webp', 692, 930, 'Every tweak in one window, with a search box. This is with most of them ticked.'],
+    ['pocket', 'Pocket Tweaks', 'Out now, free', 'Small fixes in one window, for any class: trinket swaps, a low health warning, trade chat without the repeats. Each one is off until you tick it.</p><p>Coming in the next version: pick your two trinkets for every boss in one window, and they go on by themselves before the pull.',
+      ['pocket-trinkets.webp', 1920, 1232, 'A window with every boss of a raid in order, and the two trinkets picked for each one.'], [['https://github.com/spectroux/PocketTweaks/releases/latest', 'Get it on GitHub'], ['https://addons.wago.io/addons/pocket-tweaks', 'or Wago']],
+      [['trinkets (next version)', 'pocket-trinkets.webp', 1920, 1232, 'Coming in the next version: your two trinkets for every boss, picked in one window.'],
+       ['on screen (next version)', 'pocket-trinkets-screen.webp', 1034, 868, 'Coming in the next version: a pop-up as a pair goes on, and two buttons you can keep on screen.'],
+       ['the tweaks', 'pocket-window.webp', 692, 930, 'Every tweak in one window, with a search box. This is with most of them ticked.'],
        ['character window', 'pocket-character.webp', 1560, 874, 'The character window, with enchants and item levels beside your gear.'],
-       ['graphics presets', 'pocket-graphics.webp', 690, 918, 'Graphics presets: it shows what will change first, and one click puts your own settings back.']]],
+       ['graphics presets', 'pocket-graphics.webp', 690, 918, 'Graphics presets: it shows what will change first, and one click puts your own settings back.']], 'coming in the next version'],
     ['ui', 'spectroux UI', 'Coming soon, free', 'The whole interface I play with: bars, frames, cooldowns and meters in one dark, flat style. Built on EllesmereUI.',
       ['spectroux-ui.webp', 1200, 675, 'A mage throwing a fireball at a pirate on a beach, with the whole interface on screen.'], [[DISCORD, 'Follow along in the Discord']],
       [['the whole screen', 'ui-full.webp', 3840, 2160, 'My screen in the dark look. Zoom in for a closer look at any corner.'],
@@ -23,7 +26,7 @@
   ];
   var box = document.getElementById('add-ons'); box.insertAdjacentHTML('beforeend', LIST.map(function (a, n) {
     var pic = a[4];
-    return '<article class="' + a[0] + '"><button type="button" class="look" data-n="' + n + '" aria-label="' + a[1] + ': see bigger pictures"><img src="' + look + 'add-ons/' + pic[0] + '" width="' + pic[1] + '" height="' + pic[2] + '" loading="lazy" alt="' + pic[3] + '"><span>see ' + a[6].length + ' bigger pictures</span></button><div><h3>' + a[1] + '</h3><p class="state">' + a[2] + '</p><p>' + a[3] + '</p><p class="get">' +
+    return '<article class="' + a[0] + '"><button type="button" class="look" data-n="' + n + '" aria-label="' + a[1] + ': see bigger pictures"><img src="' + look + 'add-ons/' + pic[0] + '" width="' + pic[1] + '" height="' + pic[2] + '" loading="lazy" alt="' + pic[3] + '">' + (a[7] ? '<em>' + a[7] + '</em>' : '') + '<span>see ' + a[6].length + ' bigger pictures</span></button><div><h3>' + a[1] + '</h3><p class="state">' + a[2] + '</p><p>' + a[3] + '</p><p class="get">' +
       a[5].map(function (l, i) { return '<a' + (i ? '' : ' class="do"') + ' href="' + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a>'; }).join(' ') + '</p></div></article>';
   }).join(''));
 

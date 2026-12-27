@@ -1,6 +1,7 @@
 /* The add-on pictures and their bigger versions, on the front page and under the sim charts (look/add-ons.js) */
 .things .look { display: block; position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: zoom-in; }
 .things .look span { display: block; padding: 8px 0 0; font-size: 17px; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 4px; color: #fff; }
+.things .look em { display: block; width: fit-content; padding: 6px 14px; background: #ffb648; color: #000; font-size: 16px; font-style: normal; font-weight: 700; }
 .things .look:hover span { text-decoration-thickness: 3px; }
 .things .look:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .closer-on { overflow: hidden; }

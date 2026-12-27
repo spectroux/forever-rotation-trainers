@@ -235,8 +235,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 .foot .things p { max-width: 46ch; }
 .foot .things .state { margin-top: 4px; font-weight: 700; color: var(--c); }
 .things .cue { --c: #ff8a3d; } .things .pocket { --c: #ffb648; } .things .ui { --c: #5fd3f0; }
-.things .pocket img { background: #451737; }
-.things .ui img { height: auto; }
+.things :is(.pocket, .ui) img { height: auto; }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .get .do { padding: 9px 16px; background: #fff; color: #000; font-weight: 700; text-decoration: none; }
 
