@@ -12,7 +12,7 @@ for (const f of pages) {
   for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#)([^"#]+)[^"]*"/g)) assert.ok(fs.existsSync(at(link)), f + ' links to ' + link);
   for (const [, src] of html.matchAll(/<(?:script src|link rel="(?:stylesheet|icon)" href)="([^"?]+)/g)) assert.ok(fs.existsSync(at(src)), f + ' loads ' + src);
   assert.ok(stamp(html, f) === html, f + ' links to the scripts and styles as they are now, and has its preview tags: run node tools/stamp.js');
-  if (['index.html', 'charts/index.html', 'guides/index.html'].includes(f)) continue;
+  if (['index.html', 'charts/index.html'].includes(f)) continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
   // A test page asks search engines to skip it, works at its own address, and nothing here points to it.
@@ -45,9 +45,6 @@ for (const f of [...pages, ...scripts, 'charts/app.js']) {
   for (const [, name] of text.matchAll(/["'/]((?:spell|ability|inv|racial|race|classicon|hunter|warlock)_[a-z0-9_-]+)(?=["'.])/g)) assert.ok(kept.has(name), f + ' uses ' + name + ', which is not in look/icons');
 }
 for (const i of Object.values(JSON.parse(read('charts/data.json')).items)) assert.ok(kept.has(i.ic), i.n + ' needs ' + i.ic + ' in look/icons');
-// The guides: every picture on the pages is there, and every one there is on a page.
-const shown = [home, read('guides/index.html')].flatMap((html) => [...html.matchAll(/<img src="(?:guides\/)?pictures\/([^"]+)"/g)].map((m) => m[1]));
-assert.deepStrictEqual([...shown].sort(), fs.readdirSync(path.join(root, 'guides/pictures')).sort());
 // Old addresses, from when every page was beside index.html: 404.html sends each one to its new place, with or without the .html.
 const mod = { exports: {} }; new Function('module', read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1])(mod);
 const moved = mod.exports, OLD = '/forever-rotation-trainers/';
@@ -57,6 +54,7 @@ for (const was of ['/', OLD]) {      // at spectroux.com, and with the folder fr
   assert.strictEqual(moved(was + 'arcane-fx.html'), '/trainers/arcane.html');
   assert.strictEqual(moved(was + 'sv-weave-walk.html'), '/trainers/sv-weave.html');
 }
+for (const was of ['/guides/', '/guides', '/guides/index.html', OLD + 'guides/']) assert.strictEqual(moved(was), '/#meadow');      // the guides are in the Discord
 for (const none of ['nothing.html', 'trainers/nothing.html', 'trainers/fire', 'constructor', 'nothing-light.html', '']) assert.strictEqual(moved('/' + none), '', none + ' goes nowhere');
 assert.strictEqual(moved(OLD), '/'); assert.strictEqual(moved(OLD + 'charts/'), '/charts/');
 assert.strictEqual(moved(OLD + '/example.com/'), '/example.com/', 'never leaves the site');

@@ -15,13 +15,14 @@
   var RENAMED = { 'arcane-fx': 'arcane', 'sv-weave-walk': 'sv-weave' };
   function moved(path) {      // the new address, or '' for a page that was never here
     var had = path.indexOf(OLD) === 0, rest = path.slice(had ? OLD.length : 1).replace(/^[\/\\]+/, '');
+    if (/^guides(\/|$)/.test(rest)) return '/#meadow';      // the guides are in the Discord, and this is the way in
     var m = rest.match(/^([\w-]+?)(?:\.html)?$/), id = m ? RENAMED.hasOwnProperty(m[1]) ? RENAMED[m[1]] : m[1] : '';
     if (TRAINERS.indexOf(id) >= 0) return '/trainers/' + id + '.html';
     if (LAB.indexOf(id) >= 0 || /-light$/.test(id) && TRAINERS.indexOf(id.slice(0, -6)) >= 0) return '/lab/' + id + '.html';
     return had ? '/' + rest : '';
   }
   if (typeof module !== 'undefined') { module.exports = moved; return; }
-  var to = moved(location.pathname); if (to) location.replace(to + location.search + location.hash);
+  var to = moved(location.pathname); if (to) location.replace(to.indexOf('#') < 0 ? to + location.search + location.hash : to);
 })();
 </script>
 <style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 24px; background: #0b0b0d; color: #eee; font: 18px/1.5 system-ui, sans-serif; } a { color: #5fd3f0; }</style>

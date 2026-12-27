@@ -32,7 +32,7 @@ The simulator itself, built for the browser, is in `shared/engine.js` for the te
 
 ## Spell icons
 
-The spell, item and racial icons in `look/icons` come from World of Warcraft, and so do the ones showing in the pictures of the add-ons, in `look/add-ons`, and in the infographics, in `guides/pictures`. The licence in [LICENSE](LICENSE) does not cover any of them. The icons belong to Blizzard Entertainment.
+The spell, item and racial icons in `look/icons` come from World of Warcraft, and so do the ones showing in the pictures of the add-ons, in `look/add-ons`. The licence in [LICENSE](LICENSE) does not cover any of them. The icons belong to Blizzard Entertainment.
 
 ## Fonts
 

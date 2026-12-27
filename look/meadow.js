@@ -1,4 +1,4 @@
-// The way into the Discord, on the front page and under the guides: the painted meadow, a button, and what each channel is for. Change the channels here and both pages follow.
+// The way into the Discord, on the front page: the painted meadow, a button, and what each channel is for.
 // Only channels that every member can see go in, and the one that catches spam bots stays out.
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
     ['the gate', [['📣', 'whats-new', 'new things to try'], ['🕯️', 'going-live', "when I'm live on Twitch"], ['📺', 'new-videos', 'guides, boss kills and shorts'], ['🗺️', 'infographics-and-guides', 'how to play a spec in pictures, with the why underneath']]],
     ['by candlelight', [['🌾', 'the long grass', 'a voice room'], ['🐕', 'on the nose', 'another voice room'], ['📚', 'the library', 'where you wake up if you go quiet']]]
   ];
-  document.getElementById('meadow').innerHTML = '<div class="dusk"><div class="sky in"><h2>come hang out in the meadow</h2><p>My Discord: one mage, some homemade WoW Forever tools and several animals. Find a toadstool and get comfy.</p>' +
+  document.getElementById('meadow').innerHTML = '<div class="dusk"><div class="sky in"><h2>come hang out in the meadow</h2><p>My Discord: one mage, the mage guides, some homemade WoW Forever tools and several animals. Find a toadstool and get comfy.</p>' +
     '<p class="get"><a class="do" href="https://discord.gg/4pSBaJEktU" target="_blank" rel="noopener">join the meadow</a></p></div></div>' +
     '<div class="rooms"><div class="in">' + ROOMS.map(function (r) {
       return '<section><h3>' + r[0] + '</h3><ul>' + r[1].map(function (c) { return '<li><i aria-hidden="true">' + c[0] + '</i><b>' + c[1] + '</b> <span>' + c[2] + '</span></li>'; }).join('') + '</ul></section>';

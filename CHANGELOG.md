@@ -2,14 +2,13 @@
 
 ## Unreleased
 
-- Infographics and guides: raid cheat sheets for Arcane Fire, Fire and Frost, with a picture for each part and a few lines of the guide under it. They have a tab at the top of every page and a place on the front page.
 - The front page shows what's in the Discord, channel by channel.
 - The Discord part of the front page is much shorter.
 - The game's icons load from this site, so your browser no longer asks Wowhead for them.
 - Pocket Tweaks: a first look at the trinket window in its next version.
 - The add-ons have bigger pictures you can zoom into, and spectroux UI shows a whole screen.
 - Every class has a dark page now. The hat, the heading and the spec buttons carry the class colour, so rogue and priest are easier on the eyes.
-- A link to the site shows a preview of all of it: trainers, guides, add-ons and sim charts.
+- A link to the site shows a preview of all of it: trainers, add-ons and sim charts.
 - Ko-fi: a link at the top of every page, a line after a fight, and a sleeping bear on the front page.
 - Phone mode, on every trainer: the fight sideways, with big buttons down both sides for your thumbs. It turns itself, so rotation lock can stay on. Cooldowns that go with a spell share its button (Presence of Mind with Arcane Wrath, Inner Focus with Mind Blast), as do stances, seals and totems, and you can split them again. Phones get asked once whether to try it, and there's a button for it after that.
 - The bars on every trainer are laid out like my own UI: the same sizes, font and colours, your frame and your target's either side of the cooldowns, and the spell's picture on the cast bar. "Frames" in the settings swaps class colour for dark.
