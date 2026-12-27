@@ -98,12 +98,13 @@
     e.preventDefault(); e.stopPropagation(); if (mine && !open()) drawer(true); $('#find').focus();
   }, true);
 
+  var KOFI = 'https://ko-fi.com/spectroux', MUG = '<svg viewBox="0 0 24 22" width="19" height="17" aria-hidden="true"><path d="M2 5H17V14Q17 20 11 20H8Q2 20 2 14ZM17 8H19Q22 8 22 11T19 14H17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>';
   // ---- the strip along the top of every page: the parts of the site, where to send feedback, then spectroux's other places
   var hasGuide = !!$('.guide'), charts = tag.dataset.page === 'charts', guides = tag.dataset.page === 'guides', TWO = { frost: 'frost-med' };      // the charts have two frost builds, and this is the trainer's
   function side(url, text, on) { return '<a href="' + url + '"' + (on ? ' aria-current="' + (mine ? 'true' : 'page') + '"' : '') + '>' + text + '</a>'; }
   var links = make('nav', 'links', '<div class="in"><p class="sides">' + side(root || './', 'rotation trainers', !charts && !guides) + side(root + 'charts/' + (mine ? '#' + (TWO[here] || here) : ''), 'sim charts', charts) + side(root + 'guides/' + (document.getElementById('meadow') || !hasGuide ? '' : '#' + here), 'guides', guides) + '</p>' +
     '<p class="ask"><span class="long">' + (hasGuide ? 'raid guide, feedback or reports?' : charts ? 'questions, or numbers that look wrong?' : 'any feedback or reports?') + '</span><span class="short">' + (hasGuide ? 'raid guide?' : 'feedback?') + '</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
-    away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux', 'github') + '</p></div>');
+    away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux', 'github') + '<a class="tip" href="' + KOFI + '" target="_blank" rel="noopener">' + MUG + 'ko-fi</a></p></div>');
   links.setAttribute('aria-label', 'Site'); document.body.insertBefore(links, document.body.firstChild);
   links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
 
@@ -185,6 +186,7 @@
   $('.controls', $('details.more[data-sec="look"]') || $('details.more')).appendChild(looks); frames();
   follow($('#pBar > i'), $('.uf', me)); follow($('#plateBar > i'), $('.uf', foe));
   rest.appendChild(make('p', 'plug fades', '<img src="' + root + 'look/add-ons/ui-bars.webp" width="670" height="205" alt="The same bars in the game."><span>like this UI? this is mine in game, in its dark look. it\'s free, and coming soon. ' + away(DISCORD, 'see more in the discord') + '</span>'));
+  rest.appendChild(make('p', 'tipline', 'was that useful? it\'s all free, and any support on ' + away(KOFI, 'ko-fi') + ' goes a long way.'));
 
   function section(title, cls2, nodes) { var s = make('section', cls2, title ? '<h2>' + title + '</h2>' : ''); nodes.forEach(function (n) { s.appendChild(n); }); rest.appendChild(s); return s; }
   var notes = all('aside .panel');

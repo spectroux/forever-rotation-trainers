@@ -105,3 +105,5 @@ footer h2{font-size:28px;line-height:1.15;font-weight:800}
 }
 .fight .tick{flex-basis:100%;width:100%;min-height:32px;cursor:pointer}.fight .tick span{width:auto;flex:1}.tick input{width:20px;height:20px;flex:none;margin:0;accent-color:#409a60}
 @media(max-width:999px){.links .long{display:none}.links .short{display:inline}}
+.places .tip{display:inline-flex;align-items:center;gap:7px;color:#ffc150;font-weight:700}
+@media(max-width:1080px){.links .long{display:none}.links .short{display:inline}}

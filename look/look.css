@@ -370,3 +370,11 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   .gang { margin-top: -30px; } .gang img { width: 178%; margin-left: -36%; }
   .rooms .in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
 }
+
+/* ---- Ko-fi: in the strip on every page, a band under the Discord, and a line once a fight is over */
+.places .tip { display: inline-flex; align-items: center; gap: 7px; color: #ffc150; font-weight: 700; }
+.tipjar { background: #16302f; border-top: 90px solid #25403b; color: #f3ead6; } .tipjar .in { display: flex; align-items: center; gap: 14px 26px; min-height: 150px; padding-block: 26px; }
+.tipjar img { width: 330px; height: auto; flex: none; margin: -90px 0 -26px; position: relative; } .tipjar .in > div { flex: 1; } .tipjar h2 { font-size: 38px; } .tipjar p, .foot .tipjar p { margin: 4px 0 0; color: #f3ead6; }
+.tipjar a { flex: none; padding: 13px 22px; background: #ffc150; color: #000; font-weight: 700; text-decoration: none; } .tipjar a:hover { background: #fff; }
+.tipline { display: none; margin: 0; } .played:not(.fighting) .tipline { display: block; } .tipline a { color: #ffc150; font-weight: 700; }
+@media (max-width: 760px) { .tipjar .in { flex-wrap: wrap; } .tipjar img { width: 250px; margin: -84px auto 0; } .tipjar .in > div { flex: 1 1 100%; } .tipjar h2 { font-size: 34px; } .tipjar a { flex: 1 1 100%; text-align: center; } }

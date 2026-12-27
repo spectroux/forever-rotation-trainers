@@ -13,5 +13,6 @@
     '<div class="gang"><img src="' + look + 'meadow.webp" width="1920" height="1080" loading="lazy" alt="A painted meadow at night. A borzoi balances a candle and a cat in a propeller hat on its long nose. Round it are a fawn, a small dragon, a kobold, a puppy, a seal, a raccoon, an otter, a mole with a lantern, an imp, a warlock and an elf mage."></div>' +
     '<div class="rooms"><div class="in">' + ROOMS.map(function (r) {
       return '<section><h3>' + r[0] + '</h3><ul>' + r[1].map(function (c) { return '<li><i aria-hidden="true">' + c[0] + '</i><b>' + c[1] + '</b> <span>' + c[2] + '</span></li>'; }).join('') + '</ul></section>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div></div>' +
+    '<div class="tipjar"><div class="in"><img src="' + look + 'bear-asleep.webp" width="760" height="357" loading="lazy" alt="A big painted bear, fast asleep."><div><h2>keep the bear in honey</h2><p>Everything here is free. If it helped, any support on Ko-fi goes a long way. Thank you, gamers.</p></div><a href="https://ko-fi.com/spectroux" target="_blank" rel="noopener">support me on ko-fi</a></div></div>';
 })();
