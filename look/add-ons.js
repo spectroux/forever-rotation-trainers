@@ -10,7 +10,7 @@
        ['fire and frost', 'cue-fire-frost.webp', 760, 560, 'Fire gets the six seconds between Fire Blasts. Frost gets Winter\'s Chill as five pips.'],
        ['settings', 'cue-window.webp', 920, 1200, 'Pick your stack number for each boss, and which spells it names.']]],
     ['pocket', 'Pocket Tweaks', 'Out now, free', 'Small fixes in one window, for any class: trinket swaps, a low health warning, trade chat without the repeats. Each one is off until you tick it.',
-      ['pocket-tweaks.webp', 460, 460, 'A patched pocket with a spanner sticking out.'], [['https://github.com/spectroux/PocketTweaks/releases/latest', 'Get it on GitHub']],
+      ['pocket-tweaks.webp', 460, 460, 'A patched pocket with a spanner sticking out.'], [['https://github.com/spectroux/PocketTweaks/releases/latest', 'Get it on GitHub'], ['https://addons.wago.io/addons/pocket-tweaks', 'or Wago']],
       [['the tweaks', 'pocket-window.webp', 692, 930, 'Every tweak in one window, with a search box. This is with most of them ticked.'],
        ['character window', 'pocket-character.webp', 1560, 874, 'The character window, with enchants and item levels beside your gear.'],
        ['graphics presets', 'pocket-graphics.webp', 690, 918, 'Graphics presets: it shows what will change first, and one click puts your own settings back.']]],
