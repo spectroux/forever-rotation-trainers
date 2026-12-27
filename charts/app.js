@@ -126,29 +126,52 @@ const full = b => b.name + (b.build ? ', ' + b.build : '');
 const classes = () => Object.keys(COLOUR).map(c => [c, D.builds.filter(b => b.cls === c)]);
 const drawHome = () => { page.innerHTML = `<div class="in front"><h1>sim charts</h1><p>The best trinkets, trinket pairs and races for every damage spec in WoW Forever, by the numbers. Pick yours.</p><div class="classes">${classes().map(([c, bs]) => `<section style="--k:${COLOUR[c]}"><h2>${c}</h2>${bs.map(b => `<a href="#${b.id}">${esc(b.name)}${b.build ? `<span>${esc(b.build)}</span>` : ''}</a>`).join('')}</section>`).join('')}</div></div>`; };
 
+// The address says what is on show, as in #arms/pairs?fight=3-180&hit=under, so a chart can be shared or bookmarked. Anything left out is as the page starts.
+const slug = s => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const FOES = [...Object.keys(TYPE).map(k => 'm' + k), ...Object.keys(FAMILY).map(k => 'f' + k)], foeSlug = c => slug(label(c).slice(3));
+function readAddress() {                          // gives the build's id. A bare #arms keeps the choices already made, for the links on the front page
+  const [, id, t, query] = location.hash.match(/^#([^/?]*)(?:\/([^?]*))?(?:\?(.*))?$/) || [, ''], q = new URLSearchParams(query || '');
+  if (t || query) {
+    tab = TABS.some(x => x[0] === t) ? t : 'trinkets'; view = D.views.some(v => v.id === q.get('fight')) ? q.get('fight') : D.views[0].id;
+    place = Math.max(0, places.findIndex(p => slug(p[0]) === q.get('where'))); foe = FOES.find(c => foeSlug(c) === q.get('vs')) || '';
+    partner = +q.get('with') || 0; short = q.get('hit') === 'under'; noSlow = q.get('cooldown') === 'short';
+  }
+  return decodeURIComponent(id);
+}
+function writeAddress(add) {                      // add: a new step for the back button
+  const q = new URLSearchParams(), box = document.getElementById('short');      // the box is only there where those sims are
+  if (view !== D.views[0].id) q.set('fight', view);
+  if (tab !== 'races' && place) q.set('where', slug(places[place][0]));
+  if (foe) q.set('vs', foeSlug(foe));
+  if (tab === 'pairs' && partner) q.set('with', partner);
+  if (short && box) q.set('hit', 'under');
+  if (tab !== 'races' && noSlow) q.set('cooldown', 'short');
+  const more = q.toString(), to = `#${build.id}/${tab}${more && '?' + more}`;
+  if (to !== location.hash) history[add ? 'pushState' : 'replaceState'](null, '', to);
+}
 function route() {
-  const id = decodeURIComponent(location.hash.slice(1)), b = D.builds.find(x => x.id === id);
+  const was = build, id = readAddress(), b = D.builds.find(x => x.id === id);
   build = b; now = b && (b.views[view] || Object.values(b.views)[0]); open = ''; all = false;
   document.documentElement.style.setProperty('--k', b ? COLOUR[b.cls] : COLOUR.mage);
   const gold = b && b.cls === 'hunter'; document.documentElement.style.setProperty('--c1', gold ? '#96701f' : '#33804f'); document.documentElement.style.setProperty('--c2', gold ? '#b0862b' : '#409a60');
   document.title = b ? full(b) + ', sim charts for WoW Forever' : 'Sim charts for World of Warcraft: Forever (unofficial)';
   document.querySelector('.sides a').href = b ? TRAINERS + (TRAINER[b.id] || b.id) + '.html' : '../';      // the tab at the top swaps to the same spec's trainer
-  if (b) drawBuild(); else drawHome();
+  if (b) { drawBuild(); writeAddress(); } else drawHome();
   document.getElementById('foot').hidden = false;
-  scrollTo(0, 0);
+  if (b !== was || !b) scrollTo(0, 0);
 }
 page.addEventListener('change', e => {
   const v = e.target.value;
   if (e.target.id === 'spec') { location.hash = v; return; }
-  if (e.target.id === 'view') { view = v; now = build.views[v]; drawBuild(); return; }
-  if (e.target.id === 'short') { short = e.target.checked; drawPanel(); document.getElementById('short').focus(); return; }
+  if (e.target.id === 'view') { view = v; now = build.views[v]; drawBuild(); writeAddress(); return; }
+  if (e.target.id === 'short') { short = e.target.checked; drawPanel(); writeAddress(); document.getElementById('short').focus(); return; }
   if (e.target.id === 'slow') noSlow = e.target.checked;
   if (e.target.id === 'where') place = +v; if (e.target.id === 'foe') foe = v; if (e.target.id === 'with') partner = +v;
-  drawRows();
+  drawRows(); writeAddress();
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-t]'), r = e.target.closest('.r');
-  if (t) { tab = t.dataset.t; open = ''; all = false; drawPanel(); }
+  if (t) { tab = t.dataset.t; open = ''; all = false; drawPanel(); writeAddress(true); }
   else if (r) { open = open === r.dataset.k ? '' : r.dataset.k; drawRows(); const again = document.querySelector(`.r[data-k="${r.dataset.k}"]`); if (again) again.focus({ preventScroll: true }); }
   else if (e.target.id === 'all') { all = !all; drawRows(); }
   else if (e.target.id === 'toThings') { const s = document.getElementById('add-ons'); s.focus({ preventScroll: true }); s.scrollIntoView(); }
