@@ -4,6 +4,7 @@
 
 - Infographics and guides: raid cheat sheets for Arcane Fire, Fire and Frost, with a picture for each part and a few lines of the guide under it. They have a tab at the top of every page and a place on the front page.
 - The front page shows what's in the Discord, channel by channel.
+- The bear is in the meadow, and the mage has a new sabre.
 - The add-ons have bigger pictures you can zoom into, and spectroux UI shows a whole screen.
 - Ko-fi: a link at the top of every page, a line after a fight, and a sleeping bear on the front page.
 - Phone mode, on every trainer: the fight sideways, with big buttons down both sides for your thumbs. It turns itself, so rotation lock can stay on. Cooldowns that go with a spell share its button (Presence of Mind with Arcane Wrath, Inner Focus with Mind Blast), as do stances, seals and totems, and you can split them again. Phones get asked once whether to try it, and there's a button for it after that.

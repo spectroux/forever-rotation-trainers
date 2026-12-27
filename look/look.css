@@ -367,7 +367,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 @media (max-width: 760px) {
   .three { grid-template-columns: minmax(0, 1fr); } .three a { height: 330px; }
   .pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .gang { margin-top: -30px; } .gang img { width: 178%; margin-left: -36%; }
+  .gang { margin-top: -30px; } .gang img { width: 178%; margin-left: -47%; }
   .rooms .in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
 }
 

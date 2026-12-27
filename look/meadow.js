@@ -10,7 +10,7 @@
   ];
   document.getElementById('meadow').innerHTML = '<div class="sky in"><h2>come hang out in the meadow</h2><p>My Discord: one mage, some homemade WoW Forever tools and several animals. Find a toadstool and get comfy.</p>' +
     '<p class="get"><a class="do" href="https://discord.gg/4pSBaJEktU" target="_blank" rel="noopener">join the meadow</a></p></div>' +
-    '<div class="gang"><img src="' + look + 'meadow.webp" width="1920" height="1080" loading="lazy" alt="A painted meadow at night. A borzoi balances a candle and a cat in a propeller hat on its long nose. Round it are a fawn, a small dragon, a kobold, a puppy, a seal, a raccoon, an otter, a mole with a lantern, an imp, a warlock and an elf mage."></div>' +
+    '<div class="gang"><img src="' + look + 'meadow.webp" width="1920" height="1080" loading="lazy" alt="A painted meadow at night. A borzoi balances a candle and a cat in a propeller hat on its long nose. Round it are a fawn, a small dragon, a kobold, a puppy, a seal, a raccoon, an otter, a mole with a lantern, an imp, a big bear waving, a warlock, and an elf mage holding a burning, frosty sabre in the air."></div>' +
     '<div class="rooms"><div class="in">' + ROOMS.map(function (r) {
       return '<section><h3>' + r[0] + '</h3><ul>' + r[1].map(function (c) { return '<li><i aria-hidden="true">' + c[0] + '</i><b>' + c[1] + '</b> <span>' + c[2] + '</span></li>'; }).join('') + '</ul></section>';
     }).join('') + '</div></div>' +
