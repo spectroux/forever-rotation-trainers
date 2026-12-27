@@ -229,7 +229,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 .ready { list-style: none; margin: 10px 0 0; padding: 0; }
 .ready li { padding: 5px 0; }
 .about .me { display: flex; gap: 20px; align-items: flex-start; }
-.about .me img { width: 112px; height: 112px; flex: none; }
+.about .me img { width: 112px; height: auto; flex: none; }
 
 /* ---- the add-ons, on the front page */
 .things { padding-bottom: 44px; margin-bottom: 38px; border-bottom: 2px solid #444; }
