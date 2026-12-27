@@ -36,7 +36,7 @@ The pages load spell icons from Wowhead's image server. The only icons kept in t
 
 ## Fonts
 
-Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Open Font License 1.1. Their notices and the licence are in [look/fonts/OFL.txt](look/fonts/OFL.txt).
+Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Open Font License 1.1. Their notices and the licence are in [look/fonts/OFL.txt](look/fonts/OFL.txt). So is Sliproad, the font of spectroux UI, which has a notice of its own in [look/fonts/Sliproad-OFL.txt](look/fonts/Sliproad-OFL.txt).
 
 ## The mage
 

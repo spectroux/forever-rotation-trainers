@@ -218,7 +218,8 @@
   function fit() {
     var sc = $('scene'); sc.style.width = sc.style.transform = ''; petPlace();
     if (!opt.theatre) return;
-    var w = (SPEC.pet ? 880 : 620); sc.style.width = w + 'px';
+    var w = matchMedia('(max-width: 900px)').matches ? 420 : 840;      // room for the frames either side, or for the bars alone where the frames go below them
+    sc.style.width = w + 'px';
     sceneH = sc.offsetHeight; var h = sceneH + 6, box = $('screen'), k = Math.min(box.clientWidth / w, box.clientHeight / h);
     sc.style.transform = 'scale(' + k.toFixed(4) + ') translate(-50%, -50%)';
   }
@@ -722,8 +723,7 @@
   }
   function petPlace() {
     if (!SPEC.pet) return;
-    var u = $('unit'), m = $('main'), mid = $('mid'), under = !opt.theatre && $('screen').clientWidth < 868; u.classList.toggle('under', under);
-    u.style.bottom = under ? '' : mid.offsetHeight - m.offsetTop - m.offsetHeight + 1 + 'px';
+    $('unit').classList.toggle('under', matchMedia('(max-width: 900px)').matches);      // look.css has the same width: under it the frames go below the bars
   }
   function timed(o, until, stacks) { o.el.classList.toggle('on', until !== null); if (until !== null) { o.t.textContent = until < 0 ? '' : Math.ceil(until - s.t); o.n.textContent = stacks || ''; } }
   function petPaint() {

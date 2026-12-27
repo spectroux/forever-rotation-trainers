@@ -288,3 +288,42 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 .fx #fct span.crit { animation-name: calmCrit; font-size: 32px; }
 @keyframes calmCrit { 0% { opacity: 0; transform: translateX(-50%) scale(1.25); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 74% { opacity: 1; } 100% { opacity: 0; margin-top: -52px; } }
 .fx #pull { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 10px #000; }
+
+/* ---- the bars, laid out and coloured like spectroux UI: its font, its sizes in screen pixels, its dark look, and its class colour look on .classy */
+@font-face { font-family: Sliproad; src: url(fonts/sliproad-latin.woff2) format("woff2"); font-display: swap; }
+.stage { --row: 47px; --gap: 2px; --fill: #18181b; --lost: #73171c; --foe: #e07a74; }
+.stage #screen, .stage #verdict, .stage #next, .stage .stats { font-family: Sliproad, Overpass, sans-serif; }
+.stage .ubar > em, .stage .swing > em { padding-top: 0; }
+.stage :is(.ubar, .swing) > em, .stage .ic :is(.t, .n, .k), .uf :is(span, em) { font-weight: 400; text-shadow: 1px 1px 0 #000, 0 0 2px #000; }
+/* the target's plate */
+.stage #plate { width: 252px; } .stage #plate .nm { font-size: 15px; padding-left: 28px; } .stage #plate .nm b { font-weight: 400; }
+.stage #plateBar { height: 26px; background: #140f0d; } .stage #plateBar > i { background: #9d2929; } .stage #plateBar > em { font-size: 15px; }
+/* the middle: every bar as wide as the main row, two pixels apart */
+.stage #cluster { display: block; } .stage #cluster > div:not(#mid):not(.ftl-recent) { display: none; }
+.stage #cluster > .ftl-recent { margin: 12px auto 0; }
+.stage #mid { display: flex; flex-direction: column; gap: var(--gap); width: max-content; min-width: 243px; margin: 0 auto; }
+.stage #mid > * { margin: 0 !important; } .stage #mid > #line { width: 100%; } .stage #buffs { margin-bottom: 4px !important; }
+.stage :is(#castbar, #cast) { height: 26px; background: #0f0e0c; } .stage :is(#castbar, #cast) > i, .stage :is(#castbar, #cast).chan > i { background: #9f6a0c; } .stage :is(#castbar, #cast) > em { font-size: 15px; }
+.stage :is(#mana, #res, #rage) { height: 21px; background: #0b0d13; } .stage :is(#mana, #res, #rage) > em { font-size: 14px; } .stage #mana:not(.warn):not(.evo) > i { background: #125bba; }
+.stage #blast { height: 18px; } .stage #blast span { font-size: 14px; font-weight: 400; } .stage #cps { height: 12px; }
+.stage .rowi { gap: var(--gap); margin: 0; } .stage :is(#main, #second, #utility, #third) .ic { width: var(--row); height: var(--row); } .stage .rowi .ic .t { font-size: 17px !important; }
+.stage :is(#second, #utility, #third) { width: 0; min-width: 100%; flex-wrap: wrap; }
+/* your frame and your target's hang off the ends of the main row */
+.uirow { position: relative; display: flex; justify-content: center; }
+.ufs { position: absolute; top: 0; width: 260px; } .ufs.me { right: calc(100% + 16px); } .ufs.foe { left: calc(100% + 16px); }
+.uf { position: relative; height: var(--row); background: var(--lost); border: 1px solid #000; overflow: hidden; } .uf > i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--fill); }
+.uf > :is(span, em) { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-style: normal; } .uf > span { left: 8px; gap: 5px; font-size: 14px; color: var(--k); } .uf > em { right: 8px; font-size: 21px; color: #fff; font-variant-numeric: tabular-nums; }
+.uf > span b { font-weight: 400; color: #ffb648; } .foe .uf > span { color: var(--foe); } .foe .uf.of { height: 22px; margin-top: var(--gap); } .foe .uf.of > span { font-size: 13px; color: #c79c6e; }
+.of #tNote { position: absolute; right: 8px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13px; color: #f6d365; text-shadow: 0 0 3px #000, 0 0 2px #000; } .ufs #consum { margin-top: var(--gap); gap: var(--gap); } .ufs #consum .ic { width: 28px; height: 28px; } .ufs .stanceRow { position: absolute; bottom: calc(100% + 2px); margin: 0; }
+.uirow:has(#unit.on) .ufs.me { display: none; } .stage #mid #player { height: var(--row); } .stage #mid #player > i { background: var(--fill); } .stage #unit { margin: 0; } .stage #unit.on:not(.under) { width: 260px; right: calc(100% + 16px); bottom: 0; }
+/* the spell's own picture at the head of the cast bar: look.js puts it in the background, under a clear border */
+.stage :is(#castbar, #cast) { box-sizing: border-box; background-origin: border-box; background-repeat: no-repeat; background-size: 26px 26px; } .stage :is(#castbar, #cast).pic { border-left: 27px solid transparent; }
+/* the class colour look */
+.classy .stage { --fill: color-mix(in srgb, var(--k) 75%, #000); --lost: #4d0a0d; } .classy .ufs .uf > span, .classy .ufs .uf > span b { color: #fff; } .classy .uf > :is(span, em), .classy .stage #player > em { color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 0 3px #000; } .classy .foe .uf { --fill: #9f3d41; --lost: #121214; } .classy .foe .uf.of { --fill: #95754f; }
+/* the line about the real thing, under the fight */
+.plug { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin: 0; } .plug img { width: 300px; height: auto; } .plug span { flex: 1 1 260px; } .plug a { color: #fff; font-weight: 700; text-underline-offset: 4px; }
+@media (max-width: 900px) {
+  .stage #mid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 300px !important; } .stage #mid > * { grid-column: 1 / -1; } .uirow { display: contents; } .uirow > #main { grid-column: 1 / -1; }
+  .uirow > #unit { order: 8; grid-column: 1 / -1; width: auto; margin-top: 6px !important; } .uirow:has(#unit.on) .ufs.foe { grid-column: 1 / -1; } .stage .ufs .stanceRow { position: static; height: auto; min-height: 36px; margin-bottom: 2px; } .uirow:has(.stanceRow) .ufs { align-self: end; }
+  .ufs { position: relative; order: 9; inset: auto !important; width: auto; margin-top: 6px; } .uf > em { font-size: 17px; } .uf > span { font-size: 13px; left: 6px; } .uf > span b { display: none; }
+}

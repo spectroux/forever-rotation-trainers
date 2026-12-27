@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The bars on every trainer are laid out like my own UI: the same sizes, font and colours, your frame and your target's either side of the cooldowns, and the spell's picture on the cast bar. "Frames" in the settings swaps class colour for dark.
 - The site has moved to [spectroux.com](https://spectroux.com/). Old links still open the right page. Settings and attempts are kept by address, so keys need setting again.
 - Sim charts: trinkets, trinket pairs and races for every spec here. A tab at the top of each page swaps between a trainer and its charts.
 - The address of a sim chart now holds the tab, fight and other choices, so a link opens the chart you were looking at. Older links still work.

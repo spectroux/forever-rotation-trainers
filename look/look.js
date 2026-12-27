@@ -159,6 +159,33 @@
   var feed = make('details', 'more presses', '<summary>every press</summary>'); feed.appendChild($('#feed')); under.appendChild(feed);
   under.appendChild($('#summary')); under.appendChild($('#history'));
 
+  // your frame and your target's, off the ends of the main row as in spectroux UI. Health follows the bars the page already keeps.
+  var ends = make('div', 'uirow'), me = make('div', 'ufs me', '<div class="uf"><i></i><span>You</span><em>100%</em></div>'), foe = make('div', 'ufs foe', '<div class="uf"><i></i><span><b>63</b>Training target</span><em>100%</em></div><div class="uf of"><i></i><span>Tank</span></div>'), rowMain = $('#main');
+  rowMain.parentElement.insertBefore(ends, rowMain); ends.appendChild(me); ends.appendChild(rowMain); ends.appendChild(foe);
+  if ($('.stanceRow')) me.insertBefore($('.stanceRow'), me.firstChild);
+  if ($('#consum')) me.appendChild($('#consum'));
+  if ($('#tNote')) $('.of', foe).appendChild($('#tNote'));      // Fury's EXECUTE
+  if ($('#unit')) ends.appendChild($('#unit'));      // a pet's bars stand on top of your frame
+  function follow(from, to) {
+    if (!from) return; var fill = $('i', to), text = $('em', to);
+    function copy() { var w = parseFloat(from.style.width); if (isNaN(w)) return; fill.style.width = w + '%'; text.textContent = Math.ceil(w) + '%'; }
+    new MutationObserver(copy).observe(from, { attributes: true, attributeFilter: ['style'] }); copy();
+  }
+  // the cast bar opens with the spell's picture, taken from that spell's own button
+  var castBar = $('#castbar') || $('#cast'), castName = $('#castName');
+  if (castName) new MutationObserver(function () {
+    var name = castName.textContent.replace(/ \d+ of \d+$/, ''), tile = name && all('.ic.art[title]').filter(function (n) { return n.title === name; })[0], pic = tile ? tile.style.backgroundImage : '';
+    castBar.style.backgroundImage = pic; castBar.classList.toggle('pic', !!pic);
+  }).observe(castName, { childList: true, characterData: true, subtree: true });
+  // spectroux UI's two looks: class colour, and dark
+  var FRAMES = 'trainers-frames', looks = make('div', 'group', '<span>Frames</span><div class="seg"><button>Class colour</button><button>Dark</button></div>'), dark = false;
+  try { dark = localStorage.getItem(FRAMES) === 'dark'; } catch (x) {}
+  function frames() { document.body.classList.toggle('classy', !dark); all('button', looks).forEach(function (b, i) { b.classList.toggle('on', dark === !!i); }); }
+  all('button', looks).forEach(function (b, i) { b.onclick = function () { this.blur(); dark = !!i; frames(); try { localStorage.setItem(FRAMES, dark ? 'dark' : 'class'); } catch (x) {} }; });
+  $('.controls', $('details.more[data-sec="look"]') || $('details.more')).appendChild(looks); frames();
+  follow($('#pBar > i'), $('.uf', me)); follow($('#plateBar > i'), $('.uf', foe));
+  rest.appendChild(make('p', 'plug fades', '<img src="' + root + 'look/add-ons/ui-bars.webp" width="670" height="205" alt="The same bars in the game."><span>like this UI? this is mine in game, in its dark look. it\'s free, and coming soon. ' + away(DISCORD, 'see more in the discord') + '</span>'));
+
   function section(title, cls2, nodes) { var s = make('section', cls2, title ? '<h2>' + title + '</h2>' : ''); nodes.forEach(function (n) { s.appendChild(n); }); rest.appendChild(s); return s; }
   var notes = all('aside .panel');
   var guide = $('.guide'); if (guide) { guide.classList.add('fades'); rest.appendChild(guide); }      // the mage pages: the list and opener at a glance, and where the full guide is
