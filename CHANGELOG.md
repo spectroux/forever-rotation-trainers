@@ -6,6 +6,7 @@
 - Sim charts: trinkets, trinket pairs and races for every spec here. A tab at the top of each page swaps between a trainer and its charts.
 - Trinkets and trinket pairs have a "3% under the hit cap" tick box, for when your gear is short of hit, and each spec says where the sim's gear sits against the cap.
 - The races charts open with how little race matters for that spec, and their bars are drawn against a tenth of the build's damage so they look as small as they are.
+- Pocket Tweaks is out, and its card links to the download.
 - The front page has a section for my add-ons, and there's a new picture of me on every page.
 - Arcane Fire no longer counts Arcane Wrath from 2 stacks up as a slip, nor one cast as the stacks run out. The list still builds to 4. It's still too early under 2 stacks, while a proc or Fire Blast is waiting, or with Fire Blast under a second away.
 - The trainers have moved into a folder of their own, `trainers/`. Old links and bookmarks still open the right page, and your settings and attempts are kept.
