@@ -334,3 +334,39 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
   body:not(.theatre):not(.walk) .stage #world { height: 238px; } body:not(.theatre):not(.walk) .stage :is(#dummy, #me, #shadow) { zoom: .7; }
   .stage .slot { min-height: 62px; padding-block: 2px 4px; } .foe .uf.of:not(:has(#tNote)) { display: none; }
 }
+
+/* ---- the infographics, on the front page and on a page of their own */
+.sheets { background: #1e1b26; color: #fff; padding-block: 40px 44px; }
+.sheets h2, .meadow h2 { font-size: clamp(32px, 4.2vw, 50px); line-height: 1.08; font-weight: 600; letter-spacing: -.025em; }
+.sheets p { margin: 8px 0 0; max-width: 72ch; } .sheets .get { margin-top: 22px; }
+.arcane-fire { --c: #a98bff; } .fire { --c: #ff8a3d; } .frost { --c: #5fb4ff; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 24px; }
+.three a { position: relative; display: block; height: 620px; overflow: hidden; border-bottom: 6px solid var(--c); text-decoration: none; }
+.three img { display: block; width: 100%; height: auto; }
+.three span { position: absolute; left: 0; bottom: 0; padding: 8px 16px 4px; background: var(--c); color: #000; font-weight: 700; } .three a:hover span { background: #fff; }
+.guides .top { padding-block: 34px 30px; } .guides .top .say { font-size: clamp(36px, 5.4vw, 66px); line-height: 1.05; } .guides .top p { max-width: 62ch; margin: 10px 0 0; font-size: 19px; }
+.spec { background: #1e1b26; border-top: 8px solid var(--c); padding-block: 26px 50px; }
+.spec header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 30px; margin-bottom: 18px; }
+.spec h2 { font-size: 40px; line-height: 1.1; color: var(--c); } .spec header p { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; font-weight: 700; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.pair figure { margin: 0 0 24px; } .pair img { display: block; width: 100%; height: auto; }
+.pair figcaption, .pair .more { max-width: 64ch; padding-top: 12px; } .pair figcaption p, .pair .more p { margin: 0 0 10px; }
+.pair h3 { margin: 16px 0 6px; font-size: 20px; line-height: 1.25; color: var(--c); }
+.pair table { border-collapse: collapse; margin-bottom: 12px; } .pair th { font-weight: 400; text-align: left; } .pair :is(th, td) { padding: 3px 26px 3px 0; } .pair td { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---- the way into the Discord */
+.meadow { background: #3c2130; color: #fff; }
+.meadow .sky { position: relative; z-index: 1; padding-top: clamp(28px, 3.6vw, 48px); text-align: center; }
+.meadow .sky p { max-width: 62ch; margin: 8px auto 0; } .meadow .sky .get { justify-content: center; margin-top: 16px; }
+.gang { overflow: hidden; margin-top: max(-7vw, -110px); } .gang img { display: block; width: 100%; height: auto; mask: linear-gradient(transparent, #000 22%); -webkit-mask: linear-gradient(transparent, #000 22%); }
+.rooms { background: #25403b; padding-block: 28px 36px; }
+.rooms .in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 30px; }
+.rooms h3 { margin: 0 0 8px; font-size: 20px; color: #ffc150; } .rooms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.rooms li { position: relative; padding-left: 32px; line-height: 1.3; } .rooms i { position: absolute; left: 0; font-style: normal; } .rooms b { display: block; } .rooms span { font-size: 16px; color: #d8e4dc; }
+.front .foot { padding-top: 0; } .front .things { padding-block: 34px 44px; margin: 0; border: 0; } .meadow + .about { padding-top: 38px; }
+@media (max-width: 760px) {
+  .three { grid-template-columns: minmax(0, 1fr); } .three a { height: 330px; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .gang { margin-top: -30px; } .gang img { width: 178%; margin-left: -36%; }
+  .rooms .in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+}

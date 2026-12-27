@@ -6,12 +6,12 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), LINK = /((?:<(?:script src|link rel="stylesheet" href)| data-file)=")((?!https?:)[^"?]+)(?:\?v=\w+)?(")/g, seen = {};
 const hash = (f) => seen[f] = seen[f] || crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 8);
 // every page, as its path from the top of the repository
-const pages = () => ['.', 'trainers', 'charts', 'lab'].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.html')).map((f) => path.posix.join(d, f)));
+const pages = () => ['.', 'trainers', 'charts', 'guides', 'lab'].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.html')).map((f) => path.posix.join(d, f)));
 const SITE = 'https://spectroux.com/', address = (page) => SITE + page.replace(/(^|\/)index\.html$/, '$1'), listed = (page) => page !== '404.html' && !page.startsWith('lab/');
 function tags(html, page) {
   const title = html.match(/<title>([^<]*)/)[1], about = html.match(/<meta name="description" content="([^"]*)"/)[1], og = (k, v) => '<meta property="og:' + k + '" content="' + v.replace(/"/g, '&quot;') + '">';
   return ['<!-- preview tags, written by tools/stamp.js -->', '<link rel="canonical" href="' + address(page) + '">', og('type', 'website'), og('site_name', 'spectroux'), og('url', address(page)), og('title', title), og('description', about),
-    og('image', SITE + (page.startsWith('charts/') ? 'docs/charts.png' : 'docs/front-page.png')), '<meta name="twitter:card" content="summary_large_image">', '<!-- end of preview tags -->'].join('\n') + '\n';
+    og('image', SITE + 'docs/' + (/^(charts|guides)\//.exec(page) || [0, 'front-page'])[1] + '.png'), '<meta name="twitter:card" content="summary_large_image">', '<!-- end of preview tags -->'].join('\n') + '\n';
 }
 const stamp = (html, page, off) => {
   const out = html.replace(LINK, (all, a, f, b) => a + f + (off ? '' : '?v=' + hash(path.posix.join(path.posix.dirname(page), f))) + b).replace(/<!-- preview tags[\s\S]*?end of preview tags -->\n/, '');

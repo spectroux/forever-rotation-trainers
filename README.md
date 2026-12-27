@@ -10,7 +10,11 @@ They're for World of Warcraft: Forever, free, and there's nothing to install. Yo
 
 ## The sim charts
 
-Trinkets, trinket pairs and races for the same specs, ranked by the simulator: [open the charts](https://spectroux.com/charts/). The tab at the top of every page swaps between the two, and stays on the spec you're looking at. The figures are from sim version f93a490, 25 December 2026, in the sim's best gear.
+Trinkets, trinket pairs and races for the same specs, ranked by the simulator: [open the charts](https://spectroux.com/charts/). The tab at the top of every page swaps between them, and stays on the spec you're looking at. The figures are from sim version f93a490, 25 December 2026, in the sim's best gear.
+
+## The guides
+
+Raid cheat sheets for Arcane Fire, Fire and Frost mages, with a picture for each part and a short guide under it: [open the guides](https://spectroux.com/guides/).
 
 ## The trainers
 

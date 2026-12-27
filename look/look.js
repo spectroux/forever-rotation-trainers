@@ -98,16 +98,16 @@
     e.preventDefault(); e.stopPropagation(); if (mine && !open()) drawer(true); $('#find').focus();
   }, true);
 
-  // ---- the strip along the top of every page: the two halves of the site, where to send feedback, then spectroux's other places
-  var hasGuide = !!$('.guide'), charts = tag.dataset.page === 'charts', TWO = { frost: 'frost-med' };      // the charts have two frost builds, and this is the trainer's
+  // ---- the strip along the top of every page: the parts of the site, where to send feedback, then spectroux's other places
+  var hasGuide = !!$('.guide'), charts = tag.dataset.page === 'charts', guides = tag.dataset.page === 'guides', TWO = { frost: 'frost-med' };      // the charts have two frost builds, and this is the trainer's
   function side(url, text, on) { return '<a href="' + url + '"' + (on ? ' aria-current="' + (mine ? 'true' : 'page') + '"' : '') + '>' + text + '</a>'; }
-  var links = make('nav', 'links', '<div class="in"><p class="sides">' + side(root || './', 'rotation trainers', !charts) + side(root + 'charts/' + (mine ? '#' + (TWO[here] || here) : ''), 'sim charts', charts) + '</p>' +
+  var links = make('nav', 'links', '<div class="in"><p class="sides">' + side(root || './', 'rotation trainers', !charts && !guides) + side(root + 'charts/' + (mine ? '#' + (TWO[here] || here) : ''), 'sim charts', charts) + side(root + 'guides/' + (document.getElementById('meadow') || !hasGuide ? '' : '#' + here), 'guides', guides) + '</p>' +
     '<p class="ask"><span class="long">' + (hasGuide ? 'raid guide, feedback or reports?' : charts ? 'questions, or numbers that look wrong?' : 'any feedback or reports?') + '</span><span class="short">' + (hasGuide ? 'raid guide?' : 'feedback?') + '</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
     away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux', 'github') + '</p></div>');
   links.setAttribute('aria-label', 'Site'); document.body.insertBefore(links, document.body.firstChild);
   links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
 
-  if (charts) return;      // the sim charts draw the rest of their page themselves
+  if (charts || guides) return;      // these draw the rest of their page themselves
 
   // ---- the front page
   if (!mine) {

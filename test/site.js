@@ -9,10 +9,10 @@ for (const f of pages) {
   assert.ok(html.includes('href="https://github.com/wowsims/forever"'), f + ' links to WoWSims');
   assert.ok(/unofficial fan project/i.test(html), f + ' says it is unofficial');
   assert.ok(!/data:(audio|image)/.test(html), f + ' holds no sound or picture files');
-  for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#)([^"]+)"/g)) assert.ok(fs.existsSync(at(link)), f + ' links to ' + link);
+  for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#)([^"#]+)[^"]*"/g)) assert.ok(fs.existsSync(at(link)), f + ' links to ' + link);
   for (const [, src] of html.matchAll(/<(?:script src|link rel="(?:stylesheet|icon)" href)="([^"?]+)/g)) assert.ok(fs.existsSync(at(src)), f + ' loads ' + src);
   assert.ok(stamp(html, f) === html, f + ' links to the scripts and styles as they are now, and has its preview tags: run node tools/stamp.js');
-  if (f === 'index.html' || f === 'charts/index.html') continue;
+  if (['index.html', 'charts/index.html', 'guides/index.html'].includes(f)) continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
   // A test page asks search engines to skip it, works at its own address, and nothing here points to it.
@@ -38,6 +38,9 @@ for (const id of drawn) assert.ok(BUILDS.some((b) => b.id === (pair[id] || id)),
 const two = new Function('return ' + read('look/look.js').match(/TWO = (\{.*?\})/)[1])();
 for (const { id } of BUILDS) assert.ok(drawn.includes(two[id] || id), id + ' has charts');
 assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'art', 'data.json', 'index.html', 'style.css']);
+// The guides: every picture on the pages is there, and every one there is on a page.
+const shown = [home, read('guides/index.html')].flatMap((html) => [...html.matchAll(/<img src="(?:guides\/)?pictures\/([^"]+)"/g)].map((m) => m[1]));
+assert.deepStrictEqual([...shown].sort(), fs.readdirSync(path.join(root, 'guides/pictures')).sort());
 // Old addresses, from when every page was beside index.html: 404.html sends each one to its new place, with or without the .html.
 const mod = { exports: {} }; new Function('module', read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1])(mod);
 const moved = mod.exports, OLD = '/forever-rotation-trainers/';
