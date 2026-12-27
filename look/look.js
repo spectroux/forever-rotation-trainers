@@ -107,29 +107,6 @@
   links.setAttribute('aria-label', 'Site'); document.body.insertBefore(links, document.body.firstChild);
   links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
 
-  // ---- the move from spectroux.github.io: a browser keeps settings by address, so a small page at the old one hands them over when asked
-  (function () {
-    var OLD = 'https://spectroux.github.io', DONE = 'trainers-moved', done = true;
-    try { done = !!localStorage.getItem(DONE); } catch (e) {}
-    if (done || location.origin !== 'https://spectroux.com' || Date.now() > Date.UTC(2027, 3, 1)) return;
-    var line = make('p', 'moved', '<span>used the trainers before they moved here?</span> <button type="button">bring my keys and scores over</button> <button type="button">no thanks</button>'), said = $('span', line), b = all('button', line), old = null;
-    $('.in', links).appendChild(line);
-    function finish() { try { localStorage.setItem(DONE, '1'); } catch (e) {} }
-    function count(v) { try { var a = JSON.parse(v); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
-    b[1].onclick = function () { finish(); line.remove(); };
-    b[0].onclick = function () { old = window.open(OLD + '/#settings', 'oldsettings', 'width=440,height=260'); said.textContent = old ? 'fetching them.' : 'your browser blocked the little window. allow it and try again.'; };
-    window.addEventListener('message', function (e) {
-      if (e.origin !== OLD || !old || e.source !== old || !e.data || typeof e.data.settings !== 'object') return;
-      var from = e.data.settings || {}, n = 0;
-      Object.keys(from).forEach(function (k) {
-        if (!/^(trainers-|allspecs-|[a-zA-Z]+Trainer\.)/.test(k) || typeof from[k] !== 'string') return;
-        try { var now = localStorage.getItem(k); if (now === null || count(from[k]) > count(now)) { localStorage.setItem(k, from[k]); n++; } } catch (x) {}      // anything set since the move stays, and the longer list of attempts wins
-      });
-      old = null; finish(); if (n) { location.reload(); return; }
-      said.textContent = 'nothing saved at the old address in this browser.'; b[0].remove(); b[1].textContent = 'ok';
-    });
-  })();
-
   if (charts) return;      // the sim charts draw the rest of their page themselves
 
   // ---- the front page
