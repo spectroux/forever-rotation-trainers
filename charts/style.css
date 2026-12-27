@@ -33,7 +33,6 @@ header nav a[aria-current]{color:#fff;border-color:var(--k)}
 .top h1{font-size:clamp(30px,4.6vw,48px);line-height:1.08;font-weight:800}
 .top h1 small{font-size:.5em;font-weight:600;color:var(--dim);white-space:nowrap}
 .top p{color:var(--dim);margin-top:6px;max-width:58ch}
-.top img{height:148px;width:auto;margin:14px 22px 0 14px;flex:none}
 .swap{position:relative;display:inline-block;margin-top:10px;background:#0b0f0dcc}
 .tabs{display:flex;gap:4px}
 .tabs button{border:0;border-radius:0;padding:12px 18px 9px;min-height:46px;background:#0b0f0d99;color:var(--dim);font-weight:600;cursor:pointer}
@@ -94,7 +93,7 @@ footer h2{font-size:28px;line-height:1.15;font-weight:800}
 @media(max-width:640px){
 .in{padding-inline:12px}header nav{gap:16px}
 .classes{columns:1}.notes{grid-template-columns:1fr}
-.top img{height:104px;margin:10px 4px 0 6px}.top p{font-size:15px}
+.top p{font-size:15px}
 .top>div{padding:16px 0 12px}
 .tabs{gap:3px}.tabs button{flex:1;padding-inline:4px;font-size:15px}
 .panel{padding:10px}.fight label{width:100%}.fight span{width:62px;flex:none}.fight select{flex:1}

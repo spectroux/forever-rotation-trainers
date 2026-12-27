@@ -37,7 +37,7 @@ const app = read('charts/app.js'), pair = new Function('return ' + app.match(/TR
 for (const id of drawn) assert.ok(BUILDS.some((b) => b.id === (pair[id] || id)), 'the ' + id + ' charts have a trainer');
 const two = new Function('return ' + read('look/look.js').match(/TWO = (\{.*?\})/)[1])();
 for (const { id } of BUILDS) assert.ok(drawn.includes(two[id] || id), id + ' has charts');
-assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'art', 'data.json', 'index.html', 'style.css']);
+assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'data.json', 'index.html', 'style.css']);
 // The game's icons live in look/icons, by the game's own names. Every one a page can ask for is there, and nothing is fetched from another site.
 const kept = new Set(fs.readdirSync(path.join(root, 'look/icons')).map((f) => f.replace('.jpg', ''))), scripts = ['shared', 'look', 'lab/specs'].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.js') && f !== 'engine.js').map((f) => d + '/' + f));
 for (const f of [...pages, ...scripts, 'charts/app.js']) {

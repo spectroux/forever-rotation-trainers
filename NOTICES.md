@@ -40,7 +40,7 @@ Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Ope
 
 ## The mage
 
-`look/mage.png` is Spectroux's avatar, `charts/art` holds Spectroux's own characters, `look/meadow-empty.webp` and `look/bear-asleep.webp` are paintings from the meadow, and `look/add-ons/pocket-tweaks.webp` is the Pocket Tweaks icon. The licence in [LICENSE](LICENSE) does not cover them.
+`look/mage.png` is Spectroux's avatar, `look/hat.png` is the propeller hat, `look/meadow-empty.webp` and `look/bear-asleep.webp` are paintings from the meadow, and `look/add-ons/pocket-tweaks.webp` is the Pocket Tweaks icon. The licence in [LICENSE](LICENSE) does not cover them.
 
 ## Names
 
