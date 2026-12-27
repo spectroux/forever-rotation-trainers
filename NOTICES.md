@@ -44,4 +44,4 @@ Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Ope
 
 ## Names
 
-World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This is an unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead.
+World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This is an unofficial fan project, with no connection to Blizzard Entertainment or WoWSims.

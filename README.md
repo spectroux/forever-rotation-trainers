@@ -73,6 +73,6 @@ The rotations, rules and figures come from [WoWSims Forever](https://github.com/
 
 This code is MIT too: see [LICENSE](LICENSE), and [NOTICES.md](NOTICES.md) for WoWSims' notice, the icons, the fonts and the mage.
 
-An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment.
+An unofficial fan project, with no connection to Blizzard Entertainment or WoWSims. World of Warcraft and its names and icons belong to Blizzard Entertainment.
 
 Made by [Spectroux](https://www.twitch.tv/spectroux), who also makes [Culinarian](https://github.com/spectroux/culinarian), a cooking view for Obsidian.
