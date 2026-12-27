@@ -266,26 +266,26 @@
       <div>
         <h2>the short version</h2>
         <ol class="short">
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_glacier.jpg)"></i><b>cone of cold</b> <span>at 5 stacks of winter's chill</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_frostblast.jpg)"></i><b>ice lance</b> <span>on your last fingers of frost</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_ice_lament.jpg)"></i><b>ice barrier</b> <span>when frigid power is ending</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>the rest of the time</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_glacier.jpg)"></i><b>cone of cold</b> <span>at 5 stacks of winter's chill</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_frostblast.jpg)"></i><b>ice lance</b> <span>on your last fingers of frost</span></li>
+          <li><i style="background-image:url(../look/icons/spell_ice_lament.jpg)"></i><b>ice barrier</b> <span>when frigid power is ending</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>the rest of the time</span></li>
         </ol>
       </div>
       <div>
         <h2>the opener</h2>
         <h3>with a pull timer</h3>
         <ol class="steps">
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_ice_lament.jpg)"></i><b>ice barrier</b> <span>5 seconds before</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>lands on the pull</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_arcane_blink.jpg)"></i><b>blink</b> <span>or walk in close</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>to 5 stacks</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_glacier.jpg)"></i><b>cone of cold</b></li>
+          <li><i style="background-image:url(../look/icons/spell_ice_lament.jpg)"></i><b>ice barrier</b> <span>5 seconds before</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>lands on the pull</span></li>
+          <li><i style="background-image:url(../look/icons/spell_arcane_blink.jpg)"></i><b>blink</b> <span>or walk in close</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>to 5 stacks</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_glacier.jpg)"></i><b>cone of cold</b></li>
         </ol>
         <h3>no timer, or a nervous tank</h3>
         <ol class="steps">
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_ice_lament.jpg)"></i><b>ice barrier</b> <span>on the way in</span></li>
-          <li><i style="background-image:url(https://wow.zamimg.com/images/wow/icons/large/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>on the pull</span></li>
+          <li><i style="background-image:url(../look/icons/spell_ice_lament.jpg)"></i><b>ice barrier</b> <span>on the way in</span></li>
+          <li><i style="background-image:url(../look/icons/spell_frost_frostbolt02.jpg)"></i><b>frostbolt</b> <span>on the pull</span></li>
         </ol>
         <p>Then follow the list.</p>
       </div>
@@ -329,7 +329,7 @@
       <h2>About the numbers</h2>
       <p class="small" style="margin:0 0 8px">The rules and proc chances come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> (client 1.0.92, 18 December 2026) and Forever's tooltips. Damage and mana are a simple model tuned to the sim, so read your score against the list's here and never against a log.</p>
       <p class="small" style="margin:0 0 8px">You stand in Cone of Cold's range throughout and nothing hits you. In a real fight the Cone needs you about 10 yards from the boss, and out of range frost loses about a sixth of its damage. Trinkets are left out.</p>
-      <p class="small" style="margin:0">Icons load from Wowhead; offline the tiles show letters. Settings and attempts stay in this browser.</p>
+      <p class="small" style="margin:0"> Settings and attempts stay in this browser.</p>
       <p class="small" style="margin:8px 0 0">An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment.</p>
     </div>
   </aside>
@@ -857,12 +857,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   // ---- icons: the cooldown rows, and the key row under them
   var icons = {}, keyBtn = {}, buffEl = {};
-  // Icons from Wowhead's image server, by the game's icon names; letters where they cannot be loaded.
+  // Icons from look/icons, by the game's icon names; letters where they cannot be loaded.
   var ICON_NAMES = { bolt: 'spell_frost_frostbolt02', lance: 'spell_frost_frostblast', cone: 'spell_frost_glacier', barrier: 'spell_ice_lament', evo: 'spell_nature_purge', gem: 'inv_misc_gem_ruby_01', pot: 'inv_potion_76', robe: 'inv_chest_cloth_38',
     fof: 'ability_mage_wintersgrasp', frigid: 'ability_creature_cursed_05', chill: 'spell_frost_chillingblast', cc: 'spell_shadow_manaburn', ley: 'ability_mage_incantersabsorbtion', eureka: 'inv_gnometoy', berserk: 'racial_troll_berserk' };
   function art(el, key) {
     if (!ICON_NAMES[key]) return;
-    var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + ICON_NAMES[key] + '.jpg';
+    var img = new Image(), src = '../look/icons/' + ICON_NAMES[key] + '.jpg';
     el.artKey = key;
     img.onload = function () { if (el.artKey !== key) return; el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); };
     img.src = src;
@@ -1382,7 +1382,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
 <script src="../look/look.js?v=c6abea8d" data-trainer="frost"></script>
 <script src="../shared/older.js?v=3f455a9a"></script>
 <script src="../shared/export.js?v=646e75b9"></script>
-<script src="../shared/timeline.js?v=d4bacddc"></script>
+<script src="../shared/timeline.js?v=79827972"></script>
 <script src="../look/phone.js?v=c96f7989"></script>
 </body>
 </html>

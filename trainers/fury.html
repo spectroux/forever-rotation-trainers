@@ -352,7 +352,7 @@
       <div class="small" style="margin-top:8px">Three-minute fights in the sim's pre-raid Fury set. Raid: every raid buff and consumable, a level 63 boss. Dungeon: the same gear with your own Battle Shout and a rage potion alone, a level 62 boss and no totem (its Hamstring and totem rows are with one). There the list does about half the damage (534 a second against 1,025), a quarter of swings crit where raid buffs make nearly half, and a Heroic Strike queued too early costs more than never queueing one. Bloodthirst or Whirlwind first, Execute or Whirlwind first, and Heroic Strike from 30 to 60 rage come out level in both, within about 1%. The strikes, Heroic Strike and Reckless Swings are measured on the core list, with no dance and no Hamstring; the other rows on the whole list, where Reckless Swings is worth less (0.3% in a raid, 1.4% in a dungeon). The runs renew their own Battle Shout; with another warrior keeping it up, as this page has it unless you change it, the list scores the same to 0.1% over three minutes, and 1.5% more over five in a raid, with no global cooldown spent on it. Every figure was run again on 22 December 2026, after the hotfix that gave Reckless Swings a full 1.5 second global cooldown.</div>
     </div>
     <div class="panel small">
-      The rotation, the rage rules and the figures are from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> (client 1.0.115, 21 December 2026; the rage and stance rules were read against its source again on 22 December). Damage here is a model set to land near the sim: read your score against the list's in this page, never against a log. Icons load from Wowhead; without them the tiles show letters. An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment. Every sound is made in the page as it plays; there are no recordings.
+      The rotation, the rage rules and the figures are from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">WoWSims Forever</a> (client 1.0.115, 21 December 2026; the rage and stance rules were read against its source again on 22 December). Damage here is a model set to land near the sim: read your score against the list's in this page, never against a log. An unofficial fan project, with no connection to Blizzard Entertainment, WoWSims or Wowhead. World of Warcraft and its names and icons belong to Blizzard Entertainment. Every sound is made in the page as it plays; there are no recordings.
     </div>
   </aside>
 </div>
@@ -1055,7 +1055,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   // ---- tiles
   function art(el, key) {
     if (!ICON_NAMES[key]) return;
-    var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + ICON_NAMES[key] + '.jpg';
+    var img = new Image(), src = '../look/icons/' + ICON_NAMES[key] + '.jpg';
     img.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); };
     img.src = src;
   }
@@ -1069,7 +1069,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   var stanceArt = {};
   ['bs', 'zs'].forEach(function (k) {
-    var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + ICON_NAMES[k] + '.jpg';
+    var img = new Image(), src = '../look/icons/' + ICON_NAMES[k] + '.jpg';
     img.onload = function () { stanceArt[k] = 'url(' + src + ')'; };
     img.src = src;
   });
@@ -1599,7 +1599,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
 <script src="../look/look.js?v=c6abea8d" data-trainer="fury"></script>
 <script src="../shared/older.js?v=3f455a9a"></script>
 <script src="../shared/export.js?v=646e75b9"></script>
-<script src="../shared/timeline.js?v=d4bacddc"></script>
+<script src="../shared/timeline.js?v=79827972"></script>
 <script src="../look/phone.js?v=c96f7989"></script>
 </body>
 </html>

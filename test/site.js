@@ -32,12 +32,19 @@ for (const b of BUILDS) {
   assert.ok(pages.includes(f), f + ' is there');
   assert.ok(read(f).includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look');
 }
-// The sim charts: every trainer has a chart and every chart a trainer, and the icons come from Wowhead, so none are kept here.
+// The sim charts: every trainer has a chart and every chart a trainer.
 const app = read('charts/app.js'), pair = new Function('return ' + app.match(/TRAINER = (\{.*?\})/)[1])(), drawn = JSON.parse(read('charts/data.json')).builds.map((b) => b.id);
 for (const id of drawn) assert.ok(BUILDS.some((b) => b.id === (pair[id] || id)), 'the ' + id + ' charts have a trainer');
 const two = new Function('return ' + read('look/look.js').match(/TWO = (\{.*?\})/)[1])();
 for (const { id } of BUILDS) assert.ok(drawn.includes(two[id] || id), id + ' has charts');
 assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'art', 'data.json', 'index.html', 'style.css']);
+// The game's icons live in look/icons, by the game's own names. Every one a page can ask for is there, and nothing is fetched from another site.
+const kept = new Set(fs.readdirSync(path.join(root, 'look/icons')).map((f) => f.replace('.jpg', ''))), scripts = ['shared', 'look', 'lab/specs'].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.js') && f !== 'engine.js').map((f) => d + '/' + f));
+for (const f of [...pages, ...scripts, 'charts/app.js']) {
+  const text = read(f); assert.ok(!text.includes('zamimg'), f + ' loads its icons from here');
+  for (const [, name] of text.matchAll(/["'/]((?:spell|ability|inv|racial|race|classicon|hunter|warlock)_[a-z0-9_-]+)(?=["'.])/g)) assert.ok(kept.has(name), f + ' uses ' + name + ', which is not in look/icons');
+}
+for (const i of Object.values(JSON.parse(read('charts/data.json')).items)) assert.ok(kept.has(i.ic), i.n + ' needs ' + i.ic + ' in look/icons');
 // The guides: every picture on the pages is there, and every one there is on a page.
 const shown = [home, read('guides/index.html')].flatMap((html) => [...html.matchAll(/<img src="(?:guides\/)?pictures\/([^"]+)"/g)].map((m) => m[1]));
 assert.deepStrictEqual([...shown].sort(), fs.readdirSync(path.join(root, 'guides/pictures')).sort());

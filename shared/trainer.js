@@ -230,7 +230,7 @@
   $('tMore').onclick = function () { theatre(false); $('summary').scrollIntoView(); };
 
   // ---- tiles, buffs and the list
-  function art(el, icon) { if (!icon) return; var img = new Image(), src = 'https://wow.zamimg.com/images/wow/icons/large/' + icon + '.jpg'; img.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); }; img.src = src; }
+  function art(el, icon) { if (!icon) return; var img = new Image(), src = '../look/icons/' + icon + '.jpg'; img.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('art'); }; img.src = src; }
   function tileFor(name, icon, cls) { var d = document.createElement('div'); d.className = 'ic ' + (cls || ''); d.title = name; d.innerHTML = '<span class="g"></span><span class="sw"></span><span class="t"></span><span class="k"></span><span class="n"></span>'; d.firstChild.textContent = letters(name); art(d, icon); return d; }
   function parts(d) { return { el: d, t: d.querySelector('.t'), k: d.querySelector('.k'), n: d.querySelector('.n'), sw: d.querySelector('.sw') }; }
   var track = [];

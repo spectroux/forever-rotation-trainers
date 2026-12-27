@@ -16,7 +16,7 @@ const LAST = {                                   // not real suggestions: kept o
   10725: ['and then there’s the chicken.', 'It sims well, but it’s one use every 30 minutes, so most pulls won’t have it. Don’t plan your slots around a chicken.'],
   16022: ['about that dragonling.', 'It sims well, but it’s one use an hour. Lovely for a single pull, if it lives.'] };
 const FACE = { 2: 'dwarf_male', 3: 'gnome_male', 4: 'human_male', 5: 'nightelf_male', 6: 'orc_male', 7: 'tauren_male', 8: 'troll_male', 9: 'scourge_male', 10: 'skyborne_male', 11: 'skyborne_female' };
-const ICONS = 'https://wow.zamimg.com/images/wow/icons/large/', FILE = document.currentScript.dataset.file;
+const ICONS = '../look/icons/', FILE = document.currentScript.dataset.file;
 const TABS = [['trinkets', 'trinkets'], ['pairs', 'trinket pairs'], ['races', 'races']];
 const page = document.getElementById('page');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');

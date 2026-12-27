@@ -15,7 +15,7 @@
   function num(n) { return Math.round(n).toLocaleString('en-GB'); }
   function letters(n) { var w = n.replace(/[^A-Za-z ]/g, '').split(' ').filter(function (x) { return x && !/^(of|the|and)$/i.test(x); }); return w.length === 1 ? w[0].slice(0, 2) : w.map(function (x) { return x[0]; }).join('').slice(0, 3); }
   function plain(html) { var d = new DOMParser().parseFromString(html, 'text/html'); return d.body.textContent; }
-  function icon(box, name) { if (name) box.style.backgroundImage = 'url(https://wow.zamimg.com/images/wow/icons/large/' + name + '.jpg)'; }
+  function icon(box, name) { if (name) box.style.backgroundImage = 'url(../look/icons/' + name + '.jpg)'; }
   function at(list, t) { var lo = 0, hi = list.length - 1, m; while (lo < hi) { m = (lo + hi + 1) >> 1; if (list[m][0] <= t) lo = m; else hi = m - 1; } return list[lo]; }
   function marked(p) { return p.state === 'bad' || p.state === 'close'; }
 

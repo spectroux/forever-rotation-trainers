@@ -65,7 +65,7 @@ Download the repository and open `index.html` in a browser. It works offline, wi
 
 ## Privacy
 
-Settings and attempts stay in your browser. There are no analytics. Spell icons load from Wowhead's image server, and the site is hosted by GitHub Pages.
+Settings and attempts stay in your browser. There are no analytics. The icons, fonts and scripts all come from the site itself, which is hosted by GitHub Pages.
 
 ## Credits and licence
 
