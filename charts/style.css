@@ -74,7 +74,7 @@ select option,select optgroup{background:#1a211e;color:#fff}
 .links{background:#000;font:16px/1.5 "Familjen Grotesk",sans-serif}.links .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 26px}
 .links p{white-space:nowrap}.links a{display:inline-block;padding:9px 0;text-underline-offset:3px}.links a:hover{color:var(--k)}.links .short{display:none}
 .links .ask{margin-left:auto}.ask a{color:var(--k);font-weight:700}.links .ask a:hover{color:#fff}.places{display:flex;gap:22px}.places a{text-decoration:none}
-.sides{display:flex;gap:4px}.links .sides a{padding:9px 16px;font-weight:700;text-decoration:none}.sides a:hover{background:#242424}.links .sides [aria-current]{background:var(--k);color:#000}
+.sides{display:flex;gap:4px}.links .sides a{padding:9px 16px;font-weight:700;text-decoration:none}.sides a:hover{background:#242424}.links .sides [aria-current]{background:#1b2a25;color:var(--k)}
 header button{border:0;border-bottom:3px solid transparent;font-size:16px;line-height:1.45;background:none;padding:11px 0 8px;color:var(--dim);cursor:pointer}header nav a:hover,header button:hover{color:#fff}
 .do{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px 5px;background:var(--k);color:#0b100e;font-weight:700;text-decoration:none}.do:hover{background:#fff}
 .go{margin-top:10px;vertical-align:top}
