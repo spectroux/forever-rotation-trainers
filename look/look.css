@@ -29,6 +29,7 @@ h1, h2 { margin: 0; color: inherit; text-transform: none; letter-spacing: 0; }
 .sides { display: flex; gap: 4px; } .links .sides a { padding: 9px 16px; font-weight: 700; text-decoration: none; } .sides a:hover { background: #242424; } .links .sides [aria-current] { background: var(--k); color: #000; }
 .places { display: flex; gap: 22px; } .places a { text-decoration: none; } .places a:hover { text-decoration: underline; }
 .links .short { display: none; }
+.links .moved { flex: 0 0 100%; padding: 0 0 9px; white-space: normal; } .moved button { margin-left: 10px; padding: 0; border: 0; background: none; color: var(--k); font: inherit; text-decoration: underline; cursor: pointer; } .moved button:hover { color: #fff; }
 .fighting .links { opacity: .25; } .theatre .links { visibility: hidden; }
 
 /* ---- the picker */

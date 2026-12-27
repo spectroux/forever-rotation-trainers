@@ -1,6 +1,6 @@
 // Checks that hold for every page: credits, version lines, links between pages, old addresses, and no game files.
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const { stamp, pages: list } = require('../tools/stamp.js');
+const { stamp, sitemap, pages: list } = require('../tools/stamp.js');
 const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const pages = list().filter((f) => f !== '404.html'), home = read('index.html'), readme = read('README.md');
 assert.deepStrictEqual(fs.readdirSync(root).filter((f) => f.endsWith('.html')).sort(), ['404.html', 'index.html'], 'trainers go in trainers/, test pages in lab/');
@@ -11,7 +11,7 @@ for (const f of pages) {
   assert.ok(!/data:(audio|image)/.test(html), f + ' holds no sound or picture files');
   for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#)([^"]+)"/g)) assert.ok(fs.existsSync(at(link)), f + ' links to ' + link);
   for (const [, src] of html.matchAll(/<(?:script src|link rel="(?:stylesheet|icon)" href)="([^"?]+)/g)) assert.ok(fs.existsSync(at(src)), f + ' loads ' + src);
-  assert.ok(stamp(html, f) === html, f + ' links to the scripts and styles as they are now: run node tools/stamp.js');
+  assert.ok(stamp(html, f) === html, f + ' links to the scripts and styles as they are now, and has its preview tags: run node tools/stamp.js');
   if (f === 'index.html' || f === 'charts/index.html') continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
@@ -24,7 +24,7 @@ for (const f of pages) {
   assert.ok(home.includes('href="' + f + '"'), 'the front page lists ' + f);
   for (const [name, text] of [['the front page', home], ['the README', readme]]) assert.ok(text.includes(built[1]), name + ' gives the same version as ' + f);
 }
-for (const [, link] of readme.matchAll(/github\.io\/forever-rotation-trainers\/([^)]+)/g)) assert.ok(fs.existsSync(path.join(root, link)), 'the README links to ' + link);
+for (const [, link] of readme.matchAll(/\/\/spectroux\.com\/([^)]+)/g)) assert.ok(fs.existsSync(path.join(root, link)), 'the README links to ' + link);
 // The picker: every build in it has a listed page.
 const { BUILDS } = require('../look/look.js');
 for (const b of BUILDS) {
@@ -40,10 +40,15 @@ for (const { id } of BUILDS) assert.ok(drawn.includes(two[id] || id), id + ' has
 assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'art', 'data.json', 'index.html', 'style.css']);
 // Old addresses, from when every page was beside index.html: 404.html sends each one to its new place, with or without the .html.
 const mod = { exports: {} }; new Function('module', read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1])(mod);
-const moved = mod.exports, HOME = '/forever-rotation-trainers/';
-for (const { id } of BUILDS) for (const end of ['.html', '']) assert.strictEqual(moved(HOME + id + end), HOME + 'trainers/' + id + '.html');
-for (const f of pages.filter((p) => p.startsWith('lab/'))) for (const old of [path.basename(f), path.basename(f, '.html')]) assert.strictEqual(moved(HOME + old), HOME + f);
-assert.strictEqual(moved(HOME + 'arcane-fx.html'), HOME + 'trainers/arcane.html');
-assert.strictEqual(moved(HOME + 'sv-weave-walk.html'), HOME + 'trainers/sv-weave.html');
-for (const none of ['nothing.html', 'trainers/nothing.html', 'trainers/fire', 'constructor', 'nothing-light.html', '']) assert.strictEqual(moved(HOME + none), '', none + ' goes nowhere');
+const moved = mod.exports, OLD = '/forever-rotation-trainers/';
+for (const was of ['/', OLD]) {      // at spectroux.com, and with the folder from the first address still on
+  for (const { id } of BUILDS) for (const end of ['.html', '']) assert.strictEqual(moved(was + id + end), '/trainers/' + id + '.html');
+  for (const f of pages.filter((p) => p.startsWith('lab/'))) for (const old of [path.basename(f), path.basename(f, '.html')]) assert.strictEqual(moved(was + old), '/' + f);
+  assert.strictEqual(moved(was + 'arcane-fx.html'), '/trainers/arcane.html');
+  assert.strictEqual(moved(was + 'sv-weave-walk.html'), '/trainers/sv-weave.html');
+}
+for (const none of ['nothing.html', 'trainers/nothing.html', 'trainers/fire', 'constructor', 'nothing-light.html', '']) assert.strictEqual(moved('/' + none), '', none + ' goes nowhere');
+assert.strictEqual(moved(OLD), '/'); assert.strictEqual(moved(OLD + 'charts/'), '/charts/');
+assert.strictEqual(moved(OLD + '/example.com/'), '/example.com/', 'never leaves the site');
+assert.strictEqual(read('sitemap.xml'), sitemap(), 'the sitemap is current: run node tools/stamp.js');
 console.log(pages.length + ' pages checked');

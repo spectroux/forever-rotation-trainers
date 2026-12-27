@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The site has moved to [spectroux.com](https://spectroux.com/). Old links still open the right page. Settings and attempts are kept by address, so there's a link at the top of each page to bring yours over.
 - Sim charts: trinkets, trinket pairs and races for every spec here. A tab at the top of each page swaps between a trainer and its charts.
 - The races charts open with how little race matters for that spec, and their bars are drawn against a tenth of the build's damage so they look as small as they are.
 - The front page has a section for my add-ons, and there's a new picture of me on every page.
