@@ -2,7 +2,7 @@
 
 ## WoWSims Forever
 
-The priority lists, spell and proc rules and damage figures in the trainers are taken from or fitted to [WoWSims Forever](https://github.com/wowsims/forever), which is under the MIT licence:
+The priority lists, spell and proc rules and damage figures in the trainers, and the sim charts in `charts`, are taken from or fitted to [WoWSims Forever](https://github.com/wowsims/forever), which is under the MIT licence:
 
 ```
 MIT License
@@ -40,7 +40,7 @@ Familjen Grotesk, Lilita One and Overpass are in `look/fonts`, under the SIL Ope
 
 ## The mage
 
-`look/mage.png` is Spectroux's avatar, and `look/add-ons/pocket-tweaks.webp` is the Pocket Tweaks icon. The licence in [LICENSE](LICENSE) does not cover them.
+`look/mage.png` is Spectroux's avatar, `charts/art` holds Spectroux's own characters, and `look/add-ons/pocket-tweaks.webp` is the Pocket Tweaks icon. The licence in [LICENSE](LICENSE) does not cover them.
 
 ## Names
 

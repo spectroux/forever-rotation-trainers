@@ -12,7 +12,7 @@ for (const f of pages) {
   for (const [, link] of html.matchAll(/<a[^>]* href="(?!https?:|#)([^"]+)"/g)) assert.ok(fs.existsSync(at(link)), f + ' links to ' + link);
   for (const [, src] of html.matchAll(/<(?:script src|link rel="(?:stylesheet|icon)" href)="([^"?]+)/g)) assert.ok(fs.existsSync(at(src)), f + ' loads ' + src);
   assert.ok(stamp(html, f) === html, f + ' links to the scripts and styles as they are now: run node tools/stamp.js');
-  if (f === 'index.html') continue;
+  if (f === 'index.html' || f === 'charts/index.html') continue;
   const built = html.match(/Built from WoWSims Forever versions? ([^<]*? \d{4})\./);
   assert.ok(built, f + ' says what it was built from');
   // A test page asks search engines to skip it, works at its own address, and nothing here points to it.
@@ -32,6 +32,12 @@ for (const b of BUILDS) {
   assert.ok(pages.includes(f), f + ' is there');
   assert.ok(read(f).includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look');
 }
+// The sim charts: every trainer has a chart and every chart a trainer, and the icons come from Wowhead, so none are kept here.
+const app = read('charts/app.js'), pair = new Function('return ' + app.match(/TRAINER = (\{.*?\})/)[1])(), drawn = JSON.parse(read('charts/data.json')).builds.map((b) => b.id);
+for (const id of drawn) assert.ok(BUILDS.some((b) => b.id === (pair[id] || id)), 'the ' + id + ' charts have a trainer');
+const two = new Function('return ' + read('look/look.js').match(/TWO = (\{.*?\})/)[1])();
+for (const { id } of BUILDS) assert.ok(drawn.includes(two[id] || id), id + ' has charts');
+assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'art', 'data.json', 'index.html', 'style.css']);
 // Old addresses, from when every page was beside index.html: 404.html sends each one to its new place, with or without the .html.
 const mod = { exports: {} }; new Function('module', read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1])(mod);
 const moved = mod.exports, HOME = '/forever-rotation-trainers/';

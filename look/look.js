@@ -98,11 +98,16 @@
     e.preventDefault(); e.stopPropagation(); if (mine && !open()) drawer(true); $('#find').focus();
   }, true);
 
-  // ---- the strip along the top of every page: where to send feedback, then spectroux's other places
-  var hasGuide = !!$('.guide'), links = make('nav', 'links', '<div class="in"><p><span class="long">' + (hasGuide ? 'raid guide, feedback or reports?' : 'any feedback or reports?') + '</span><span class="short">' + (hasGuide ? 'raid guide?' : 'feedback?') + '</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
+  // ---- the strip along the top of every page: the two halves of the site, where to send feedback, then spectroux's other places
+  var hasGuide = !!$('.guide'), charts = tag.dataset.page === 'charts', TWO = { frost: 'frost-med' };      // the charts have two frost builds, and this is the trainer's
+  function side(url, text, on) { return '<a href="' + url + '"' + (on ? ' aria-current="' + (mine ? 'true' : 'page') + '"' : '') + '>' + text + '</a>'; }
+  var links = make('nav', 'links', '<div class="in"><p class="sides">' + side(root || './', 'rotation trainers', !charts) + side(root + 'charts/' + (mine ? '#' + (TWO[here] || here) : ''), 'sim charts', charts) + '</p>' +
+    '<p class="ask"><span class="long">' + (hasGuide ? 'raid guide, feedback or reports?' : charts ? 'questions, or numbers that look wrong?' : 'any feedback or reports?') + '</span><span class="short">' + (hasGuide ? 'raid guide?' : 'feedback?') + '</span> ' + away(DISCORD, 'join the discord') + '</p><p class="places">' +
     away('https://www.twitch.tv/spectroux', 'twitch') + away('https://www.youtube.com/@spectroux', 'youtube') + away('https://github.com/spectroux', 'github') + '</p></div>');
-  links.setAttribute('aria-label', 'Feedback and links'); document.body.insertBefore(links, document.body.firstChild);
+  links.setAttribute('aria-label', 'Site'); document.body.insertBefore(links, document.body.firstChild);
   links.addEventListener('keydown', function (e) { e.stopPropagation(); });      // Enter opens the link here, and doesn't start a fight
+
+  if (charts) return;      // the sim charts draw the rest of their page themselves
 
   // ---- the front page
   if (!mine) {
@@ -122,7 +127,7 @@
   var arrow = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5L6 6.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
   var head = make('header', 'top-bar', '<div class="in headline"><a class="home" href="' + (root || './') + '"><img src="' + root + 'look/mage.png" alt="All the trainers" width="240" height="230"></a><div><h1 class="say">i want to practice <span class="pickw"><span>' + mine.full + '</span>' + arrow +
     '<select id="wspec" aria-label="Spec">' + of(mine.cls).map(function (b) { return '<option value="' + b.id + '"' + (b.id === here ? ' selected' : '') + '>' + b.full + '</option>'; }).join('') +
-    '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div></div>' +
+    '</select></span> <button class="pickw clsw" aria-expanded="false" aria-controls="drawer" aria-label="' + mine.cls + ', change class">' + mine.cls + arrow + '</button></h1></div><a class="tocharts" href="' + root + 'charts/#' + (TWO[here] || here) + '">best trinkets and races</a></div>' +
     '<div id="drawer" hidden><div class="in picker"><div class="lead">' + search + '</div><div class="hatbox">' + hat() + '</div><div class="choice"><h2 class="cname"></h2><ul class="specs" aria-live="polite"></ul>' + NOTE + '</div></div></div>');
   var wrap = $('.wrap'), screen = $('#screen'), sim = !!$('#tbar'), play = screen.closest('.panel'), sub = $('.sub'), madeBy = $('.made');
   if (sub) $('.headline > div', head).appendChild(sub);

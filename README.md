@@ -8,6 +8,10 @@ They're for World of Warcraft: Forever, free, and there's nothing to install. Yo
 
 ![The front page: a propeller hat with a class on each panel, and the mage specs beside it.](docs/front-page.png)
 
+## The sim charts
+
+Trinkets, trinket pairs and races for the same specs, ranked by the simulator: [open the charts](https://spectroux.github.io/forever-rotation-trainers/charts/). The tab at the top of every page swaps between the two, and stays on the spec you're looking at. The figures are from sim version f93a490, 25 December 2026, in the sim's best gear.
+
 ## The trainers
 
 These five came first.
