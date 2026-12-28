@@ -5,7 +5,7 @@
 - The front page shows what's in the Discord, channel by channel.
 - The Discord part of the front page is much shorter.
 - The game's icons load from this site, so your browser no longer asks Wowhead for them.
-- Pocket Tweaks: a first look at the trinket window in its next version.
+- Pocket Tweaks: pictures of the new trinket window.
 - The add-ons have bigger pictures you can zoom into, and spectroux UI shows a whole screen.
 - Every class has a dark page now. The hat, the heading and the spec buttons carry the class colour, so rogue and priest are easier on the eyes.
 - A link to the site shows a preview of all of it: trainers, add-ons and sim charts.
