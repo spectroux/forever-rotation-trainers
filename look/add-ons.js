@@ -11,7 +11,7 @@
        ['fire and frost', 'cue-fire-frost.webp', 760, 560, 'Fire gets the six seconds between Fire Blasts. Frost gets Winter\'s Chill as five pips.'],
        ['settings', 'cue-window.webp', 920, 1200, 'Pick your stack number for each boss, and which spells it names.']]],
     ['pocket', 'Pocket Tweaks', 'Out now, free', 'Small fixes in one window, for any class: a low health warning, trade chat without the repeats, enchants beside your gear. Each one is off until you tick it. Pick your two trinkets for every boss, and they go on by themselves before the pull.',
-      ['pocket-trinkets.webp', 1920, 1232, 'A window with every boss of a raid in order, and the two trinkets picked for each one.'], [['https://github.com/spectroux/PocketTweaks/releases/latest', 'Get it on GitHub'], ['https://addons.wago.io/addons/pocket-tweaks', 'or Wago']],
+      ['pocket-trinkets.webp', 1920, 1232, 'A window with every boss of a raid in order, and the two trinkets picked for each one.'], [['https://www.curseforge.com/wow/addons/pocket-tweaks', 'Get it on CurseForge'], ['https://addons.wago.io/addons/pocket-tweaks', 'or Wago']],
       [['trinkets', 'pocket-trinkets.webp', 1920, 1232, 'Your two trinkets for every boss, picked in one window.'],
        ['on screen', 'pocket-trinkets-screen.webp', 1034, 868, 'A pop-up as a pair goes on, and two buttons you can keep on screen.'],
        ['the tweaks', 'pocket-window.webp', 692, 930, 'Every tweak in one window, with a search box. This is with most of them ticked.'],
