@@ -4,7 +4,7 @@
   'use strict';
   var look = document.currentScript.getAttribute('src').split('meadow.js')[0], ROOMS = [      // category, then its channels: picture, name, what it's for
     ['on the grass', [['🍄', 'general', 'anything at all'], ['🗳️', 'straw-poll', 'anonymous polls'], ['🎬', 'clips', 'your best pulls and your worst pulls'], ['🐾', 'animals', "pets, and any other animals you've met"], ['🍳', 'kitchen', "what's for tea"]]],
-    ['the workbench', [['🎯', 'trainers', 'logs, bugs, questions and ideas'], ['🖼️', 'spectroux-ui', 'a look at my whole interface'], ['🔥', 'blast-cue', "the add-on, and what's new in it"], ['👖', 'pocket-tweaks', '30 small tweaks, with the download'], ['🛟', 'support', 'help with any of the add-ons']]],
+    ['the workbench', [['🎯', 'trainers', 'logs, bugs, questions and ideas'], ['🖼️', 'spectroux-ui', 'a look at my whole interface'], ['🔥', 'blast-cue', "the add-on, and what's new in it"], ['🔧', 'pocket-tweaks', '30 small tweaks, with the download'], ['🛟', 'support', 'help with any of the add-ons']]],
     ['the gate', [['📣', 'whats-new', 'new things to try'], ['🕯️', 'going-live', "when I'm live on Twitch"], ['📺', 'new-videos', 'guides, boss kills and shorts'], ['🗺️', 'infographics-and-guides', 'how to play a spec in pictures, with the why underneath']]],
     ['by candlelight', [['🌾', 'the long grass', 'a voice room'], ['🐕', 'on the nose', 'another voice room'], ['📚', 'the library', 'where you wake up if you go quiet']]]
   ];
