@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Phone mode has a Pace button: full, 90% or 80%. The whole fight slows with it, so your score still compares with the list's. It starts on full.
+- Phone mode has every attack under your right thumb, the most pressed where it rests, and the cooldowns under your left.
 - Phone mode uses the whole height of the screen: the countdown has its own place above the dummy, Start no longer covers the target, and the bars hold still when a line of advice wraps.
 - Fixed: the cast bar went missing during a cast on Arcane Fire, Fire, Frost and Affliction.
 - The front page shows what's in the Discord, channel by channel.
@@ -14,7 +16,7 @@
 - A plain propeller hat at the top left and on the browser tab, and no character on the sim charts.
 - Searching for a spec puts what you typed in the heading.
 - Ko-fi: a link at the top of every page, a line after a fight, and a sleeping bear on the front page.
-- Phone mode, on every trainer: the fight sideways, with big buttons down both sides for your thumbs. It turns itself, so rotation lock can stay on. Cooldowns that go with a spell share its button (Presence of Mind with Arcane Wrath, Inner Focus with Mind Blast), as do stances, seals and totems, and you can split them again. Phones get asked once whether to try it, and there's a button for it after that.
+- Phone mode, on every trainer: the fight sideways, with big buttons for your thumbs. It turns itself, so rotation lock can stay on. Cooldowns that go with a spell share its button (Presence of Mind with Arcane Wrath, Inner Focus with Mind Blast), as do stances, seals and totems, and you can split them again. Phones get asked once whether to try it, and there's a button for it after that.
 - The bars on every trainer are laid out like my own UI: the same sizes, font and colours, your frame and your target's either side of the cooldowns, and the spell's picture on the cast bar. "Frames" in the settings swaps class colour for dark.
 - On a phone the fight takes up less height, so the buttons are nearer the top, and the words about the Enter key are gone.
 - The site has moved to [spectroux.com](https://spectroux.com/). Old links still open the right page. Settings and attempts are kept by address, so keys need setting again.

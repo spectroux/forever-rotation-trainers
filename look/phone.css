@@ -40,3 +40,4 @@ body.phone .stage #verdict { height: 36px; }     /* room for two lines, always, 
 body.phone:not(.fighting) .stage #fct { display: none; }
 body.phone .stage #longbuffs { display: none; }     /* Fury: the shout and totem, up all fight, where the way out goes */
 body.phone .stage #opText { left: auto; right: 0; bottom: 96px; }
+@media (max-width: 560px) { #summary, #history { overflow-x: auto; } }     /* a wide table scrolls by itself, so the page keeps the phone's width */
