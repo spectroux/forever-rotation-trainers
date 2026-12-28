@@ -11,7 +11,7 @@ body.phone .stage #world { height: var(--wh) !important; } body.phone .stage #pl
 body.phone .stage :is(#dummy, #me, #shadow) { zoom: 1 !important; } body.phone .stage #dummy { width: 74px; height: auto; left: 50%; bottom: 0; top: auto; margin: 0; transform: translateX(-50%); } body.phone .stage #me { width: 34px; height: auto; left: 54px; bottom: 0; } body.phone .stage #shadow { display: none; }
 body.phone .stage .slot { min-height: 0; padding: 2px 0 3px; } body.phone .stage #verdict { font-size: 15px !important; line-height: 18px !important; min-height: 18px !important; margin: 0; text-align: center; }
 body.phone .stage #dots .dot { display: none; } body.phone .stage #dots { min-height: 0; } body.phone .stage #tdebuffs, body.phone .stage #debuffs { display: none; }
-body.phone .stage #uierr { left: 0; right: 0; top: 48px; font-size: 16px; } body.phone .stage #pull { top: 50px; font-size: 24px; } body.phone .stage #pull small { font-size: 14px; }
+body.phone .stage #uierr { left: 0; right: 0; top: 48px; font-size: 16px; } body.phone .stage #pull { top: 48px; font-size: 24px; } body.phone .stage #pull small { font-size: 14px; }
 body.phone .stage #unit { width: 300px !important; position: static; margin-top: 3px !important; } body.phone .stage #petLine, body.phone .stage #petBar { display: none; }
 /* the icons, now buttons */
 body.phone .stage .ic.mb { position: absolute; width: var(--s); height: var(--s); margin: 0; border-radius: 10px; border: 1px solid #000; z-index: 3; touch-action: none; box-shadow: 0 0 0 1px rgba(255,255,255,.10); }
@@ -32,5 +32,11 @@ body.phone .stage .ic.mb.under { visibility: hidden; pointer-events: none; } bod
 /* the way in, shown on phones only */
 .phone-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; padding: 14px; background: #1b1b20; border-left: 4px solid var(--k); } .phone-tip p { margin: 0; flex: 1 1 220px; } .phone-tip .btn { min-height: 48px; }
 .phone-tip .btn { min-height: 46px; padding: 7px 18px 4px; border: 1px solid #777; border-radius: 0; background: #0b0b0b; color: #fff; font: 600 16px Overpass, sans-serif; } .phone-tip .btn.go { background: var(--k); border-color: var(--k); color: #000; font-weight: 800; }
-body.phone.walk .stage #plate { left: 0; transform: none; }     /* the walking scene starts at the top, so the target makes room for the way out */
+body.phone.tight .stage #plate { left: 0; transform: none; }     /* the target makes room for the way out, when that has no other place */
 body.phone .stage #helped { max-width: 180px; pointer-events: none; }
+/* before and after a fight the buttons stand where the dummy does, so nothing shows through them */
+body.phone:not(.fighting) .stage :is(#dummy, #me, #pull, #uierr, #arcL, #arcR, #flare, .procArc) { visibility: hidden; }
+body.phone .stage #verdict { height: 36px; }     /* room for two lines, always, so the bars stay where they are */
+body.phone:not(.fighting) .stage #fct { display: none; }
+body.phone .stage #longbuffs { display: none; }     /* Fury: the shout and totem, up all fight, where the way out goes */
+body.phone .stage #opText { left: auto; right: 0; bottom: 96px; }

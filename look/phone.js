@@ -141,10 +141,15 @@
     });
     left.forEach(function (u) { var side = free(1).length > free(0).length ? 1 : 0; sit(u, side, free(side)[0]); });
     // the fight goes between them
-    var l = P + big + (second.length ? small + G : 0) + 14, room = W - 2 * l; scene.style.transform = 'none'; scene.style.setProperty('--wh', body.classList.contains('walk') ? '190px' : '150px');
-    tall = scene.offsetHeight; var k = Math.min(room / 300, (H - 2 * P) / Math.max(tall, 1), 1.25);
-    scene.style.transform = 'translate(' + Math.round((W - 300 * k) / 2) + 'px,' + Math.round(P + Math.max(0, H - 2 * P - tall * k) * .6) + 'px) scale(' + k.toFixed(3) + ')';
-    out.style.left = Math.round(W - l - 44) + 'px'; out.style.top = P + 'px'; go.style.left = l + 'px'; go.style.width = room + 'px'; go.style.top = Math.round(P + 86 * k) + 'px';
+    var l = P + big + (second.length ? small + G : 0) + 14, room = W - 2 * l, walk = body.classList.contains('walk'), low = walk ? 190 : 194, k;
+    scene.style.transform = 'none'; scene.style.setProperty('--wh', low + 'px'); tall = scene.offsetHeight;
+    k = Math.min(room / 300, (H - 2 * P) / Math.max(tall, 1), 1.25);
+    if (!walk) { scene.style.setProperty('--wh', low + Math.max(0, Math.min(70, Math.floor((H - 2 * P) / k - tall))) + 'px'); tall = scene.offsetHeight; }      // spare height goes above the dummy, where the countdown and the numbers are
+    var top = Math.round(P + Math.max(0, H - 2 * P - tall * k) / 2); scene.style.transform = 'translate(' + Math.round((W - 300 * k) / 2) + 'px,' + top + 'px) scale(' + k.toFixed(3) + ')';
+    // the way out sits above the small buttons on the right, or beside the target when that column is full
+    var clear = second.length && slots[1].filter(Boolean).length < n && row(n - 1) - small / 2 >= P - 1; body.classList.toggle('tight', !clear);
+    out.style.left = Math.round(clear ? W - P - big - G - small / 2 - 22 : W - l - 44) + 'px'; out.style.top = P + 'px';
+    go.style.left = l + 'px'; go.style.width = room + 'px'; go.style.top = Math.round(top + $('#plate').offsetHeight * k + P) + 'px';
   }
 
   // ---- the few controls phone mode has of its own
@@ -179,7 +184,7 @@
   }
   function leave() {
     if (!on || fighting()) return;
-    on = false; waiting++; clearInterval(timer); clearInterval(faces); give(); out.remove(); go.remove(); body.classList.remove('phone');
+    on = false; waiting++; clearInterval(timer); clearInterval(faces); give(); out.remove(); go.remove(); body.classList.remove('phone', 'tight');
     scene.style.transform = scene.style.width = ''; scene.style.removeProperty('--wh'); stage.style.width = stage.style.height = stage.style.transform = stage.style.transformOrigin = '';
     if (wrapped) { wrapped.forEach(function (n) { screenBox.appendChild(n); }); scene.remove(); wrapped = null; }
     if (sim) $('#dots').className = wasDots;

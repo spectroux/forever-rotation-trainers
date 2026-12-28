@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone mode uses the whole height of the screen: the countdown has its own place above the dummy, Start no longer covers the target, and the bars hold still when a line of advice wraps.
 - Fixed: the cast bar went missing during a cast on Arcane Fire, Fire, Frost and Affliction.
 - The front page shows what's in the Discord, channel by channel.
 - The Discord part of the front page is much shorter.
