@@ -4,7 +4,7 @@ Practice a raid rotation in your browser, on a target that never dies. Every cas
 
 **[Open the trainers](https://spectroux.com/)**
 
-They're for World of Warcraft: Forever, free, and there's nothing to install. You'll need a computer with a keyboard. If something looks wrong, tell me [on Discord](https://discord.gg/4pSBaJEktU) or [open an issue](https://github.com/spectroux/forever-rotation-trainers/issues).
+They're for World of Warcraft: Forever, free, and there's nothing to install. Use a computer with a keyboard, or a phone: phone mode turns the fight sideways and puts big buttons under your thumbs. If something looks wrong, tell me [on Discord](https://discord.gg/4pSBaJEktU) or [open an issue](https://github.com/spectroux/forever-rotation-trainers/issues).
 
 ![The front page: a propeller hat with a class on each panel, and the mage specs beside it.](docs/trainers.png)
 
