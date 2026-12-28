@@ -58,7 +58,7 @@
     var words = q.split(/\s+/), hits = BUILDS.filter(function (b) { return words.every(function (w) { return b.words.some(function (x) { return x.indexOf(w) === 0; }); }); });
     note.hidden = !hits.some(function (b) { return b.fresh; });
     list.innerHTML = hits.length ? hits.map(function (b) { return row(b, true); }).join('') : '<li class="none">nothing by that name. try the class instead.</li>';
-    title.textContent = hits.length === 1 ? 'just the one' : hits.length + ' found';
+    title.textContent = q;
   }
   function choose(c, focus) { cls = c; if (!mine) keep(c); $('#find').value = ''; paint(); if (focus) $('.hat [data-c=' + c + ']').focus(); }
   function open() { var d = $('#drawer'); return !!d && !d.hidden; }
