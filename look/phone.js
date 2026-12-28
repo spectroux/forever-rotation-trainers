@@ -183,17 +183,23 @@
   }
   function rank(u) { return Math.min.apply(null, u.els.map(function (e) { var i = USE.indexOf(e.spell); return i < 0 ? 99 : i; })); }
   function byUse(l) { return l.map(function (u, i) { return [rank(u), i, u]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
+  // ?sides=1 or 2 tries what is off the global cooldown under the left thumb: 1 has nothing else there, 2 keeps the slower cooldowns too. A trial
+  var sides = +(/[?&]sides=([012])/.exec(location.search) || [0, 0])[1], SIDES = ['as now', 'off the global', 'mixed'];
+  function quick(u) { var k = T() && T().order.filter(function (k) { return SPEC.names[T().info[k].id] === u.els[0].spell; })[0]; return !!k && !T().info[k].gcd; }
   function layout() {
     if (!on) return;
     var W = innerWidth, H = innerHeight, turn = H > W; if (turn) { W = innerHeight; H = innerWidth; }      // held upright, or with the rotation locked: the page turns itself
     stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transformOrigin = '0 0'; stage.style.transform = turn ? 'translateX(' + H + 'px) rotate(90deg)' : 'none';
-    var att = block(1, H, main.length, 100), cd = block(0, H, second.length, 76), free = cd.places.slice();
+    units.forEach(function (u) { u.right = sides === 1 ? !quick(u) : u.main && !(sides === 2 && quick(u)); });
+    var hits = units.filter(function (u) { return u.right; }), rest = units.filter(function (u) { return !u.right; });
+    var att = block(1, H, hits.length, 100), cd = block(0, H, rest.length, 76), free = cd.places.slice();
     function sit(u, p) { place(u, p[0] ? W - p[1] : p[1], H - p[2], p[3]); }
-    byUse(main).forEach(function (u, i) { sit(u, att.places[i]); });
-    var left = byUse(second); left.forEach(function (u) { u.y = null; });
+    byUse(hits).forEach(function (u, i) { sit(u, att.places[i]); });
+    var left = byUse(rest); if (sides === 2) left = left.filter(quick).concat(left.filter(function (u) { return !quick(u); }));
+    left.forEach(function (u) { u.y = null; });
     function far(p, v) { return Math.abs(p[1] - v.x) + Math.abs(H - p[2] - v.y); }
     while (left.length) {      // a cooldown with a partner among them goes in the free place nearest to it
-      var u = left.shift(), v = u.near, i = 0; if (v && !v.main && v.y != null) free.forEach(function (p, j) { if (far(p, v) < far(free[i], v)) i = j; });
+      var u = left.shift(), v = u.near, i = 0; if (v && !v.right && v.y != null) free.forEach(function (p, j) { if (far(p, v) < far(free[i], v)) i = j; });
       sit(u, free.splice(i, 1)[0]);
     }
     // the fight goes between them
@@ -210,7 +216,7 @@
 
   // ---- the few controls phone mode has of its own
   function make(tag, id, html) { var e = doc.createElement(tag); if (id) e.id = id; e.innerHTML = html; return e; }
-  var out = make('button', 'phoneX', '✕'), go = make('div', 'phoneGo', '<button class="go">Start</button><button class="see">Watch a fight</button><button class="small pairs"></button><button class="small pace"></button><button class="small how" hidden>See how it went</button>');
+  var out = make('button', 'phoneX', '✕'), go = make('div', 'phoneGo', '<button class="go">Start</button><button class="see">Watch a fight</button><button class="small pairs"></button><button class="small pace"></button><button class="small phone-sides" hidden></button><button class="small how" hidden>See how it went</button>');
   out.setAttribute('aria-label', 'Stop the fight, or leave phone mode');
   var bGo = go.querySelector('.go'), bSee = go.querySelector('.see'), bPairs = go.querySelector('.pairs'), bHow = go.querySelector('.how'), bPace = go.querySelector('.pace');
   function pairsText() { bPairs.hidden = !sharing; bPairs.textContent = 'Joint buttons: ' + (joint ? 'on' : 'off'); bPairs.setAttribute('aria-pressed', joint); }
@@ -218,6 +224,8 @@
   bPairs.onclick = function () { joint = !joint; write(PAIRS, joint ? 'on' : 'off'); give(); take(); pairsText(); layout(); };
   function paceText() { bPace.textContent = 'Pace: ' + (pace === 1 ? 'full' : Math.round(pace * 100) + '%'); }
   bPace.onclick = function () { pace = PACES[(PACES.indexOf(pace) + 1) % PACES.length]; write(PACE, pace); paceText(); setRate(pace); };
+  var bSides = go.querySelector('.phone-sides'); function sidesText() { bSides.textContent = 'Left: ' + SIDES[sides]; } sidesText(); bSides.hidden = !/[?&]sides=/.test(location.search);
+  bSides.onclick = function () { sides = (sides + 1) % 3; sidesText(); layout(); };
   bHow.onclick = function () { leave(); ($('#summary') || stage).scrollIntoView(); };
   out.onclick = function () {
     if (!fighting()) { leave(); return; }
@@ -251,7 +259,7 @@
   addEventListener('resize', layout);
 
   // ---- the way in. A phone is a touch screen with no mouse and a short side under 500 pixels, so a tablet isn't asked.
-  var phone = matchMedia('(hover: none) and (pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500, asked = /[?&]phone=1\b/.test(location.search);
+  var phone = matchMedia('(hover: none) and (pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500, asked = /[?&](phone=1|sides=\d)\b/.test(location.search);
   if (!phone && !asked) return;
   var open = make('button', '', 'Phone mode'), gos = $('.gos'), tip = null; open.className = 'btn'; open.type = 'button'; open.onclick = enter; gos.appendChild(open);
   if (phone && read(SEEN) !== 'done') {
