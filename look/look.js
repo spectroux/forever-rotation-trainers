@@ -183,7 +183,7 @@
   var castBar = $('#castbar') || $('#cast'), castName = $('#castName');
   if (castName) new MutationObserver(function () {
     var name = castName.textContent.replace(/ \d+ of \d+$/, ''), tile = name && all('.ic.art[title]').filter(function (n) { return n.title === name; })[0], pic = tile ? tile.style.backgroundImage : '';
-    castBar.style.backgroundImage = pic; castBar.classList.toggle('pic', !!pic);
+    castBar.style.backgroundImage = pic; castBar.classList.toggle('castpic', !!pic);
   }).observe(castName, { childList: true, characterData: true, subtree: true });
   // spectroux UI's two looks: class colour, and dark
   var FRAMES = 'trainers-frames', looks = make('div', 'group', '<span>Frames</span><div class="seg"><button>Class colour</button><button>Dark</button></div>'), dark = false;

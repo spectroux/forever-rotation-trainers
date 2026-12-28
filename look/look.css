@@ -310,7 +310,7 @@ kbd { background: none; border: 1px solid currentColor; border-radius: 0; font-s
 .of #tNote { position: absolute; right: 8px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13px; color: #f6d365; text-shadow: 0 0 3px #000, 0 0 2px #000; } .ufs #consum { margin-top: var(--gap); gap: var(--gap); } .ufs #consum .ic { width: 28px; height: 28px; } .ufs .stanceRow { position: absolute; bottom: calc(100% + 2px); margin: 0; }
 .uirow:has(#unit.on) .ufs.me { display: none; } .stage #mid #player { height: var(--row); } .stage #mid #player > i { background: var(--fill); } .stage #unit { margin: 0; } .stage #unit.on:not(.under) { width: 260px; right: calc(100% + 16px); bottom: 0; }
 /* the spell's own picture at the head of the cast bar: look.js puts it in the background, under a clear border */
-.stage :is(#castbar, #cast) { box-sizing: border-box; background-origin: border-box; background-repeat: no-repeat; background-size: 26px 26px; } .stage :is(#castbar, #cast).pic { border-left: 27px solid transparent; }
+.stage :is(#castbar, #cast) { box-sizing: border-box; background-origin: border-box; background-repeat: no-repeat; background-size: 26px 26px; } .stage :is(#castbar, #cast).castpic { border-left: 27px solid transparent; }
 /* the class colour look */
 .classy .stage { --fill: color-mix(in srgb, var(--k) 75%, #000); --lost: #4d0a0d; } .classy .ufs .uf > span, .classy .ufs .uf > span b { color: #fff; } .classy .uf > :is(span, em), .classy .stage #player > em { color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 0 3px #000; } .classy .foe .uf { --fill: #9f3d41; --lost: #121214; } .classy .foe .uf.of { --fill: #95754f; }
 /* the line about the real thing, under the fight */

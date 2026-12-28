@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the cast bar went missing during a cast on Arcane Fire, Fire, Frost and Affliction.
 - The front page shows what's in the Discord, channel by channel.
 - The Discord part of the front page is much shorter.
 - The game's icons load from this site, so your browser no longer asks Wowhead for them.
