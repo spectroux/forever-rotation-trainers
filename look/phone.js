@@ -4,7 +4,7 @@
   var doc = document, body = doc.body, $ = function (s) { return doc.querySelector(s); }, all = function (s) { return [].slice.call(doc.querySelectorAll(s)); };
   var stage = $('.stage'), screenBox = $('#screen'), sim = !!$('#tbar'), here = (doc.querySelector('script[data-trainer]') || { dataset: {} }).dataset.trainer;
   if (!stage || !screenBox || !here) return;
-  var SEEN = 'trainers-phone-tip', PAIRS = 'trainers-phone-joint';
+  var SEEN = 'trainers-phone-tip', PAIRS = 'trainers-phone-joint', PLAN = 'trainers-phone-places';
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -32,7 +32,7 @@
     enhancement: { cycle: [['Magma Totem', 'Windfury Totem', 'Strength of Earth Totem', 'Mana Spring Totem']] },
     'sv-melee': { near: [['Arcane Shot', 'Serpent Sting']] }
   }, rules = SHARED[here] || {}, BIG = { 'arcane-fire': 6, fire: 7, frost: 4, affliction: 5 };      // the pages with a key row: how many of its keys are main spells
-  var sharing = !!(rules.ride || rules.follow || rules.swap || rules.cycle), joint = read(PAIRS) !== 'off';
+  var sharing = !!(rules.ride || rules.follow || rules.swap || rules.cycle), joint = read(PAIRS) !== 'off', plan = 'now';
   var on = false, units = [], main = [], second = [], homes = [], timer = 0, faces = 0, waiting = 0, tall = 0, scene = null, wrapped = null, wasDots = '';
 
   // ---- the page's own state, through window.TRAINER on the pages that run the sim, and by what the icons show on the older ones
@@ -91,7 +91,7 @@
       e.classList.add('mb'); e.spell = e.title.replace(/(,| \().*/, ''); e.press = (function (press) { return function () { if (press) press.call(e, { button: 0, preventDefault: function () {} }); }; })(e.onmousedown); e.onmousedown = null; e.tap = e.press;
       if (!e.wired) {
         e.wired = true;
-        e.addEventListener('pointerdown', function (ev) { if (!on) return; ev.preventDefault(); waiting++; e.tap(); });
+        e.addEventListener('pointerdown', function (ev) { if (!on) return; ev.preventDefault(); if (ev.timeStamp - e.last < 60) return; e.last = ev.timeStamp; waiting++; e.tap(); });      // no finger taps twice in 60 ms
         e.addEventListener('touchstart', function (ev) { if (on) ev.preventDefault(); }, { passive: false });
       }
       units.push({ els: [e], main: a.indexOf(e) >= 0 });
@@ -119,45 +119,112 @@
     homes = []; units = [];
   }
 
-  // ---- where everything goes: main spells down both edges, the rest in a narrower column inside them, beside their partners
+  // how often the list presses each main spell, most first: the first few get the places a thumb rests on
+  var USE = {
+    'arcane': ['Arcane Blast', 'Arcane Wrath', 'Fire Blast', 'Arcane Missiles', 'Arcane Power'],
+    'arcane-fire': ['Arcane Blast', 'Fire Blast', 'Rank 1 Fireball', 'Arcane Wrath', 'Arcane Missiles'],
+    'arms': ['Hamstring', 'Mortal Strike', 'Heroic Strike', 'Slam', 'Overpower', 'Execute', 'Spearing Strike', 'Rend', 'Bloodrage', 'Reckless Swings'],
+    'balance': ['Starfire', 'Wrath', 'Moonfire', 'Insect Swarm', 'Innervate'],
+    'bm': ['Aimed Shot', 'Summon Hawk', 'Serpent Sting', 'Arcane Shot', 'Bestial Wrath', 'Hunter\'s Mark', 'Blood Fury'],
+    'cat': ['Shred', 'Shifting Power', 'Rake', 'Rip', 'Ferocious Bite', 'Faerie Fire'],
+    'combat': ['Sinister Strike', 'Shank', 'Eviscerate', 'Slice and Dice', 'Adrenaline Rush'],
+    'combat-daggers': ['Backstab', 'Shank', 'Eviscerate', 'Slice and Dice', 'Adrenaline Rush'],
+    'combat-venom': ['Sinister Strike', 'Shank', 'Eviscerate', 'Slice and Dice', 'Blade Flurry'],
+    'demo-fire': ['Searing Pain', 'Immolate', 'Life Tap', 'Corruption', 'Soul Fire', 'Bane of Doom', 'Bane of Agony'],
+    'demo-shadow': ['Shadow Bolt', 'Searing Pain', 'Life Tap', 'Corruption', 'Bane of Doom', 'Bane of Agony'],
+    'destruction': ['Incinerate', 'Conflagrate', 'Life Tap', 'Immolate', 'Shadowburn', 'Corruption'],
+    'elemental': ['Lightning Bolt', 'Chain Lightning', 'Flame Shock', 'Searing Totem', 'Lightning Mastery'],
+    'enhancement': ['Stormstrike', 'Fire Nova', 'Earth Shock', 'Lightning Bolt', 'Flame Shock', 'Magma Totem'],
+    'fire': ['Fire Blast', 'Fireball', 'Scorch', 'Pyroblast'],
+    'frostfire': ['Frostfire Bolt', 'Fire Blast', 'Pyroblast', 'Scorch'],
+    'fury': ['Bloodthirst', 'Whirlwind', 'Heroic Strike', 'Execute', 'Overpower'],
+    'fury-2h': ['Hamstring', 'Bloodthirst', 'Whirlwind', 'Execute', 'Heroic Strike', 'Battle Stance', 'Berserker Stance', 'Rend', 'Overpower', 'Reckless Swings', 'Bloodrage'],
+    'hemo': ['Hemorrhage', 'Shank', 'Eviscerate', 'Rupture', 'Slice and Dice', 'Garrote', 'Ghostly Strike', 'Premeditation'],
+    'hemo-deathmark': ['Hemorrhage', 'Shank', 'Death Mark', 'Rupture', 'Ghostly Strike', 'Garrote', 'Premeditation'],
+    'mm': ['Arcane Shot', 'Aimed Shot', 'Serpent Sting', 'Sniper Shot', 'Rapid Fire'],
+    'mutilate': ['Mutilate', 'Eviscerate', 'Shank', 'Slice and Dice', 'Cold Blood'],
+    'ret-shock': ['Judgement', 'Consecration', 'Holy Strike', 'Holy Shock', 'Seal of Command', 'Hammer of Wrath'],
+    'ret-wrath': ['Judgement', 'Consecration', 'Holy Strike', 'Seal of Command', 'Seal of Righteousness', 'Hammer of Wrath'],
+    'shadow': ['Mind Flay', 'Mind Blast', 'Shadow Word: Pain', 'Devouring Plague', 'Shadow Word: Death'],
+    'sv': ['Arcane Shot', 'Aimed Shot', 'Serpent Sting', 'Hunter\'s Mark', 'Blood Fury', 'Rapid Fire'],
+    'sv-melee': ['Wing Clip', 'Raptor Strike', 'Summon Hawk', 'Mongoose Bite', 'Strider Kick', 'Immolation Trap', 'Serpent Sting', 'Hunter\'s Mark', 'Blood Fury'],
+    'sv-weave': ['Arcane Shot', 'Raptor Strike', 'Wing Clip', 'Aimed Shot', 'Mongoose Bite', 'Serpent Sting', 'Immolation Trap', 'Multi-Shot', 'Hunter\'s Mark', 'Blood Fury']
+  }[here] || [];
+
+  // ---- where everything goes. A place is [side, distance in from that edge, height above the bottom, size], best first; side 0 is the left
   function put(e, x, y, s) { e.style.setProperty('--s', Math.round(s) + 'px'); e.style.left = Math.round(x - s / 2) + 'px'; e.style.top = Math.round(y - s / 2) + 'px'; }
   function place(u, x, y, s) {
-    u.y = y; u.els.forEach(function (e) { put(e, x, y, s); });
+    u.x = x; u.y = y; u.s = s; u.els.forEach(function (e) { put(e, x, y, s); });
     (u.riders || []).forEach(function (e, i) { var k = Math.max(26, s * .4); put(e, x - s / 2 + k / 2 - 3, y - s / 2 + k / 2 - 3 + i * k, k); });
   }
+  var P = 10, G = 8, EASY = [1, 0, 2, 3, 4, 5, 6];      // the gaps; and the rows of a column, easiest for a thumb first
+  function column(side, x, s, rows) { return rows.map(function (r) { return [side, x, P + s / 2 + r * (s + G), s]; }); }
+  function zip(a, b) { var l = []; for (var i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) l.push(a[i]); if (b[i]) l.push(b[i]); } return l; }
+  function count(n) { var l = []; for (var i = 0; i < n; i++) l.push(i); return l; }
+  function size(H, rows, most) { return Math.min(most, (H - 2 * P - (rows - 1) * G) / rows); }
+  var PLACES = {
+    // main spells down both edges in the page's own order, the rest in a narrower column inside them
+    now: function (H, m, c) {
+      var half = Math.ceil(m / 2), big = size(H, Math.max(3, half), 104), n = Math.max(4, Math.ceil(c / 2)), small = size(H, n, 62), x = P + big + G + small / 2;
+      return { main: column(0, P + big / 2, big, count(half)).concat(column(1, P + big / 2, big, count(m - half))), small: [column(0, x, small, count(n)), column(1, x, small, count(n))], zone: [c ? x + small / 2 : P + big, c ? x + small / 2 : P + big] };
+    },
+    // the same columns, by use: the thumbs take turns, and what they press most sits where they rest
+    sorted: function (H, m, c) {
+      var q = PLACES.now(H, m, c), big = q.main[0][3], right = Math.ceil(m / 2), rows = function (n) { return n > 1 ? EASY.slice(0, n) : [1]; };
+      q.main = zip(column(1, P + big / 2, big, rows(right)), column(0, P + big / 2, big, rows(m - right))); return q;
+    },
+    // one very big button under each thumb, with the others around it
+    fan: function (H, m) {
+      function side(d) { return [[d, 71, 74, 122], [d, 51, 184, 82], [d, 175, 51, 82], [d, 51, 274, 82]]; }
+      function few(d) { return [[d, 131, 176, 56], [d, 190, 128, 56], [d, 131, 240, 56], [d, 190, 192, 56], [d, 131, 304, 56]].filter(function (p) { return p[2] + p[3] / 2 <= H - P; }); }
+      return { main: zip(side(1), side(0)), small: [few(0), few(1)], zone: [218, 218] };
+    },
+    // the right thumb has every main spell, the left every cooldown
+    hand: function (H, m, c) {
+      function two(d, n, most) { var rows = Math.max(2, Math.ceil(n / 2)), s = size(H, rows, most), l = EASY.filter(function (r) { return r < rows; }); return zip(column(d, P + s / 2, s, l), column(d, P + s * 1.5 + G, s, l)); }
+      var a = two(1, m, 100), b = two(0, c, 76);
+      return { main: a, small: [b, []], zone: [P + 2 * b[0][3] + G, P + 2 * a[0][3] + G] };
+    }
+  };
+  function rank(u) { return Math.min.apply(null, u.els.map(function (e) { var i = USE.indexOf(e.spell); return i < 0 ? 99 : i; })); }
+  function byUse(l) { return l.map(function (u, i) { return [rank(u), i, u]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
   function layout() {
     if (!on) return;
-    var W = innerWidth, H = innerHeight, turn = H > W, P = 10, G = 8; if (turn) { W = innerHeight; H = innerWidth; }      // held upright, or with the rotation locked: the page turns itself
+    var W = innerWidth, H = innerHeight, turn = H > W; if (turn) { W = innerHeight; H = innerWidth; }      // held upright, or with the rotation locked: the page turns itself
     stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transformOrigin = '0 0'; stage.style.transform = turn ? 'translateX(' + H + 'px) rotate(90deg)' : 'none';
-    var half = Math.ceil(main.length / 2), rows = Math.max(3, half), big = Math.min(104, (H - 2 * P - (rows - 1) * G) / rows), n = Math.max(4, Math.ceil(second.length / 2)), small = Math.min(62, (H - 2 * P - (n - 1) * G) / n), slots = [[], []];
-    main.forEach(function (u, i) { u.side = i < half ? 0 : 1; place(u, u.side ? W - P - big / 2 : P + big / 2, H - P - big / 2 - (u.side ? i - half : i) * (big + G), big); });
-    function row(j) { return H - P - small / 2 - j * (small + G); }
-    function free(side) { var l = []; for (var j = 0; j < n; j++) if (!slots[side][j]) l.push(j); return l; }
-    function sit(u, side, j) { slots[side][j] = u; u.side = side; place(u, side ? W - P - big - G - small / 2 : P + big + G + small / 2, row(j), small); }
-    var left = second.slice(); left.forEach(function (u) { u.y = null; });
+    var q = PLACES[plan](H, main.length, second.length), sorted = plan !== 'now', free = [q.small[0].slice(), q.small[1].slice()];
+    function sit(u, p) { u.side = p[0]; place(u, p[0] ? W - p[1] : p[1], H - p[2], p[3]); }
+    (sorted ? byUse(main) : main).forEach(function (u, i) { sit(u, q.main[i]); });
+    var left = sorted ? byUse(second) : second.slice(); left.forEach(function (u) { u.y = null; });
+    function far(p, v) { return Math.abs((p[0] ? W - p[1] : p[1]) - v.x) + Math.abs(H - p[2] - v.y); }
     for (var pass = 0; pass < 2; pass++) left = left.filter(function (u) {      // partners first, in the free place nearest the other half
-      var v = u.near, f = v && v.y != null ? free(v.side) : []; if (!f.length) return true;
-      f.sort(function (a, b) { return Math.abs(row(a) - v.y) - Math.abs(row(b) - v.y); }); sit(u, v.side, f[0]); return false;
+      var v = u.near, f = v && v.y != null ? free[v.side].slice().sort(function (a, b) { return far(a, v) - far(b, v); })[0] : null; if (!f) return true;
+      free[f[0]].splice(free[f[0]].indexOf(f), 1); sit(u, f); return false;
     });
-    left.forEach(function (u) { var side = free(1).length > free(0).length ? 1 : 0; sit(u, side, free(side)[0]); });
+    left.forEach(function (u) { sit(u, free[free[1].length > free[0].length ? 1 : 0].shift()); });
     // the fight goes between them
-    var l = P + big + (second.length ? small + G : 0) + 14, room = W - 2 * l, walk = body.classList.contains('walk'), low = walk ? 190 : 194, k;
+    var l = q.zone[0] + 14, r = q.zone[1] + 14, room = W - l - r, walk = body.classList.contains('walk'), low = walk ? 190 : 194, k;
     scene.style.transform = 'none'; scene.style.setProperty('--wh', low + 'px'); tall = scene.offsetHeight;
     k = Math.min(room / 300, (H - 2 * P) / Math.max(tall, 1), 1.25);
     if (!walk) { scene.style.setProperty('--wh', low + Math.max(0, Math.min(70, Math.floor((H - 2 * P) / k - tall))) + 'px'); tall = scene.offsetHeight; }      // spare height goes above the dummy, where the countdown and the numbers are
-    var top = Math.round(P + Math.max(0, H - 2 * P - tall * k) / 2); scene.style.transform = 'translate(' + Math.round((W - 300 * k) / 2) + 'px,' + top + 'px) scale(' + k.toFixed(3) + ')';
-    // the way out sits above the small buttons on the right, or beside the target when that column is full
-    var clear = second.length && slots[1].filter(Boolean).length < n && row(n - 1) - small / 2 >= P - 1; body.classList.toggle('tight', !clear);
-    out.style.left = Math.round(clear ? W - P - big - G - small / 2 - 22 : W - l - 44) + 'px'; out.style.top = P + 'px';
+    var top = Math.round(P + Math.max(0, H - 2 * P - tall * k) / 2); scene.style.transform = 'translate(' + Math.round(l + (room - 300 * k) / 2) + 'px,' + top + 'px) scale(' + k.toFixed(3) + ')';
+    // the way out sits at the top of the right-hand buttons, or beside the target when there is one in its place
+    var x = W - q.zone[1] + 31, full = q.zone[1] < 150 || units.some(function (u) { return Math.abs(u.x - x) < u.s / 2 + 26 && u.y - u.s / 2 < P + 48; });
+    body.classList.toggle('tight', full); out.style.left = Math.round(full ? W - r - 44 : x - 22) + 'px'; out.style.top = P + 'px';
     go.style.left = l + 'px'; go.style.width = room + 'px'; go.style.top = Math.round(top + $('#plate').offsetHeight * k + P) + 'px';
   }
 
   // ---- the few controls phone mode has of its own
   function make(tag, id, html) { var e = doc.createElement(tag); if (id) e.id = id; e.innerHTML = html; return e; }
-  var out = make('button', 'phoneX', '✕'), go = make('div', 'phoneGo', '<button class="go">Start</button><button class="see">Watch a fight</button><button class="small pairs"></button><button class="small how" hidden>See how it went</button>');
+  var out = make('button', 'phoneX', '✕'), go = make('div', 'phoneGo', '<button class="go">Start</button><button class="see">Watch a fight</button><button class="small pairs"></button><button class="small plan" hidden></button><button class="small how" hidden>See how it went</button>');
   out.setAttribute('aria-label', 'Stop the fight, or leave phone mode');
   var bGo = go.querySelector('.go'), bSee = go.querySelector('.see'), bPairs = go.querySelector('.pairs'), bHow = go.querySelector('.how');
   function pairsText() { bPairs.hidden = !sharing; bPairs.textContent = 'Joint buttons: ' + (joint ? 'on' : 'off'); bPairs.setAttribute('aria-pressed', joint); }
+  // ?places=1, 2 or 3 tries the buttons in other places, and shows a button that goes round them. A trial: one of them will stay.
+  var PLANS = [['now', 'now'], ['sorted', '1'], ['fan', '2'], ['hand', '3']], bPlan = go.querySelector('.plan'), tried = (/[?&]places=(\d)/.exec(location.search) || [])[1];
+  if (tried) write(PLAN, tried); else tried = read(PLAN);
+  function planText() { bPlan.hidden = tried == null; plan = (PLANS[tried] || PLANS[0])[0]; bPlan.textContent = 'Places: ' + (PLANS[tried] || PLANS[0])[1]; }
+  bPlan.onclick = function () { tried = (+tried + 1) % PLANS.length; write(PLAN, tried); planText(); layout(); }; planText();
   bGo.onclick = function () { $('#start').click(); }; bSee.onclick = function () { if (window.WATCH && WATCH.begin) WATCH.begin(); };
   bPairs.onclick = function () { joint = !joint; write(PAIRS, joint ? 'on' : 'off'); give(); take(); pairsText(); layout(); };
   bHow.onclick = function () { leave(); ($('#summary') || stage).scrollIntoView(); };
@@ -193,7 +260,7 @@
   addEventListener('resize', layout);
 
   // ---- the way in. A phone is a touch screen with no mouse and a short side under 500 pixels, so a tablet isn't asked.
-  var phone = matchMedia('(hover: none) and (pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500, asked = /[?&]phone=1\b/.test(location.search);
+  var phone = matchMedia('(hover: none) and (pointer: coarse)').matches && Math.min(screen.width, screen.height) < 500, asked = /[?&](phone=1|places=\d)\b/.test(location.search);
   if (!phone && !asked) return;
   var open = make('button', '', 'Phone mode'), gos = $('.gos'), tip = null; open.className = 'btn'; open.type = 'button'; open.onclick = enter; gos.appendChild(open);
   if (phone && read(SEEN) !== 'done') {
