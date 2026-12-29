@@ -13,5 +13,5 @@
     '<div class="rooms"><div class="in">' + ROOMS.map(function (r) {
       return '<section><h3>' + r[0] + '</h3><ul>' + r[1].map(function (c) { return '<li><i aria-hidden="true">' + c[0] + '</i><b>' + c[1] + '</b> <span>' + c[2] + '</span></li>'; }).join('') + '</ul></section>';
     }).join('') + '</div></div>' +
-    '<div class="tipjar"><div class="in"><img src="' + look + 'bear-asleep.webp" width="760" height="357" loading="lazy" alt="A big painted bear, fast asleep."><div><h2>keep the bear in honey</h2><p>Everything here is free. If it helped, any support on Ko-fi goes a long way. Thank you, gamers.</p></div><a href="https://ko-fi.com/spectroux" target="_blank" rel="noopener">support me on ko-fi</a></div></div>';
+    '<div class="tipjar"><div class="in"><img src="' + look + 'bear-lying-down.webp" width="1000" height="393" loading="lazy" alt="A big painted bear lying down, one paw up to wave."><div><h2>keep the bear in honey</h2><p>Everything here is free. If it helped, any support on Ko-fi goes a long way. Thank you, gamers.</p></div><a href="https://ko-fi.com/spectroux" target="_blank" rel="noopener">support me on ko-fi</a></div></div>';
 })();
