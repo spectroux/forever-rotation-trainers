@@ -11,7 +11,7 @@ const SITE = 'https://spectroux.com/', address = (page) => SITE + page.replace(/
 function tags(html, page) {
   const title = html.match(/<title>([^<]*)/)[1], about = html.match(/<meta name="description" content="([^"]*)"/)[1], og = (k, v) => '<meta property="og:' + k + '" content="' + v.replace(/"/g, '&quot;') + '">';
   return ['<!-- preview tags, written by tools/stamp.js -->', '<link rel="canonical" href="' + address(page) + '">', og('type', 'website'), og('site_name', 'spectroux'), og('url', address(page)), og('title', title), og('description', about),
-    og('image', SITE + 'docs/' + (page === 'index.html' ? 'hat-in-three' : /^charts\//.test(page) ? 'charts' : 'trainers') + '.png'), '<meta name="twitter:card" content="summary_large_image">', '<!-- end of preview tags -->'].join('\n') + '\n';
+    og('image', SITE + 'docs/' + (page === 'index.html' ? 'hat-in-three-dusk' : /^charts\//.test(page) ? 'charts' : 'trainers') + '.png'), '<meta name="twitter:card" content="summary_large_image">', '<!-- end of preview tags -->'].join('\n') + '\n';
 }
 const stamp = (html, page, off) => {
   const out = html.replace(LINK, (all, a, f, b) => a + f + (off ? '' : '?v=' + hash(path.posix.join(path.posix.dirname(page), f))) + b).replace(/<!-- preview tags[\s\S]*?end of preview tags -->\n/, '');
