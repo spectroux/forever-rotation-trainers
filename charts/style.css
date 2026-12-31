@@ -107,3 +107,6 @@ footer h2{font-size:28px;line-height:1.15;font-weight:800}
 .places .tip{display:inline-flex;align-items:center;gap:7px;color:#ffc150;font-weight:700}
 @media(max-width:1080px){.links .long{display:none}.links .short{display:inline}}
 .things article .look span{padding:8px 16px 0}.things article .look em{position:absolute;left:0;top:156px;font-size:15px}@media(max-width:760px){.links .sides a{padding-inline:4px;white-space:nowrap;flex:1 1 auto}}
+/* tanks */
+.top .only{color:var(--ink);border-left:3px solid var(--k);padding-left:11px;margin-top:14px}.guard .mid small{margin-left:auto}
+@media(max-width:640px){.guard .mid small{margin-left:0}}

@@ -32,11 +32,13 @@ for (const b of BUILDS) {
   assert.ok(pages.includes(f), f + ' is there');
   assert.ok(read(f).includes('data-trainer="' + b.id + '"'), b.id + ' uses the shared look');
 }
-// The sim charts: every trainer has a chart and every chart a trainer.
-const app = read('charts/app.js'), pair = new Function('return ' + app.match(/TRAINER = (\{.*?\})/)[1])(), drawn = JSON.parse(read('charts/data.json')).builds.map((b) => b.id);
+// The sim charts: every trainer has a chart and every chart a trainer, but for the tanks, which only have charts.
+const app = read('charts/app.js'), pair = new Function('return ' + app.match(/TRAINER = (\{.*?\})/)[1])(), charted = JSON.parse(read('charts/data.json')), drawn = charted.builds.filter((b) => !b.tank).map((b) => b.id);
 for (const id of drawn) assert.ok(BUILDS.some((b) => b.id === (pair[id] || id)), 'the ' + id + ' charts have a trainer');
 const two = new Function('return ' + read('look/look.js').match(/TWO = (\{.*?\})/)[1])();
 for (const { id } of BUILDS) assert.ok(drawn.includes(two[id] || id), id + ' has charts');
+for (const b of charted.builds.filter((x) => x.tank)) for (const v of Object.values(b.views)) assert.ok(v.t && v.t.trinkets.length && v.t.pairs.length && v.t.races.length, b.id + ' has threat charts');
+for (const i of new Function('return ' + app.match(/GUARD = (\[.*?\])/)[1])()) assert.ok(charted.items[i] && charted.items[i].guard, i + ' says how it keeps a tank alive');
 assert.deepStrictEqual(fs.readdirSync(path.join(root, 'charts')).sort(), ['app.js', 'data.json', 'index.html', 'style.css']);
 // The game's icons live in look/icons, by the game's own names. Every one a page can ask for is there, and nothing is fetched from another site.
 const kept = new Set(fs.readdirSync(path.join(root, 'look/icons')).map((f) => f.replace('.jpg', ''))), scripts = ['shared', 'look', 'lab/specs'].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.js') && f !== 'engine.js').map((f) => d + '/' + f));

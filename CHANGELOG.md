@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sim charts for the tanks: protection warrior (balanced and offensive), protection paladin and feral bear, ranked by damage or by threat. Each one says how its gear sits against the hit and dodge caps, and lists the trinkets that keep you alive without ranking them.
 - Phone mode has a Pace button: full, 90% or 80%. The whole fight slows with it, so your score still compares with the list's. It starts on full.
 - Phone mode has every attack under your right thumb, the most pressed where it rests, and the cooldowns under your left.
 - Phone mode uses the whole height of the screen: the countdown has its own place above the dummy, Start no longer covers the target, and the bars hold still when a line of advice wraps.

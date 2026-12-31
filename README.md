@@ -10,7 +10,7 @@ They're for World of Warcraft: Forever, free, and there's nothing to install. Us
 
 ## The sim charts
 
-Trinkets, trinket pairs and races for the same specs, ranked by the simulator: [open the charts](https://spectroux.com/charts/). The tab at the top of every page swaps between them, and stays on the spec you're looking at. The figures are from sim version f93a490, 25 December 2026, in the sim's best gear.
+Trinkets, trinket pairs and races for the same specs and for the tanks, ranked by the simulator: [open the charts](https://spectroux.com/charts/). The tab at the top of every page swaps between them, and stays on the spec you're looking at. The figures are from sim version f93a490, 25 December 2026, in the sim's best gear. Tanks are ranked by damage or by threat, and the trinkets that keep you alive are listed without a rank.
 
 ## The trainers
 
